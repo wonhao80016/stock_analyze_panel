@@ -33,8 +33,9 @@ def telegram_returns_500(monkeypatch, deny_network):
 
 
 def _backend_log_handler() -> RotatingFileHandler:
-    import app.main  # noqa: F401  (attaches the backend.log handler on import)
+    import app.main
 
+    app.main._attach_backend_log_handler()
     handlers = [
         h for h in logging.getLogger().handlers
         if isinstance(h, RotatingFileHandler) and Path(h.baseFilename).name == "backend.log"

@@ -27,7 +27,9 @@ def test_settings_point_outside_the_project_data_dir():
 def test_backend_log_is_written_under_the_session_data_dir():
     import logging
 
-    import app.main  # noqa: F401  # attaches the backend.log handler
+    import app.main
+
+    app.main._attach_backend_log_handler()
 
     log_files = [
         Path(h.baseFilename) for h in logging.getLogger().handlers if getattr(h, "baseFilename", None)

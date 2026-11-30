@@ -9,6 +9,11 @@ import pytest
 import app.main as main_module
 
 
+@pytest.fixture(autouse=True)
+def _no_backend_log(monkeypatch) -> None:
+    monkeypatch.setattr(main_module, "_attach_backend_log_handler", lambda: None)
+
+
 def test_lifespan_holds_data_dir_process_lock_around_application(monkeypatch) -> None:
     events: list[str] = []
 
@@ -33,6 +38,9 @@ def test_lifespan_holds_data_dir_process_lock_around_application(monkeypatch) ->
 
     monkeypatch.setattr(main_module, "DataDirProcessLock", LockStub)
     monkeypatch.setattr(main_module, "_application_lifespan", application_lifespan)
+    monkeypatch.setattr(
+        main_module, "_attach_backend_log_handler", lambda: events.append("backend_log_attached")
+    )
 
     async def exercise() -> None:
         async with main_module.lifespan(SimpleNamespace()):
@@ -43,6 +51,7 @@ def test_lifespan_holds_data_dir_process_lock_around_application(monkeypatch) ->
     assert events == [
         "lock_created",
         "lock_acquired",
+        "backend_log_attached",
         "application_started",
         "request_serving",
         "application_stopped",
