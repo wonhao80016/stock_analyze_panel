@@ -40,8 +40,7 @@ from app.taiwan.market_intelligence import (
     daily_coverage_complete,
     delisted_after,
     listed_by,
-    one_day_base_start,
-    one_day_bases,
+    session_one_day_bases,
     stored_partition_status,
     traded_expr,
 )
@@ -251,8 +250,6 @@ class TaiwanIndustryIntelligenceService:
 
         # 2. Batch Read Daily Store Data (NO look-ahead)
         curr_daily = self.daily_store.read_range(symbols, target, target)
-        base_start = one_day_base_start(self.daily_store.available_dates(), target)
-        earlier_daily = self.daily_store.read_range(symbols, base_start, d_prev) if d_prev else pl.DataFrame()
         hist_5d = self.daily_store.read_range(symbols, d_5d, d_5d) if d_5d else pl.DataFrame()
         hist_20d = self.daily_store.read_range(symbols, d_20d, d_20d) if d_20d else pl.DataFrame()
 
@@ -321,7 +318,7 @@ class TaiwanIndustryIntelligenceService:
             ])
 
         events = read_events_or_empty(self.corporate_actions, end=target)
-        bases = one_day_bases(earlier_daily, curr_daily, target, events)
+        bases = session_one_day_bases(self.daily_store, self.corporate_actions, target, symbols)
         base = base.join(bases.select("symbol", pl.col("prev_close").alias("close_prev")), on="symbol", how="left")
 
         # Join 5D Lookback Close

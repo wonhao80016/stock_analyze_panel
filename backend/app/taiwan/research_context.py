@@ -52,8 +52,7 @@ from app.taiwan.institutional_store import TaiwanInstitutionalStore
 from app.taiwan.margin_store import TaiwanMarginStore
 from app.taiwan.market_intelligence import (
     TaiwanMarketIntelligenceService,
-    one_day_base_start,
-    one_day_bases,
+    session_one_day_bases,
 )
 from app.taiwan.market_rules import TickSizeModel
 from app.taiwan.realtime.calendar import TaiwanTradingCalendar, taipei_now
@@ -406,15 +405,9 @@ class TaiwanStockResearchContextService:
         window_dates = available_dates[-65:] if len(available_dates) >= 65 else available_dates
         hist_df = self.daily_store.read_range([canonical], window_dates[0] if window_dates else target, target) if window_dates else pl.DataFrame()
         events = read_events_or_empty(self.corporate_actions, end=price_date, symbols=[canonical])
-        base_start = one_day_base_start(available_dates, price_date)
         base_row = None
-        if base_start is not None and not hist_df.is_empty():
-            bases = one_day_bases(
-                hist_df.filter(pl.col("date") >= base_start),
-                hist_df.filter(pl.col("date") == price_date),
-                price_date,
-                events,
-            )
+        if not hist_df.is_empty():
+            bases = session_one_day_bases(self.daily_store, self.corporate_actions, price_date, [canonical])
             base_row = bases.row(0, named=True) if not bases.is_empty() else None
         # Multi-day returns and extremes compare the priced session with earlier ones on its scale.
         hist_df = forward_adjusted(hist_df, events, price_date)

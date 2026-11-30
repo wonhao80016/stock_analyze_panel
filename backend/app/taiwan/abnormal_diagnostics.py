@@ -84,8 +84,7 @@ from app.taiwan.market_intelligence import (
     daily_coverage_complete,
     delisted_after,
     listed_by,
-    one_day_base_start,
-    one_day_bases,
+    session_one_day_bases,
     stored_partition_status,
 )
 from app.taiwan.realtime.calendar import TaiwanTradingCalendar, taipei_now
@@ -318,14 +317,6 @@ class TaiwanAbnormalDiagnosticsService:
 
         # 3. Batch Read: DailyStore
         df_target_daily = self.daily_store.read_range(stock_symbols, target, target)
-        prev_date = prior_5_dates[-1] if prior_5_dates else None
-        df_earlier_daily = (
-            self.daily_store.read_range(
-                stock_symbols, one_day_base_start(self.daily_store.available_dates(), target), prev_date
-            )
-            if prev_date
-            else pl.DataFrame()
-        )
 
         # 20-session history: the traded-session volume baseline and the 5D return base
         df_p20_daily = self.daily_store.read_range(stock_symbols, prior_20_dates[0], prior_20_dates[-1]) if prior_20_dates else pl.DataFrame()
@@ -420,7 +411,9 @@ class TaiwanAbnormalDiagnosticsService:
         target_daily_map = {r["symbol"]: r for r in df_target_daily.iter_rows(named=True)} if not df_target_daily.is_empty() else {}
         prev_close_map = {
             r["symbol"]: r["prev_close"]
-            for r in one_day_bases(df_earlier_daily, df_target_daily, target, events).iter_rows(named=True)
+            for r in session_one_day_bases(
+                self.daily_store, self.corporate_actions, target, stock_symbols
+            ).iter_rows(named=True)
         }
         p5_vol_map = {r["symbol"]: r for r in p5_vol_stats.iter_rows(named=True)} if not p5_vol_stats.is_empty() else {}
         target_inst_map = {r["symbol"]: r for r in df_target_inst.iter_rows(named=True)} if not df_target_inst.is_empty() else {}

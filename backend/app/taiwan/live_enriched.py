@@ -7,7 +7,8 @@ corporate action on today needs no conversion. The exchange lists today's corpor
 after the session, so until then a quoted previous close that differs from the stored close
 stands in for the event's reference price, provided the store holds the previous session. A
 session the calendar expects but the store lacks is an unscheduled closure, not a store behind,
-when most quoted previous closes are the stored closes of the session before it. Only
+when most quoted previous closes are the stored closes of the session before it; one call quoting
+enough symbols must show it, and later calls on that day and stored history reuse it. Only
 a stand-in presumed_kind takes for a par-value change gets the publish's official_ratio; any other
 uses pre_close / reference and can differ from the published row by the tick rounding of the
 reference price.
@@ -26,6 +27,7 @@ import logging
 import os
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -163,37 +165,44 @@ def _traded(frame: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def _untraded_since(history: _History, live: pl.DataFrame, session: date) -> bool:
-    """Whether the quoted previous closes of *live* show no session after the stored *session*.
-
-    After a traded session at most about one symbol in seven closes unchanged, so more than half
-    of MIN_CLOSURE_QUOTES or more quoting the stored close means the market has not traded since.
-    """
-    if history.trading_days[-1:] != (session,):
-        return False
+def _quoting_newest_close(history: _History, live: pl.DataFrame) -> dict[str, bool]:
+    """Whether the quoted previous close of each symbol of *live* is its newest stored close."""
     quoted = (
         live.select("symbol", "prev_close")
         .join(history.newest_closes, on="symbol")
         .filter(pl.col("prev_close") > 0)
     )
-    if quoted.height < MIN_CLOSURE_QUOTES:
-        return False
-    same = ((quoted["prev_close"] - quoted["close"]).abs() < SAME_PRICE_TOLERANCE).sum()
-    return 2 * same > quoted.height
+    same = (quoted["prev_close"] - quoted["close"]).abs() < SAME_PRICE_TOLERANCE
+    return dict(zip(quoted["symbol"].to_list(), same.to_list(), strict=True))
 
 
-def _current_exchanges(history: _History, live: pl.DataFrame, today: date) -> frozenset[str]:
+def _untraded(quoting_newest: dict[str, bool]) -> bool:
+    """Whether the symbols of *quoting_newest* show no session after the newest stored one.
+
+    After a traded session at most about one symbol in seven closes unchanged, so more than half
+    of MIN_CLOSURE_QUOTES or more quoting the stored close means the market has not traded since.
+    """
+    quoted = len(quoting_newest)
+    return quoted >= MIN_CLOSURE_QUOTES and 2 * sum(quoting_newest.values()) > quoted
+
+
+def _current_exchanges(
+    history: _History, today: date, untraded: Callable[[], bool]
+) -> frozenset[str]:
     """Exchanges the store holds rows of for the session before *today*; none when it lacks it.
 
-    A session the calendar expects after the newest stored one is passed over when the quotes of
-    *live* show it untraded, as an unscheduled closure the holiday schedule does not list.
+    A session the calendar expects after the newest stored one is passed over when *untraded*
+    shows the market has not traded since, as an unscheduled closure the holiday schedule does not
+    list. *untraded* is called only then.
     """
     previous = _previous_session(today)
     stored = [d for d in history.trading_days if d < today]
     if previous is None or not stored:
         return frozenset()
     newest = stored[-1]
-    if newest != previous and not (newest < previous and _untraded_since(history, live, newest)):
+    if newest != previous and not (
+        newest < previous and history.trading_days[-1] == newest and untraded()
+    ):
         return frozenset()
     return history.exchanges.get(newest, frozenset())
 
@@ -339,6 +348,8 @@ class TaiwanLiveEnriched:
         self._preparing = False
         self._failure: tuple[tuple, float] | None = None
         self._behind_logged: date | None = None
+        # (today, history key), quotes seen under them, and whether one call alone showed a closure.
+        self._closure: tuple[tuple | None, dict[str, bool], bool] = (None, {}, False)
 
     @property
     def _taiwan_dir(self) -> Path:
@@ -491,7 +502,9 @@ class TaiwanLiveEnriched:
         from app.indicators.pipeline import _get_custom_signal_exprs
 
         today = bars["date"].max()
-        exchanges = _current_exchanges(history, bars, today)
+        exchanges = _current_exchanges(
+            history, today, lambda: self._untraded_since_newest(history, bars, today)
+        )
         missing = {_exchange(s) for s in bars["symbol"].to_list()} - exchanges
         if missing and self._behind_logged != today:
             self._behind_logged = today
@@ -524,6 +537,24 @@ class TaiwanLiveEnriched:
             cached.append(computed)
         frames = [frame for frame in cached if not frame.is_empty()]
         return pl.concat(frames, how="diagonal_relaxed") if frames else pl.DataFrame()
+
+    def _untraded_since_newest(self, history: _History, live: pl.DataFrame, today: date) -> bool:
+        """Whether the quotes for *today* on *history* show no session after the newest stored one.
+
+        Only a call quoting MIN_CLOSURE_QUOTES or more symbols can show a closure; smaller calls,
+        such as one symbol opened on demand, reuse it while all quotes seen still agree.
+        """
+        quoting_newest = _quoting_newest_close(history, live)
+        shown = _untraded(quoting_newest)
+        key = (today, history.key)
+        with self._lock:
+            known, seen, confirmed = self._closure
+            if known != key:
+                seen, confirmed = {}, False
+            seen.update(quoting_newest)
+            confirmed = confirmed or shown
+            self._closure = (key, seen, confirmed)
+            return confirmed and _untraded(seen)
 
     def _compute(
         self, history: _History, live: pl.DataFrame, exchanges: frozenset[str]

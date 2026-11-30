@@ -59,8 +59,7 @@ logger = logging.getLogger(__name__)
 class _AppendOnRotateFailureHandler(RotatingFileHandler):
     """Size-rotating file handler that keeps appending to the live file when rotation fails.
 
-    Windows refuses to rename a file another process holds open, and uvicorn --reload
-    imports this module in both the reloader and the worker, so each blocks the other.
+    Windows refuses to rename a file another process holds open.
     """
 
     rollover_retry_seconds = 60.0
@@ -102,29 +101,39 @@ class _AppendOnRotateFailureHandler(RotatingFileHandler):
             self._rollover_failing = False
 
 
-# 追加文件日志: uvicorn (含 --reload 开发模式) 默认只有 StreamHandler, 同步/管道等
-# 运行时日志仅出现在 dev 终端, 关掉或滚屏后即丢失, 排查「同步后日志没落」时无处可查。
-# 落盘到 data/backend.log 与桌面版 (desktop.py:_setup_logging → desktop.log) 行为对齐,
-# 事后可查。桌面版 (frozen) 已由 desktop.py 写 desktop.log, 此处跳过避免重复落盘。
-# RotatingFileHandler 防止长期运行/频繁 reload 导致文件无限增长。
-if not getattr(sys, "frozen", False):
-    try:
-        _log_path = settings.data_dir / "backend.log"
-        _log_path.parent.mkdir(parents=True, exist_ok=True)
-        _file_handler = _AppendOnRotateFailureHandler(
-            _log_path, maxBytes=10 * 1024 * 1024, backupCount=3,
-            mode="a", encoding="utf-8", errors="replace",
-        )
-        _file_handler.setFormatter(
-            logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
-        )
-        logging.getLogger().addHandler(_file_handler)
-    except Exception as _e:  # noqa: BLE001
-        logger.warning("文件日志初始化失败, 仅输出到终端: %s", _e)
-
-from app.services.webhook_adapter import install_url_secret_redaction  # noqa: E402
+from app.services.webhook_adapter import (  # noqa: E402
+    UrlSecretRedactingFilter,
+    install_url_secret_redaction,
+)
 
 install_url_secret_redaction()
+
+_backend_log_handler: _AppendOnRotateFailureHandler | None = None
+
+
+def _attach_backend_log_handler() -> None:
+    """Attach the backend.log handler once per process; frozen builds log to desktop.log instead.
+
+    Called from lifespan: the uvicorn --reload supervisor imports this module but never runs
+    lifespan, and a handle it held open would block the worker's rotation on Windows.
+    """
+    global _backend_log_handler
+    if _backend_log_handler is not None or getattr(sys, "frozen", False):
+        return
+    try:
+        log_path = settings.data_dir / "backend.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        handler = _AppendOnRotateFailureHandler(
+            log_path, maxBytes=10 * 1024 * 1024, backupCount=3,
+            mode="a", encoding="utf-8", errors="replace",
+        )
+    except Exception as exc:
+        logger.warning("backend.log unavailable, logging to the terminal only: %s", exc)
+        return
+    handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s"))
+    handler.addFilter(UrlSecretRedactingFilter())
+    logging.getLogger().addHandler(handler)
+    _backend_log_handler = handler
 
 
 def _build_strategy_engine(data_dir: Path):
@@ -350,6 +359,7 @@ async def lifespan(app: FastAPI):
     process_lock = DataDirProcessLock(settings.data_dir)
     process_lock.acquire()
     try:
+        _attach_backend_log_handler()
         async with _application_lifespan(app):
             yield
     finally:
