@@ -109,10 +109,18 @@ def _quoted(symbols, previous: int) -> pl.DataFrame:
     return pl.DataFrame(rows, schema={**SCHEMA, "prev_close": pl.Float64})
 
 
-def _rows(root, bars: pl.DataFrame) -> dict[str, dict]:
+def _engine(root) -> TaiwanLiveEnriched:
     engine = TaiwanLiveEnriched(root)
     engine.prepare()
-    return {row["symbol"]: row for row in engine.rows(bars).iter_rows(named=True)}
+    return engine
+
+
+def _named(frame: pl.DataFrame) -> dict[str, dict]:
+    return {row["symbol"]: row for row in frame.iter_rows(named=True)}
+
+
+def _rows(root, bars: pl.DataFrame) -> dict[str, dict]:
+    return _named(_engine(root).rows(bars))
 
 
 def _assert_bases_applied(rows: dict[str, dict], previous_close: float) -> None:
@@ -171,3 +179,65 @@ def test_a_store_holding_the_previous_session_applies_them_as_before(root):
     assert rows[PLAIN]["ex_rights"] is False
     assert rows[PLAIN]["change_pct"] == pytest.approx(0.5 / _close(PLAIN, len(SESSIONS)))
     assert (rows[GAP]["ref_prev_close"], rows[OTC_GAP]["ref_prev_close"]) == (None, None)
+
+
+def _assert_gap_base_applied(row: dict) -> None:
+    assert (row["ref_prev_close"], row["ref_base_missing"]) == (GAP_BASE, False)
+    assert row["change_pct"] == pytest.approx(0.5 / GAP_BASE)
+
+
+def test_a_single_quote_after_a_closure_reads_the_judgment_of_the_larger_batch(root):
+    engine = _engine(root)
+    engine.rows(_quoted([s for s in SYMBOLS if s not in (GAP, DIVIDEND)], previous=len(SESSIONS) - 1))
+
+    _assert_gap_base_applied(_named(engine.rows(_quoted([GAP], previous=len(SESSIONS) - 1)))[GAP])
+    dividend = _named(engine.rows(_quoted([DIVIDEND], previous=len(SESSIONS) - 1)))[DIVIDEND]
+    assert dividend["ex_rights"] is True
+    assert dividend["ref_prev_close"] == pytest.approx(DIVIDEND_REFERENCE)
+
+
+def test_a_single_quote_without_a_larger_batch_still_withholds_them(root):
+    _assert_bases_withheld(_rows(root, _quoted([GAP, DIVIDEND], previous=len(SESSIONS) - 1)))
+
+
+def test_small_batches_never_add_up_to_a_closure(root):
+    """Three calls quote 22 stored closes, 21 of them unchanged, but no call alone quotes 20."""
+    engine = _engine(root)
+
+    for batch in (SYMBOLS[:8], SYMBOLS[8:16], SYMBOLS[16:]):
+        _assert_bases_withheld(_named(engine.rows(_quoted(batch, previous=len(SESSIONS) - 1))))
+    _assert_bases_withheld(_named(engine.rows(_quoted([GAP, DIVIDEND], previous=len(SESSIONS) - 1))))
+
+
+def test_the_judgment_of_one_day_does_not_carry_to_the_next(root):
+    engine = _engine(root)
+    engine.rows(_quoted(SYMBOLS, previous=len(SESSIONS) - 1))
+    single = _quoted([GAP], previous=len(SESSIONS) - 1)
+    _assert_gap_base_applied(_named(engine.rows(single))[GAP])
+
+    tomorrow = _weekdays(TODAY + timedelta(days=1), 1)[0]
+
+    _assert_bases_withheld(_named(engine.rows(single.with_columns(pl.lit(tomorrow).alias("date")))))
+
+
+def test_the_judgment_does_not_outlive_the_stored_history_it_was_made_on(root):
+    engine = _engine(root)
+    engine.rows(_quoted(SYMBOLS, previous=len(SESSIONS) - 1))
+    single = _quoted([GAP], previous=len(SESSIONS) - 1)
+    _assert_gap_base_applied(_named(engine.rows(single))[GAP])
+
+    TaiwanDailyStore(data_dir=root / "taiwan" / "daily").write_batch(
+        pl.DataFrame([_bar(s, LAST, _close(s, len(SESSIONS) - 1)) for s in SYMBOLS], schema=SCHEMA)
+    )
+    engine.prepare()
+
+    _assert_bases_withheld(_named(engine.rows(single)))
+
+
+def test_a_store_behind_withholds_them_from_the_batch_and_a_later_single_quote(root):
+    engine = _engine(root)
+
+    _assert_bases_withheld(
+        _named(engine.rows(_quoted([s for s in SYMBOLS if s != GAP], previous=len(SESSIONS))))
+    )
+    _assert_bases_withheld(_named(engine.rows(_quoted([GAP], previous=len(SESSIONS)))))
