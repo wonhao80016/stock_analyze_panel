@@ -20,12 +20,18 @@ STRICT CONSTRAINTS:
 from __future__ import annotations
 
 import logging
+import os
+import threading
+from bisect import bisect_left
+from concurrent.futures import Future
+from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any, Literal
+from pathlib import Path
+from typing import Any, Literal, NamedTuple
 from pydantic import BaseModel, Field
 import polars as pl
 
-from app.indicators.pipeline import _reference_prev_close
+from app.indicators.pipeline import _reference_prev_close, filter_halt_days
 from app.taiwan.corporate_actions import (
     REF_LIMIT_DOWN,
     REF_LIMIT_UP,
@@ -35,9 +41,11 @@ from app.taiwan.corporate_actions import (
     read_events_or_empty,
 )
 from app.taiwan.benchmarks import TAIEX, TPEX_INDEX, BenchmarkIndex
-from app.taiwan.daily_store import TaiwanDailyStore, listing_sessions
+from app.taiwan.daily_store import TaiwanDailyStore, invalidate_listing_sessions, listing_sessions
 from app.taiwan.data_root import taiwan_data_root
 from app.taiwan.enriched_refresh import with_published_bases
+from app.taiwan.market_rules import ListingSessions
+from app.taiwan.session_bases import TPEX, TWSE, TaiwanSessionBaseStore
 from app.taiwan.daily_update import (
     DatasetFreshnessStatus,
     resolve_target_latest_trading_date,
@@ -136,34 +144,258 @@ def daily_coverage_complete(universe: pl.DataFrame, snapshot_symbols: set[str]) 
     )
 
 
-def one_day_base_start(available: list[date], session: date) -> date | None:
-    """First stored session of the window one_day_bases needs before *session*."""
-    earlier = sorted(d for d in available if d < session)[-ONE_DAY_BASE_LOOKBACK_SESSIONS:]
-    return earlier[0] if earlier else None
+_ONE_DAY_BASE_SCHEMA = {
+    "symbol": pl.String, "prev_close": pl.Float64, REF_LIMIT_UP: pl.Float64, REF_LIMIT_DOWN: pl.Float64,
+}
 
 
-def one_day_bases(earlier: pl.DataFrame, current: pl.DataFrame, session: date, events: pl.DataFrame) -> pl.DataFrame:
+def one_day_bases(
+    earlier: pl.DataFrame,
+    current: pl.DataFrame,
+    session: date,
+    events: pl.DataFrame,
+    *,
+    daily_store: TaiwanDailyStore | None = None,
+    session_bases: TaiwanSessionBaseStore | None = None,
+) -> pl.DataFrame:
     """Per symbol of *current*, its raw bars on *session*, the base the enriched publish measures the move from.
 
-    *earlier* holds the raw stored bars before *session* from one_day_base_start on. prev_close is null
-    where the symbol's last traded bar is not among them or the official base is unknown (ref_base_missing).
-    Columns: symbol, prev_close, ref_limit_up, ref_limit_down.
+    *earlier* holds raw stored bars before *session*, of which each symbol's last traded one is used; prev_close
+    is null where there is none or the official base is unknown (ref_base_missing). *daily_store* and
+    *session_bases* go to with_published_bases. Columns: symbol, prev_close, ref_limit_up, ref_limit_down.
     """
-    schema = {"symbol": pl.String, "prev_close": pl.Float64, REF_LIMIT_UP: pl.Float64, REF_LIMIT_DOWN: pl.Float64}
     if current.is_empty():
-        return pl.DataFrame(schema=schema)
-    frames = [current.with_columns(pl.lit(session).alias("date"))]
+        return pl.DataFrame(schema=_ONE_DAY_BASE_SCHEMA)
+    current = current.with_columns(pl.lit(session).alias("date"))
+    frames = [current]
     if not earlier.is_empty():
-        frames.insert(0, earlier.filter(pl.col("date") < session))
+        traded = filter_halt_days(
+            earlier.filter(pl.col("date") < session).join(current.select("symbol").unique(), on="symbol", how="semi")
+        )
+        # The base of the session row depends on the symbol's previous traded bar only.
+        frames.insert(0, traded.sort(["symbol", "date"]).group_by("symbol", maintain_order=True).tail(1))
     if events.is_empty():
         events = pl.DataFrame(schema=corporate_action_schema())
-    based = with_published_bases(pl.concat(frames, how="diagonal_relaxed"), events)
+    based = with_published_bases(
+        pl.concat(frames, how="diagonal_relaxed"), events, daily_store=daily_store, session_bases=session_bases
+    )
     based = based.with_columns(pl.col("close").alias("raw_close"))
     return (
         based.with_columns(_reference_prev_close(based, pl.col("close").shift(1).over("symbol")).alias("prev_close"))
         .filter(pl.col("date") == session)
-        .select([pl.col(c).cast(t) for c, t in schema.items()])
+        .select([pl.col(c).cast(t) for c, t in _ONE_DAY_BASE_SCHEMA.items()])
     )
+
+
+def session_one_day_bases(
+    daily_store: TaiwanDailyStore,
+    corporate_actions: TaiwanCorporateActionStore,
+    session: date,
+    symbols: list[str],
+) -> pl.DataFrame:
+    """one_day_bases of the *symbols* stored on *session*, in its columns.
+
+    A symbol without a traded bar in the ONE_DAY_BASE_LOOKBACK_SESSIONS stored sessions before *session*
+    is looked up in the older partitions. For stores backed by files, the bases of every symbol on
+    *session* are computed once per state of their inputs (_OneDayBaseInputs) and shared.
+    """
+    daily_dir = getattr(daily_store, "_data_dir", None)
+    if isinstance(daily_dir, Path) and isinstance(getattr(corporate_actions, "path", None), Path):
+        return _shared_one_day_bases(daily_store, daily_dir, corporate_actions, session).filter(
+            pl.col("symbol").is_in(symbols)
+        )
+    window = [d for d in daily_store.available_dates() if d < session][-ONE_DAY_BASE_LOOKBACK_SESSIONS:]
+    return one_day_bases(
+        daily_store.read_range(symbols, window[0], window[-1]) if window else pl.DataFrame(),
+        daily_store.read_range(symbols, session, session),
+        session,
+        read_events_or_empty(corporate_actions, end=session),
+    )
+
+
+class _OneDayBaseInputs(NamedTuple):
+    """Everything the shared bases of one session are computed from, compared with == and never hashed."""
+    sessions: tuple[date, ...]
+    stat_from: date
+    partitions: tuple[tuple[int, int, int] | None, ...]
+    events: tuple[int, int, int] | None
+    official: tuple[tuple[str, tuple[int, int, int] | None], ...]
+    listing: ListingSessions
+    instruments: object
+
+
+@dataclass(frozen=True, eq=False)
+class _OneDayBaseEntry:
+    inputs: _OneDayBaseInputs
+    bases: Future
+
+
+_ONE_DAY_BASE_CACHE_SLOTS = 8
+_one_day_base_cache: dict[tuple[str, date], _OneDayBaseEntry] = {}
+_one_day_base_lock = threading.Lock()
+
+
+def _file_state(path: Path) -> tuple[int, int, int] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
+def _partition_path(daily_dir: Path, d: date) -> Path:
+    return daily_dir / f"date={d.isoformat()}" / "part.parquet"
+
+
+def _partition_dates(daily_dir: Path) -> list[date]:
+    try:
+        names = [entry.name for entry in os.scandir(daily_dir)]
+    except OSError:
+        return []
+    dates = []
+    for name in names:
+        if name.startswith("date="):
+            try:
+                dates.append(date.fromisoformat(name.removeprefix("date=")))
+            except ValueError:
+                continue
+    return sorted(dates)
+
+
+def _one_day_base_inputs(
+    daily_dir: Path,
+    sessions: list[date],
+    stat_from: date,
+    corporate_actions: TaiwanCorporateActionStore,
+    base_store: TaiwanSessionBaseStore,
+    listing: ListingSessions,
+) -> _OneDayBaseInputs:
+    session = sessions[-1]
+    calendar = listing.trading_dates
+    i = bisect_left(calendar, session)
+    official = [base_store.path(TWSE, session), base_store.path(TPEX, session)]
+    if i > 0:
+        official.append(base_store.path(TPEX, calendar[i - 1]))
+    return _OneDayBaseInputs(
+        sessions=tuple(sessions),
+        stat_from=stat_from,
+        partitions=tuple(_file_state(_partition_path(daily_dir, d)) for d in sessions if d >= stat_from),
+        events=_file_state(corporate_actions.path),
+        official=tuple((str(p), _file_state(p)) for p in official),
+        listing=listing,
+        instruments=getattr(get_security_master(), "_instruments", None),
+    )
+
+
+def _covering_listing_sessions(daily_store: TaiwanDailyStore, daily_dir: Path, dates: list[date]) -> ListingSessions:
+    """listing_sessions of *daily_store*, rebuilt when its cached calendar ends before the newest stored partition.
+
+    A partition another process wrote is otherwise missing from the calendar until the cache expires.
+    """
+    listing = listing_sessions(daily_store)
+    newest = dates[-1] if dates else None
+    if (
+        newest is not None
+        and (not listing.trading_dates or newest > listing.trading_dates[-1])
+        and _partition_path(daily_dir, newest).exists()
+    ):
+        invalidate_listing_sessions(daily_dir)
+        listing = listing_sessions(daily_store)
+    return listing
+
+
+def _shared_one_day_bases(
+    daily_store: TaiwanDailyStore,
+    daily_dir: Path,
+    corporate_actions: TaiwanCorporateActionStore,
+    session: date,
+) -> pl.DataFrame:
+    slot = (os.path.normcase(os.path.abspath(daily_dir)), session)
+    base_store = TaiwanSessionBaseStore()
+    while True:
+        with _one_day_base_lock:
+            entry = _one_day_base_cache.get(slot)
+        stored = _partition_dates(daily_dir)
+        through = [d for d in stored if d < session] + [session]
+        window = through[:-1][-ONE_DAY_BASE_LOOKBACK_SESSIONS:]
+        stat_from = window[0] if window else session
+        if entry is not None:
+            stat_from = min(stat_from, entry.inputs.stat_from)
+        inputs = _one_day_base_inputs(
+            daily_dir, through, stat_from, corporate_actions, base_store,
+            _covering_listing_sessions(daily_store, daily_dir, stored),
+        )
+        if entry is not None and entry.inputs == inputs:
+            return entry.bases.result()
+        pending = _OneDayBaseEntry(inputs, Future())
+        with _one_day_base_lock:
+            if _one_day_base_cache.get(slot) is not entry:
+                continue
+            _one_day_base_cache.pop(slot, None)
+            _one_day_base_cache[slot] = pending
+            while len(_one_day_base_cache) > _ONE_DAY_BASE_CACHE_SLOTS:
+                _one_day_base_cache.pop(next(iter(_one_day_base_cache)))
+        break
+    try:
+        bases, inputs, complete = _compute_shared_one_day_bases(
+            daily_store, daily_dir, corporate_actions, window, inputs, base_store
+        )
+    except BaseException as exc:
+        with _one_day_base_lock:
+            if _one_day_base_cache.get(slot) is pending:
+                del _one_day_base_cache[slot]
+        pending.bases.set_exception(exc)
+        raise
+    with _one_day_base_lock:
+        if _one_day_base_cache.get(slot) is pending:
+            if complete:
+                _one_day_base_cache[slot] = _OneDayBaseEntry(inputs, pending.bases)
+            else:
+                del _one_day_base_cache[slot]
+    pending.bases.set_result(bases)
+    return bases
+
+
+def _compute_shared_one_day_bases(
+    daily_store: TaiwanDailyStore,
+    daily_dir: Path,
+    corporate_actions: TaiwanCorporateActionStore,
+    window: list[date],
+    inputs: _OneDayBaseInputs,
+    base_store: TaiwanSessionBaseStore,
+) -> tuple[pl.DataFrame, _OneDayBaseInputs, bool]:
+    """The bases of every symbol on the last of *inputs*.sessions, the inputs they were read under,
+    and whether every input was read; *inputs* must be taken before any read."""
+    session = inputs.sessions[-1]
+    current = daily_store.read_range(None, session, session)
+    earlier = daily_store.read_range(None, window[0], window[-1]) if window else pl.DataFrame()
+    if window and not current.is_empty():
+        traded_before = set(filter_halt_days(earlier)["symbol"].to_list()) if not earlier.is_empty() else set()
+        first = inputs.listing.first_sessions
+        gaps = sorted(
+            s for s in set(filter_halt_days(current)["symbol"].to_list()) - traded_before
+            if s in first and first[s] < window[0]
+        )
+        if gaps:
+            older_from = min(first[s] for s in gaps)
+            if older_from < inputs.stat_from:
+                older = tuple(
+                    _file_state(_partition_path(daily_dir, d))
+                    for d in inputs.sessions
+                    if older_from <= d < inputs.stat_from
+                )
+                inputs = inputs._replace(stat_from=older_from, partitions=older + inputs.partitions)
+            older_bars = daily_store.scan_range(gaps, older_from, window[0] - timedelta(days=1))
+            earlier = pl.concat([older_bars, earlier], how="diagonal_relaxed")
+    try:
+        events = corporate_actions.read(end=session)
+        complete = True
+    except Exception as exc:
+        logger.warning("Corporate action table unreadable, reference prices skipped: %s", exc)
+        events = pl.DataFrame(schema=corporate_action_schema())
+        complete = False
+    bases = one_day_bases(earlier, current, session, events, daily_store=daily_store, session_bases=base_store)
+    return bases, inputs, complete
 
 
 def stored_partition_status(
@@ -202,8 +434,9 @@ TREND_MA_WINDOWS: tuple[int, ...] = (5, 20, 60)
 TREND_EXTREME_WINDOW = 60
 # Longest rolling window above decides how many sessions the trend read must cover.
 TREND_LOOKBACK_SESSIONS = max(*TREND_MA_WINDOWS, TREND_EXTREME_WINDOW)
-# Sessions before a target searched for each symbol's last traded bar; a longer gap leaves the base unknown.
-ONE_DAY_BASE_LOOKBACK_SESSIONS = 60
+# Stored sessions before a target read for each symbol's last traded bar; older ones are scanned only
+# for the symbols not traded in them.
+ONE_DAY_BASE_LOOKBACK_SESSIONS = 20
 
 # The security master keeps terminated or halted symbols without daily bars, so 100% is unreachable.
 DAILY_COVERAGE_COMPLETE_RATIO = 0.98
@@ -657,12 +890,7 @@ class TaiwanMarketIntelligenceService:
 
         # 3. Compute price limits and comparisons
         if not curr_daily.is_empty():
-            events = read_events_or_empty(self.corporate_actions, end=target)
-            trend_window = sorted(d for d in daily_available if d <= target)[-TREND_LOOKBACK_SESSIONS:]
-            # One read serves the trend and the one-day bases; the base window never starts later.
-            history_start = one_day_base_start(daily_available, target) or (trend_window[0] if trend_window else target)
-            history = self.daily_store.read_range(supported_symbols, history_start, target)
-            bases = one_day_bases(history, curr_daily, target, events).rename(
+            bases = session_one_day_bases(self.daily_store, self.corporate_actions, target, supported_symbols).rename(
                 {REF_LIMIT_UP: "_ref_limit_up", REF_LIMIT_DOWN: "_ref_limit_down"}
             )
             joined = curr_daily.join(bases, on="symbol", how="left")
@@ -739,11 +967,13 @@ class TaiwanMarketIntelligenceService:
 
             change_distribution = self._calc_change_distribution(joined)
 
+            # Second daily read: MA / extreme windows need history the target-date snapshot lacks.
+            trend_window = sorted(d for d in daily_available if d <= target)[-TREND_LOOKBACK_SESSIONS:]
             if trend_window:
                 trend = self._calc_trend(
                     forward_adjusted(
-                        history if history.is_empty() else history.filter(pl.col("date") >= trend_window[0]),
-                        events,
+                        self.daily_store.read_range(supported_symbols, trend_window[0], target),
+                        read_events_or_empty(self.corporate_actions, end=target),
                         target,
                     ),
                     target,

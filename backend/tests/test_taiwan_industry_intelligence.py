@@ -214,12 +214,12 @@ def test_relative_strength_formula_and_new_listing_exclusion():
                 "amount": [1000.0, 1000.0, 1000.0],
                 "volume": [10.0, 10.0, 10.0],
             })
-        elif start == d_5d_resolved:
+        elif (start, end) == (d_5d_resolved, d_5d_resolved):
             return pl.DataFrame({
                 "symbol": ["S1.TWSE", "S2.TWSE", "S3.TWSE"],
                 "close": [100.0, 100.0, 100.0],
             })
-        elif start == d_20d_resolved:
+        elif (start, end) == (d_20d_resolved, d_20d_resolved):
             # S2 missing in 20D lookback
             return pl.DataFrame({
                 "symbol": ["S1.TWSE", "S3.TWSE"],
