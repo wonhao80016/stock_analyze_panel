@@ -417,6 +417,9 @@ export function Strategies() {
                 >
                   <div className="flex min-w-0 items-baseline gap-2">
                     <span className="truncate text-[13px] font-medium text-foreground">{detail.name}</span>
+                    {detail.not_recommended && (
+                      <span title={detail.not_recommended.reason} className="shrink-0 rounded border border-warning/40 px-1 text-[10px] text-warning">不建議</span>
+                    )}
                     <span className="shrink-0 font-mono text-[10px] text-muted">{detail.id}</span>
                   </div>
                   <span className="shrink-0 font-mono text-[11px]">

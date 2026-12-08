@@ -140,13 +140,14 @@ META = {
     "order_by": "score",
     "descending": True,
     "limit": 500,
+    "default_regime_filter": {"states": ["bull"]},
 }
 
 EXECUTION_BACKEND = "matrix_native"
 ENTRY_SIGNALS = ["signal_swing_structure_bullish"]
 EXIT_SIGNALS = ["signal_ma20_break", "signal_swing_structure_exit"]
-STOP_LOSS = -0.07
-MAX_HOLD_DAYS = 20
+STOP_LOSS = -0.14
+MAX_HOLD_DAYS = 40
 
 
 class SwingTrendConfirmationMatrixStrategy:

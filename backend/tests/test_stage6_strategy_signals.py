@@ -329,7 +329,7 @@ def world(deny_network, tmp_path_factory) -> tuple[pl.DataFrame, StrategyEngine]
     return _STATE["published"], engine
 
 
-def _run(world, strategy_id: str, as_of: date):
+def _run(world, strategy_id: str, as_of: date, overrides: dict | None = None):
     published, engine = world
     history = published.filter(pl.col("date") <= as_of)
     context = StrategyDataContext(
@@ -339,7 +339,7 @@ def _run(world, strategy_id: str, as_of: date):
         current=history.filter(pl.col("date") == as_of),
         history=history,
     )
-    return engine.run(strategy_id, context)
+    return engine.run(strategy_id, context, overrides=overrides)
 
 
 def _picked(result) -> set[str]:
@@ -459,12 +459,20 @@ def test_each_fixture_fires_the_false_signal_on_raw_prices():
     assert not _new_low_entry(RAW[RECLAIM], EX_RIGHTS_AT)
 
 
+# The trend fixture trades under bullish_alignment's 5e8 amount floor on every session.
+TREND_FLOOR_OVERRIDES = {"bullish_alignment": {"basic_filter": {"amount_min": 0.2e8}}}
+
+
+def test_the_trend_fixture_is_under_bullish_alignments_amount_floor(world):
+    assert not any(_picked(_run(world, "bullish_alignment", DAYS[t])) for t in TREND_DAYS)
+
+
 @pytest.mark.parametrize("strategy_id", ["bullish_alignment", "stage6_trend"])
 @pytest.mark.parametrize("t", TREND_DAYS)
 def test_trend_strategies_keep_the_entry_and_fire_no_exit_across_the_dividend(
     world, strategy_id, t
 ):
-    result = _run(world, strategy_id, DAYS[t])
+    result = _run(world, strategy_id, DAYS[t], TREND_FLOOR_OVERRIDES.get(strategy_id))
     for symbol, bars in ((TREND, ADJUSTED[TREND]), (UNADJUSTED[TREND], RAW[TREND])):
         assert (symbol in _picked(result)) is _aligned(bars, t), symbol
         assert (symbol in _exits(result)) is (_ma20_breakdown(bars, t) or _ma_dead(bars, t)), symbol

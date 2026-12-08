@@ -19,7 +19,7 @@ META = {
     "timeframes": ["1d"],
     "basic_filter": {
         "price_min": 3,
-        "amount_min": 0.2e8,
+        "amount_min": 1e8,
     },
     "params": [
         {
@@ -44,13 +44,14 @@ META = {
     "order_by": "score",
     "descending": True,
     "limit": 500,
+    "default_regime_filter": {"states": ["bull"]},
 }
 
 EXECUTION_BACKEND = "matrix_native"
 ENTRY_SIGNALS = ["signal_n_day_high"]
 EXIT_SIGNALS = ["signal_ma20_breakdown"]
-STOP_LOSS = -0.08
-MAX_HOLD_DAYS = 20
+STOP_LOSS = -0.16
+MAX_HOLD_DAYS = 40
 
 
 class TrendBreakoutMatrixStrategy:

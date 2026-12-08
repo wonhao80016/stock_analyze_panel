@@ -77,13 +77,14 @@ META = {
     "order_by": "score",
     "descending": True,
     "limit": 500,
+    "default_regime_filter": {"states": ["bull"]},
 }
 
 EXECUTION_BACKEND = "matrix_native"
 ENTRY_SIGNALS = ["signal_pullback_resume"]
 EXIT_SIGNALS = ["signal_ma20_break"]
-STOP_LOSS = -0.06
-MAX_HOLD_DAYS = 15
+STOP_LOSS = -0.12
+MAX_HOLD_DAYS = 40
 
 
 def _traded_volume(market: MarketDataMatrix) -> np.ndarray:

@@ -23,6 +23,7 @@ META = {
     "tags": ["整理", "突破", "底部"],
     "asset_types": ["stock", "etf"],
     "timeframes": ["1d"],
+    "basic_filter": {"amount_min": 1e8},
     "params": [
         {
             "id": "bottom_zone_max",
@@ -75,13 +76,14 @@ META = {
     "order_by": "score",
     "descending": True,
     "limit": 500,
+    "default_regime_filter": {"states": ["bull"]},
 }
 
 EXECUTION_BACKEND = "matrix_native"
 ENTRY_SIGNALS = ["signal_consolidation_breakout"]
 EXIT_SIGNALS = ["signal_ma20_break"]
-STOP_LOSS = -0.08
-MAX_HOLD_DAYS = 25
+STOP_LOSS = -0.16
+MAX_HOLD_DAYS = 40
 
 
 class ConsolidationBreakoutMatrixStrategy:

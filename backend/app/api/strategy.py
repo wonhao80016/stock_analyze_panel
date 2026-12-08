@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from app.backtest.minute_trigger import MINUTE_EXIT_TRIGGER_SIGNALS
 from app.strategy import config as strategy_config
 from app.strategy.engine import StrategyDef, StrategyEngine
+from app.strategy.recommendation import not_recommended
 from app.strategy.scoring import (
     effective_scoring,
     effective_scoring_directions,
@@ -112,6 +113,8 @@ def _strategy_detail(
             "trailing_take_profit_drawdown", getattr(s, "trailing_take_profit_drawdown", None)
         ),
         "max_hold_days": effective("max_hold_days", s.max_hold_days),
+        "default_regime_filter": s.meta.get("default_regime_filter"),
+        "not_recommended": not_recommended(s.meta["id"]) if s.source == "builtin" else None,
         "order_by": s.meta.get("order_by", "score"),
         "descending": s.meta.get("descending", True),
         "limit": s.meta.get("limit", 30),
