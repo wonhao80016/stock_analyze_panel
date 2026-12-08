@@ -100,6 +100,21 @@ git pull
 >
 > 若 `git pull` 回報衝突，通常是本機誤改了被追蹤的檔案，請先 `git stash` 暫存再 pull，不要直接執行上面的指令。
 
+### 2026-12 策略預設與回測大盤濾網的升級須知
+
+**行為變更**：
+
+- `pullback_resume`、`swing_trend_confirmation`、`bullish_alignment`、`trend_breakout`、`consolidation_breakout` 的預設停損改為 −12%、−14%、−12%、−16%、−16%，最長持有一律改為 40 天；`bullish_alignment` 的成交額門檻改為 5 億元，`trend_breakout` 由 2000 萬元改為 1 億元，`consolidation_breakout` 改為 1 億元。這三支也套用在 ETF 的選股與回測上，成交額不到門檻的 ETF 會被排除。已保存的使用者設定照舊優先。
+- 這 5 支策略的 META 加上 `default_regime_filter`：股票回測的請求沒有帶 `regime_filter` 時，只在前一交易日加權指數收盤高於 MA60 時進場。請求明確帶 `regime_filter: null` 表示關閉；ETF 回測不套用預設。前端的策略回測頁一律明確送出這個欄位。
+- META 改變會產生新的策略版本：這 5 支的事後統計「目前版本」從升級後第一次盤後重算開始重新累計，舊紀錄歸入「舊版」；可以用「補算歷史訊號」以目前版本重建近期樣本。
+- `ma_golden_cross`、`volume_price_surge`、`n_day_low_reversal`、`oversold_bounce`、`pullback_ma20_bounce`、`pullback_to_support` 在介面上標「不建議」，`/api/strategies` 每筆多了 `not_recommended`（`{"reason": ...}` 或 null）與 `default_regime_filter`。這 6 支的策略檔沒有改，版本不變，盤後排程照常計算。
+- 大盤資料不足時的回測錯誤訊息改為繁體中文，提示執行「更新到最新」或關閉大盤濾網。
+
+**升級後**：
+
+- **回測矩陣快取會重建**：快取的世代由所有矩陣策略的最長持有天數決定，最大值由 30 天變成 40 天，`data/.backtest_matrix_cache/` 既有的股票與 ETF 快取不再命中，第一次回測會重建，之後沿用。
+- **需要補抓加權指數**：升級前的本機加權指數可能只從 2024-08 開始，MA60 要到 2024-10 底才算得出來，更早開始的回測開大盤濾網會失敗。升級後執行一次設定頁的「更新到最新」（或等盤後排程），會把加權指數補抓到最早一天股票日 K 之前約 100 個日曆天，並寫入 `data/regime_history/part.parquet`。補抓失敗只記錄 warning，不影響日 K 與策略更新；`data/regime_history/` 不存在時，回測會直接從本機加權指數計算。
+
 ### 2026-10 策略與選股更新（第 4 階段）的升級須知
 
 這次更新改了指標定義與多支策略的規則。已部署的環境升級前，請先讀完本節。

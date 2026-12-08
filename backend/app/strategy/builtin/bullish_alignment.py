@@ -17,6 +17,7 @@ META = {
     "tags": ["均線", "多頭"],
     "asset_types": ["stock", "etf"],
     "timeframes": ["1d"],
+    "basic_filter": {"amount_min": 5e8},
     "params": [
         {
             "id": "require_ma_alignment",
@@ -35,13 +36,14 @@ META = {
     "order_by": "score",
     "descending": True,
     "limit": 500,
+    "default_regime_filter": {"states": ["bull"]},
 }
 
 EXECUTION_BACKEND = "matrix_native"
 ENTRY_SIGNALS = ["signal_bullish_alignment_entry"]
 EXIT_SIGNALS = ["signal_ma_dead_5_20", "signal_ma20_breakdown"]
-STOP_LOSS = -0.06
-MAX_HOLD_DAYS = 20
+STOP_LOSS = -0.12
+MAX_HOLD_DAYS = 40
 
 
 class BullishAlignmentMatrixStrategy:

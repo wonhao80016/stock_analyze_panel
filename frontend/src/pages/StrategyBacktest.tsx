@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Activity, AlertCircle, Loader2, Play, TrendingUp } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { BacktestEquityChart } from '@/components/backtest/BacktestEquityChart'
-import { api, type StrategyBacktestBenchmark, type StrategyBacktestExchangeCoverageWarning, type StrategyBacktestResult, type StrategyBacktestRunPayload } from '@/lib/api'
+import { api, type RegimeFilter, type StrategyBacktestBenchmark, type StrategyBacktestExchangeCoverageWarning, type StrategyBacktestResult, type StrategyBacktestRunPayload } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { cnSignal } from '@/lib/signals'
 import { cn } from '@/lib/cn'
@@ -19,6 +19,7 @@ const DEFAULT_MINIMUM_COMMISSION: Record<LotMode, number> = { board_lot: 20, odd
 // Mirrors the backend bounds; the API rejects values outside them with 400.
 const RISK_FREE_RATE_MIN = -0.05
 const RISK_FREE_RATE_MAX = 0.2
+const BULL_ONLY: RegimeFilter = { states: ['bull'] }
 const inputClass = 'h-9 w-full rounded-md border border-border bg-base px-3 text-xs text-foreground outline-none transition-colors focus:border-accent/60 disabled:cursor-not-allowed disabled:opacity-60'
 
 function parseAssetType(value: string | null): AssetType {
@@ -359,6 +360,8 @@ export function StrategyBacktest() {
   const [minimumCommission, setMinimumCommission] = useState(DEFAULT_MINIMUM_COMMISSION.board_lot)
   const [minimumHoldingSessions, setMinimumHoldingSessions] = useState(1)
   const [riskFreeRate, setRiskFreeRate] = useState(0)
+  // null follows the selected strategy's default.
+  const [regimeFilterChoice, setRegimeFilterChoice] = useState<boolean | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [symbolError, setSymbolError] = useState<string | null>(null)
   const [resolvedSymbols, setResolvedSymbols] = useState<string[]>([])
@@ -371,6 +374,9 @@ export function StrategyBacktest() {
     staleTime: 300_000,
   })
   const presets = useMemo(() => strategies.data?.presets ?? [], [strategies.data])
+  const selectedStrategy = presets.find(strategy => strategy.id === strategyId)
+  const defaultRegimeFilter = assetType === 'stock' ? selectedStrategy?.default_regime_filter ?? null : null
+  const regimeFilterOn = regimeFilterChoice ?? defaultRegimeFilter != null
   const currentFingerprint = useMemo(() => JSON.stringify({
     strategyId,
     symbols: parseSymbols(symbolsText),
@@ -385,6 +391,7 @@ export function StrategyBacktest() {
     minimumCommission,
     minimumHoldingSessions,
     riskFreeRate,
+    regimeFilterOn,
   }), [
     assetType,
     commissionDiscount,
@@ -395,6 +402,7 @@ export function StrategyBacktest() {
     maxPositions,
     minimumCommission,
     minimumHoldingSessions,
+    regimeFilterOn,
     riskFreeRate,
     start,
     strategyId,
@@ -418,9 +426,15 @@ export function StrategyBacktest() {
     setLotMode(next)
   }
 
+  function handleStrategy(next: string) {
+    setStrategyId(next)
+    setRegimeFilterChoice(null)
+  }
+
   function handleAssetType(next: AssetType) {
     setAssetType(next)
     setStrategyId('')
+    setRegimeFilterChoice(null)
     setSymbolError(null)
     setResolvedSymbols([])
   }
@@ -496,6 +510,7 @@ export function StrategyBacktest() {
       minimum_holding_sessions: minimumHoldingSessions,
       risk_free_rate: riskFreeRate,
       slippage_bps: SLIPPAGE_BPS,
+      regime_filter: regimeFilterOn ? (selectedStrategy?.default_regime_filter ?? BULL_ONLY) : null,
     })
   }
 
@@ -523,12 +538,17 @@ export function StrategyBacktest() {
 
             <label className="block text-[11px] text-secondary">
               策略
-              <select aria-label="策略" value={strategyId} onChange={event => setStrategyId(event.target.value)} disabled={strategies.isLoading || isBusy} className={`${inputClass} mt-1`}>
+              <select aria-label="策略" value={strategyId} onChange={event => handleStrategy(event.target.value)} disabled={strategies.isLoading || isBusy} className={`${inputClass} mt-1`}>
                 <option value="">{strategies.isLoading ? '正在讀取策略…' : '請選擇策略'}</option>
                 {strategyId && !presets.some(strategy => strategy.id === strategyId) && <option value={strategyId}>{strategyId}</option>}
-                {presets.map(strategy => <option key={strategy.id} value={strategy.id}>{strategy.name || strategy.id}</option>)}
+                {presets.map(strategy => <option key={strategy.id} value={strategy.id}>{strategy.name || strategy.id}{strategy.not_recommended ? '（不建議）' : ''}</option>)}
               </select>
             </label>
+            {selectedStrategy?.not_recommended && (
+              <div role="note" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-[10px] leading-relaxed text-warning">
+                不建議使用：{selectedStrategy.not_recommended.reason}
+              </div>
+            )}
             {strategies.isError && <div className="text-[11px] text-danger">策略清單讀取失敗，請稍後重試。</div>}
 
             <label className="block text-[11px] text-secondary">
@@ -557,6 +577,14 @@ export function StrategyBacktest() {
               <label className="block text-[11px] text-secondary">開始日期<input aria-label="開始日期" type="date" value={start} onChange={event => setStart(event.target.value)} disabled={isBusy} className={`${inputClass} mt-1`} /></label>
               <label className="block text-[11px] text-secondary">結束日期<input aria-label="結束日期" type="date" value={end} onChange={event => setEnd(event.target.value)} disabled={isBusy} className={`${inputClass} mt-1`} /></label>
             </div>
+
+            <label className="flex items-start gap-2 text-[11px] text-secondary">
+              <input aria-label="大盤濾網（加權指數站上 MA60 才進場）" type="checkbox" checked={regimeFilterOn} onChange={event => setRegimeFilterChoice(event.target.checked)} disabled={isBusy} className="mt-0.5" />
+              <span>
+                大盤濾網（加權指數站上 MA60 才進場）
+                <span className="mt-0.5 block text-[10px] text-muted">依前一交易日收盤判斷；預設跟隨所選策略。</span>
+              </span>
+            </label>
 
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-[11px] text-secondary">

@@ -1,6 +1,7 @@
 """Backtest API: strategy backtests."""
 from __future__ import annotations
 
+import copy
 from datetime import date, timedelta
 from typing import Literal
 
@@ -49,6 +50,19 @@ def _reject_taiwan_stamp_tax_override(
 
     if any(is_taiwan_symbol(symbol) for symbol in symbols or ()):
         raise HTTPException(status_code=400, detail=TAIWAN_STAMP_TAX_OVERRIDE_ERROR)
+
+
+def _resolve_regime_filter(req: StrategyBacktestRequest, request: Request) -> dict | None:
+    """The request's filter when it names one, even null; otherwise a stock run takes the strategy's default."""
+    if "regime_filter" in req.model_fields_set:
+        return req.regime_filter
+    if req.asset_type != "stock":
+        return None
+    engine = getattr(request.app.state, "strategy_engine", None)
+    if engine is None or not engine.has(req.strategy_id):
+        return None
+    default = engine.get(req.strategy_id).meta.get("default_regime_filter")
+    return copy.deepcopy(default) if default else None
 
 
 def _reject_unreasonable_risk_free_rate(risk_free_rate: float) -> None:
@@ -137,7 +151,7 @@ def strategy_run(req: StrategyBacktestRequest, request: Request):
         asset_type=req.asset_type,
         lot_mode=req.lot_mode,
         minute_fill=req.minute_fill,
-        regime_filter=req.regime_filter,
+        regime_filter=_resolve_regime_filter(req, request),
         risk_free_rate=req.risk_free_rate,
     )
     task = make_worker_task("backtest", settings.data_dir, cfg)

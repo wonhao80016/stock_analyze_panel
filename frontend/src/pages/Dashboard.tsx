@@ -488,6 +488,9 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
               <div className="mb-1 flex items-baseline justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1">
                   <span className="truncate text-[11px] font-medium text-foreground">{nameById.get(sid) ?? sid}</span>
+                  {detailById.get(sid)?.not_recommended && (
+                    <span title={detailById.get(sid)!.not_recommended!.reason} className="shrink-0 rounded border border-warning/40 px-1 text-[9px] text-warning">不建議</span>
+                  )}
                   {detailById.has(sid) && (
                     <button
                       type="button"

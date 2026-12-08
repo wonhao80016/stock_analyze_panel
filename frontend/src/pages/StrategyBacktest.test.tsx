@@ -291,6 +291,7 @@ describe('策略回測工作區', () => {
       minimum_holding_sessions: 2,
       risk_free_rate: 0.015,
       slippage_bps: 5,
+      regime_filter: null,
     })
     expect(payload).not.toHaveProperty('commission_pct')
     expect(payload).not.toHaveProperty('stamp_tax_pct')
@@ -1030,5 +1031,137 @@ describe('策略回測工作區', () => {
       fireEvent.change(screen.getByLabelText(label), { target: { value: original } })
       expect(screen.getByText('+12.50%')).toBeInTheDocument()
     }
+  })
+})
+
+describe('大盤濾網與不建議標記', () => {
+  const TREND = {
+    ...STRATEGIES[0],
+    id: 'trend',
+    name: '趨勢策略',
+    default_regime_filter: { states: ['bull'] },
+  }
+  const WEAK = {
+    ...STRATEGIES[1],
+    id: 'weak',
+    name: '弱勢策略',
+    not_recommended: { reason: '訊號後報酬落後同期等權平均。' },
+  }
+
+  function mockRegimeStrategies() {
+    vi.mocked(api.screenerStrategies).mockResolvedValue({ presets: [TREND, STRATEGIES[0], WEAK], load_errors: [] } as any)
+    vi.mocked(api.strategyBacktestRun).mockResolvedValue({ error: null, trades: [], stats: {}, equity_curve: [], drawdown_curve: [] } as any)
+  }
+
+  async function waitForTrend() {
+    await screen.findByRole('option', { name: '趨勢策略' })
+    await waitFor(() => expect(screen.getByRole('button', { name: '執行回測' })).not.toBeDisabled())
+  }
+
+  function checkbox() {
+    return screen.getByRole('checkbox', { name: '大盤濾網（加權指數站上 MA60 才進場）' })
+  }
+
+  async function submittedRegimeFilter() {
+    submit()
+    await waitFor(() => expect(api.strategyBacktestRun).toHaveBeenCalled())
+    const calls = vi.mocked(api.strategyBacktestRun).mock.calls
+    return calls[calls.length - 1][0].regime_filter
+  }
+
+  it('預設跟隨策略並明確送出濾網物件', async () => {
+    mockRegimeStrategies()
+    renderPage('/backtest?strategy_id=trend&symbol=2330.TWSE')
+    await waitForTrend()
+
+    expect(checkbox()).toBeChecked()
+    expect(await submittedRegimeFilter()).toEqual({ states: ['bull'] })
+  })
+
+  it('取消勾選時送出 null 關閉策略預設', async () => {
+    mockRegimeStrategies()
+    renderPage('/backtest?strategy_id=trend&symbol=2330.TWSE')
+    await waitForTrend()
+
+    fireEvent.click(checkbox())
+
+    expect(checkbox()).not.toBeChecked()
+    expect(await submittedRegimeFilter()).toBeNull()
+  })
+
+  it('沒有預設濾網的策略也能手動開啟', async () => {
+    mockRegimeStrategies()
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitForTrend()
+
+    expect(checkbox()).not.toBeChecked()
+    fireEvent.click(checkbox())
+    expect(await submittedRegimeFilter()).toEqual({ states: ['bull'] })
+  })
+
+  it('換策略時回到新策略的預設', async () => {
+    mockRegimeStrategies()
+    renderPage('/backtest?strategy_id=trend&symbol=2330.TWSE')
+    await waitForTrend()
+
+    fireEvent.click(checkbox())
+    expect(checkbox()).not.toBeChecked()
+    fireEvent.change(screen.getByLabelText('策略'), { target: { value: 'momentum' } })
+    expect(checkbox()).not.toBeChecked()
+    fireEvent.change(screen.getByLabelText('策略'), { target: { value: 'trend' } })
+    expect(checkbox()).toBeChecked()
+  })
+
+  it('ETF 回測預設不套用策略的濾網', async () => {
+    mockRegimeStrategies()
+    renderPage('/backtest?strategy_id=trend&symbol=0050.TWSE&asset_type=etf')
+    await waitForTrend()
+
+    expect(checkbox()).not.toBeChecked()
+    expect(await submittedRegimeFilter()).toBeNull()
+  })
+
+  it('切換濾網後要求重新執行', async () => {
+    mockRegimeStrategies()
+    vi.mocked(api.strategyBacktestRun).mockResolvedValue({
+      error: null,
+      stats: { total_return: 0.125, n_trades: 0 },
+      trades: [],
+      equity_curve: [],
+      drawdown_curve: [],
+    } as any)
+    renderPage('/backtest?strategy_id=trend&symbol=2330.TWSE')
+    await waitForTrend()
+    submit()
+    expect(await screen.findByText('+12.50%')).toBeInTheDocument()
+
+    fireEvent.click(checkbox())
+
+    expect(screen.getByText('設定已變更，請重新執行回測。')).toBeInTheDocument()
+  })
+
+  it('大盤資料不足時顯示後端的錯誤說明', async () => {
+    mockRegimeStrategies()
+    const message = '大盤資料不足：缺少 2024-01-02 等 150 天 的大盤狀態（加權指數 MA60），目前涵蓋 2024-10-28～2026-12-04。'
+    vi.mocked(api.strategyBacktestRun).mockResolvedValue({ error: message, trades: [], stats: {} } as any)
+    renderPage('/backtest?strategy_id=trend&symbol=2330.TWSE')
+    await waitForTrend()
+    submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  })
+
+  it('不建議的策略在選項加註並於選取時顯示原因', async () => {
+    mockRegimeStrategies()
+    renderPage('/backtest?strategy_id=trend&symbol=2330.TWSE')
+    await waitForTrend()
+
+    expect(screen.getByRole('option', { name: '弱勢策略（不建議）' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '趨勢策略' })).toBeInTheDocument()
+    expect(screen.queryByRole('note')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('策略'), { target: { value: 'weak' } })
+
+    expect(screen.getByRole('note')).toHaveTextContent('不建議使用：訊號後報酬落後同期等權平均。')
   })
 })

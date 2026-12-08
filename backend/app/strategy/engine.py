@@ -208,6 +208,26 @@ def _parse_composite_children(raw: Any) -> CompositeSpec:
     return CompositeSpec(children=tuple(children))
 
 
+def _meta_regime_filter(raw: Any) -> dict | None:
+    """Validated META["default_regime_filter"]: None, or {"states": [...]} over the regime builder's states."""
+    if raw is None:
+        return None
+    from app.services.regime_builder import REGIME_STATES
+
+    if not isinstance(raw, Mapping) or set(raw) != {"states"}:
+        raise ValueError("META['default_regime_filter'] must be None or {'states': [...]}")
+    states = raw["states"]
+    if (
+        not isinstance(states, (list, tuple))
+        or not states
+        or any(state not in REGIME_STATES for state in states)
+    ):
+        raise ValueError(
+            f"META['default_regime_filter']['states'] must be a non-empty list from {list(REGIME_STATES)}"
+        )
+    return {"states": list(dict.fromkeys(states))}
+
+
 @dataclass
 class StrategyDataContext:
     """一次策略调用所需的标准数据上下文。"""
@@ -602,6 +622,8 @@ class StrategyEngine:
             )
         if "scoring_directions" in meta:
             meta["scoring_directions"] = meta_scoring_directions(meta["scoring_directions"])
+        if "default_regime_filter" in meta:
+            meta["default_regime_filter"] = _meta_regime_filter(meta["default_regime_filter"])
 
         # 归一化 params 为标准 list[dict]: custom/AI 策略的 META["params"] 可能是
         # dict / list[str] 等非标准格式 (LLM 偶发漂移 / 用户手改), 不归一化的话会在

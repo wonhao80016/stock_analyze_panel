@@ -56,11 +56,11 @@ ENTRY_SIGNALS = []
 # 卖出信号
 EXIT_SIGNALS = []
 
-# 止损 (负数, 根据策略类型合理设定, 如做多短线 -0.05~-0.08)
-STOP_LOSS = -0.05
+# 停損（負數）：當作災難停損，趨勢、突破、回檔類建議 -0.12～-0.16；過緊的停損常在進場隔天就被洗出場
+STOP_LOSS = -0.12
 
-# 最长持有天数 (短线 5~20, 中线 20~60)
-MAX_HOLD_DAYS = 20
+# 最長持有天數：趨勢、突破類建議 30～40，不要短於 20；非反轉類改成 5 天在回測中全面變差
+MAX_HOLD_DAYS = 40
 
 # 策略规则（人类可读，逐条编号，至少 3 条）
 RULES = """
@@ -91,6 +91,14 @@ def filter(df: pl.DataFrame, params: dict) -> pl.Expr:
 - `*_min`/`*_max` 上下限会排除该字段缺值的行；数据中根本没有该字段时直接报错（市值类上下限除外，见下一条）。例如 `turnover_min` 会排除没有换手率的 ETF、TDR，以及换手率开始保存之前的交易日。
 - `market_cap_*`、`float_cap_*` 依赖 `total_shares`/`float_shares`。台股数据没有这两列，这类上下限在选股和回测中都会被忽略，不要用它们筛选台股。
 - 流动性门槛用成交额（`amount_min`），不要用固定股数；台股内置策略（如 `pullback_resume`、`swing_trend_confirmation`）默认成交额 ≥ 1 亿元。
+- 成交額門檻建議 1～5 億元（`"basic_filter": {"amount_min": 1e8}`）。META 的 `basic_filter` 只覆寫寫出的鍵，其他鍵仍沿用引擎預設值。
+
+### 回測預設大盤濾網（default_regime_filter）
+
+- 趨勢、突破、回檔類策略建議在 META 加上 `"default_regime_filter": {"states": ["bull"]}`：股票回測在請求沒有帶 `regime_filter` 時，只在前一交易日加權指數收盤高於 MA60 時進場。
+- 只接受 `None` 或 `{"states": [...]}`，狀態只有 `"bull"`（收盤高於 MA60）與 `"bear"`；格式不符時策略載入失敗。
+- 反轉類（超跌、新低反彈）不要加：回測研究中，超跌反彈加上濾網後 2025 年每筆平均報酬明顯變差。
+- 這個欄位只影響回測，不影響選股與監控；ETF 回測預設不套用。
 
 ### 历史窗口策略（filter_history）
 

@@ -18,7 +18,7 @@ def test_align_first_day_without_prior_regime_fails_closed():
     }
 
     # 正式首日=labels[0] 无前驱 → fail-closed
-    with pytest.raises(ValueError, match="正式首日"):
+    with pytest.raises(ValueError, match="回測首日 2026-01-05 之前沒有行情資料"):
         align_regime_t_minus_one(
             labels, regimes, required_start=date(2026, 1, 5), required_end=None,
         )
@@ -49,7 +49,7 @@ def test_align_regime_t_minus_one_is_pure_and_fail_closed_in_required_range():
     assert mask is not None
     assert mask.tolist() == [True, False, True]
 
-    with pytest.raises(ValueError, match="正式首日"):
+    with pytest.raises(ValueError, match="回測首日 2026-01-05 之前沒有行情資料"):
         align_regime_t_minus_one(
             labels,
             regimes,
@@ -81,7 +81,7 @@ def test_align_regime_t_minus_one_is_pure_and_fail_closed_in_required_range():
     assert aggregated_mask is not None
     assert aggregated_mask.tolist() == [True, True, False]
 
-    with pytest.raises(ValueError, match="缺少前一交易日环境"):
+    with pytest.raises(ValueError, match="缺少 2026-01-06 的大盤狀態"):
         align_regime_t_minus_one(
             labels,
             {"2026-01-05": ("weak", 20)},

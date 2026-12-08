@@ -43,3 +43,34 @@ describe('StrategyRule — strategy-specific entry signals', () => {
     expect(strategyRuleParts(d).exit).toEqual(['收盤低於MA20'])
   })
 })
+
+describe('StrategyRule — backtest regime default and not-recommended mark', () => {
+  it('lists the regime filter with the other risk levels', () => {
+    const d = detail({ stop_loss: -0.12, max_hold_days: 40, default_regime_filter: { states: ['bull'] } })
+
+    expect(strategyRuleParts(d).risk).toEqual([
+      '停損 -12.0%',
+      '最多持有 40 天',
+      '回測預設大盤濾網（加權指數站上 MA60 才進場）',
+    ])
+    render(<StrategyRule detail={d} />)
+    expect(screen.getByText(content => content.includes('回測預設大盤濾網（加權指數站上 MA60 才進場）'))).toBeInTheDocument()
+  })
+
+  it('omits the regime filter when the strategy has none', () => {
+    expect(strategyRuleParts(detail({ default_regime_filter: null })).risk).toEqual([])
+  })
+
+  it('warns about a not-recommended strategy in the panel and the tooltip', () => {
+    const d = detail({ not_recommended: { reason: '訊號後報酬落後同期等權平均。' } })
+
+    expect(strategyRuleText(d)).toContain('不建議使用：訊號後報酬落後同期等權平均。')
+    render(<StrategyRule detail={d} />)
+    expect(screen.getByRole('note')).toHaveTextContent('不建議使用：訊號後報酬落後同期等權平均。')
+  })
+
+  it('shows no warning for a recommended strategy', () => {
+    render(<StrategyRule detail={detail({ not_recommended: null })} />)
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+})

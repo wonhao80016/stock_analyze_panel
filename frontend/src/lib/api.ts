@@ -510,6 +510,9 @@ export interface StrategyDetail {
   trailing_take_profit_activate: number | null
   trailing_take_profit_drawdown: number | null
   max_hold_days: number | null
+  // Stock backtests use it when the request names no regime_filter.
+  default_regime_filter?: RegimeFilter | null
+  not_recommended?: { reason: string } | null
   display_limit?: number
   order_by: string
   descending: boolean
@@ -519,6 +522,11 @@ export interface StrategyDetail {
 }
 
 export type ScoringDirection = 'high' | 'low'
+
+// A backtest enters only on sessions whose previous session's market state is listed.
+export interface RegimeFilter {
+  states: string[]
+}
 
 // ===== Custom Signals (自定義訊號) =====
 export interface CustomSignalCondition {
@@ -1923,6 +1931,8 @@ export interface StrategyBacktestRunPayload {
   asset_type?: 'stock' | 'etf' | 'index'
   lot_mode?: 'board_lot' | 'odd_lot'
   minute_fill?: boolean
+  // null turns the strategy's default off; leaving it out applies the default to stock runs.
+  regime_filter?: RegimeFilter | null
   // Annual decimal rate, -0.05 to 0.2; the API answers 400 outside that range.
   risk_free_rate?: number
 }
