@@ -280,3 +280,21 @@ def test_a_failed_regime_refresh_only_warns(pipeline_data, monkeypatch, caplog):
         assert daily_pipeline.refresh_benchmark_index("test") == date(2026, 9, 30)
 
     assert any("regime history refresh" in r.getMessage() for r in caplog.records)
+
+
+def _write_stock_sessions(data_dir, days: list[date]) -> None:
+    for day in days:
+        partition = data_dir / "taiwan" / "daily" / f"date={day.isoformat()}"
+        partition.mkdir(parents=True, exist_ok=True)
+        pl.DataFrame({"symbol": ["2330.TWSE"]}).write_parquet(partition / "part.parquet")
+
+
+def test_ma60_does_not_bridge_sessions_missing_from_the_index_store(tmp_path):
+    days = _sessions(130)
+    _write_stock_sessions(tmp_path, days)
+    stored = days[:20] + days[70:]
+    _write_index(tmp_path, TAIEX.symbol, stored, [100.0] * len(stored))
+
+    regime = regime_builder.build_regime_history(tmp_path)
+
+    assert regime["date"].to_list() == [days[129]]

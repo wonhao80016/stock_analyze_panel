@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import tempfile
+from datetime import date
 from pathlib import Path
 
 import polars as pl
@@ -51,12 +52,35 @@ def _read_taiex_closes(data_dir: Path) -> pl.DataFrame:
     )
 
 
+def _on_stock_calendar(closes: pl.DataFrame, data_dir: Path) -> pl.DataFrame:
+    """Closes laid on the stock session calendar, so sessions missing from the index store are nulls."""
+    if closes.is_empty():
+        return closes
+    first, last = closes["date"].min(), closes["date"].max()
+    stock_sessions = []
+    for part in (data_dir / "taiwan" / "daily").glob("date=*/part.parquet"):
+        try:
+            session = date.fromisoformat(part.parent.name.split("=", 1)[1])
+        except ValueError:
+            continue
+        if first <= session <= last:
+            stock_sessions.append(session)
+    calendar = pl.DataFrame({"date": stock_sessions}, schema={"date": pl.Date})
+    return (
+        pl.concat([calendar, closes.select("date")])
+        .unique()
+        .join(closes, on="date", how="left")
+        .sort("date")
+    )
+
+
 def build_regime_history(data_dir: Path) -> pl.DataFrame:
     """date/state/score per stored TAIEX session; sessions without a full MA60 window are left out."""
     above = pl.col("close") > pl.col("ma60")
     return (
-        _read_taiex_closes(data_dir).with_columns(pl.col("close").rolling_mean(REGIME_MA_WINDOW).alias("ma60"))
-        .filter(pl.col("ma60").is_not_null())
+        _on_stock_calendar(_read_taiex_closes(data_dir), data_dir)
+        .with_columns(pl.col("close").rolling_mean(REGIME_MA_WINDOW).alias("ma60"))
+        .filter(pl.col("close").is_not_null() & pl.col("ma60").is_not_null())
         .select(
             "date",
             pl.when(above).then(pl.lit(BULL)).otherwise(pl.lit(BEAR)).alias("state"),
