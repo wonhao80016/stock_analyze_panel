@@ -101,6 +101,8 @@ def refresh_strategy_cache(label: str) -> None:
 
 
 BENCHMARK_REFRESH_DAYS = 60
+# About 60 sessions plus holidays, so the regime MA60 exists from the first stock session on.
+REGIME_INDEX_WARMUP_DAYS = 100
 
 # Ends before the next day's 16:00 post-close cutoff, so a late after-close run, even one past
 # Taipei midnight, still resolves the missed session as its target trading day.
@@ -126,10 +128,50 @@ def refresh_benchmark_index(label: str) -> date | None:
         )
         latest = frame["date"].max() if not frame.is_empty() else None
         logger.info("benchmark index refreshed (%s): latest=%s", label, latest)
-        return latest
     except Exception as e:
         logger.exception("benchmark index refresh (%s) failed: %s", label, e)
-        return None
+        latest = None
+    _backfill_regime_index(label)
+    _refresh_regime_history(label)
+    return latest
+
+
+def _first_stock_session() -> date | None:
+    from app.taiwan.daily_store import TaiwanDailyStore
+
+    dates = TaiwanDailyStore().available_dates()
+    return dates[0] if dates else None
+
+
+def _backfill_regime_index(label: str) -> None:
+    """Reach back far enough that the first stock session already has a TAIEX MA60."""
+    try:
+        from app.taiwan.benchmarks import TAIEX
+        from app.taiwan.index_daily import get_index_daily_service
+        from app.taiwan.realtime.calendar import taipei_today
+
+        first = _first_stock_session()
+        if first is None:
+            return
+        get_index_daily_service().ensure_range(
+            TAIEX.symbol, first - timedelta(days=REGIME_INDEX_WARMUP_DAYS), taipei_today()
+        )
+    except Exception as e:
+        logger.warning("regime index backfill (%s) failed: %s", label, e)
+
+
+def _refresh_regime_history(label: str) -> None:
+    try:
+        from app.config import settings
+        from app.services.regime_builder import refresh_regime_history
+
+        frame = refresh_regime_history(settings.data_dir)
+        logger.info(
+            "regime history refreshed (%s): sessions=%d latest=%s",
+            label, frame.height, frame["date"].max() if frame.height else None,
+        )
+    except Exception as e:
+        logger.warning("regime history refresh (%s) failed: %s", label, e)
 
 
 def refresh_quarterly_financials(label: str) -> None:

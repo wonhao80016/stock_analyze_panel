@@ -1,29 +1,92 @@
-"""Market regime history reader.
+"""Market regime history for the backtest regime filter.
 
-The regime_history table is read by the backtest regime filter.
-Nothing in the Taiwan deployment computes it, so it exists only where an earlier build wrote it.
+A session is "bull" when the TAIEX close is above its 60-session moving average, else "bear".
+The backtest reads the regime of the session before each entry (T-1); rows here carry each
+session's own state.
 """
 from __future__ import annotations
 
 import logging
+import os
+import tempfile
 from pathlib import Path
 
 import polars as pl
 
+from app.taiwan.benchmarks import TAIEX
+
 logger = logging.getLogger(__name__)
 
 REGIME_DIR = "regime_history"
+REGIME_MA_WINDOW = 60
+BULL = "bull"
+BEAR = "bear"
+REGIME_STATES = (BULL, BEAR)
+_SCHEMA = {"date": pl.Date, "state": pl.Utf8, "score": pl.Float64}
 
 
 def regime_path(data_dir: Path) -> Path:
     return data_dir / REGIME_DIR / "part.parquet"
 
 
+def _index_dir(data_dir: Path) -> Path:
+    return data_dir / "taiwan" / "index_daily"
+
+
+def _read_taiex_closes(data_dir: Path) -> pl.DataFrame:
+    index_dir = _index_dir(data_dir)
+    if not any(index_dir.glob("date=*/part.parquet")):
+        return pl.DataFrame(schema={"date": pl.Date, "close": pl.Float64})
+    return (
+        pl.scan_parquet(
+            str(index_dir / "date=*" / "part.parquet"),
+            missing_columns="insert",
+            extra_columns="ignore",
+        )
+        .filter((pl.col("symbol") == TAIEX.symbol) & pl.col("close").is_not_null())
+        .select(pl.col("date").cast(pl.Date), pl.col("close").cast(pl.Float64))
+        .unique(subset="date", keep="last")
+        .sort("date")
+        .collect()
+    )
+
+
+def build_regime_history(data_dir: Path) -> pl.DataFrame:
+    """date/state/score per stored TAIEX session; sessions without a full MA60 window are left out."""
+    above = pl.col("close") > pl.col("ma60")
+    return (
+        _read_taiex_closes(data_dir).with_columns(pl.col("close").rolling_mean(REGIME_MA_WINDOW).alias("ma60"))
+        .filter(pl.col("ma60").is_not_null())
+        .select(
+            "date",
+            pl.when(above).then(pl.lit(BULL)).otherwise(pl.lit(BEAR)).alias("state"),
+            pl.when(above).then(pl.lit(100.0)).otherwise(pl.lit(0.0)).alias("score"),
+        )
+        .cast(_SCHEMA)
+    )
+
+
+def refresh_regime_history(data_dir: Path) -> pl.DataFrame:
+    """Rebuild the regime table and replace the stored file in one rename."""
+    frame = build_regime_history(data_dir)
+    target = regime_path(data_dir)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=target.parent, prefix=".part-", suffix=".tmp")
+    os.close(fd)
+    try:
+        frame.write_parquet(temporary)
+        os.replace(temporary, target)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+    return frame
+
+
 def load_regime_history(data_dir: Path) -> pl.DataFrame:
-    """读取全部 regime 时序; 不存在返回空 DataFrame。"""
+    """The stored regime table, or one computed from the index store when none is stored."""
     p = regime_path(data_dir)
     if not p.exists():
-        return pl.DataFrame()
+        return build_regime_history(data_dir)
     try:
         return pl.read_parquet(p)
     except Exception as e:  # noqa: BLE001

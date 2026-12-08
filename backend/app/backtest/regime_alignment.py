@@ -70,7 +70,10 @@ def align_regime_t_minus_one(
         for key, value in regime_by_date.items()
     }
     if not regime_map:
-        raise ValueError("市场环境数据为空, 请先在数据页完成市场环境计算后再回测")
+        raise ValueError(
+            "大盤資料為空：沒有加權指數 MA60 狀態。請在設定頁執行「更新到最新」補抓加權指數，"
+            "或關閉大盤濾網後再回測。"
+        )
 
     aligned: list[RegimePoint | None] = [None] * len(labels)
     required_start_text = str(required_start) if required_start is not None else None
@@ -82,8 +85,8 @@ def align_regime_t_minus_one(
             required_end_text is None or first_label <= required_end_text
         ):
             raise ValueError(
-                f"市场环境数据覆盖不完整: 正式首日 {first_label} 缺少前一交易日环境, "
-                "请把前一交易日行情包含在预热区间"
+                f"大盤濾網需要前一交易日的大盤狀態，但回測首日 {first_label} 之前沒有行情資料。"
+                "請把開始日期往後調，或關閉大盤濾網。"
             )
     calendar = sorted(set(regime_map) | {_date_text(label) for label in labels})
     for index in range(1, len(labels)):
@@ -104,8 +107,9 @@ def align_regime_t_minus_one(
         first_missing = missing_dates[0]
         suffix = f" 等 {len(missing_dates)} 天" if len(missing_dates) > 1 else ""
         raise ValueError(
-            f"市场环境数据覆盖不完整: 缺少前一交易日环境 {first_missing}{suffix}, "
-            "请先补算对应区间"
+            f"大盤資料不足：缺少 {first_missing}{suffix} 的大盤狀態（加權指數 MA60），"
+            f"目前涵蓋 {min(regime_map)}～{max(regime_map)}。請在設定頁執行「更新到最新」"
+            "補抓加權指數、把開始日期調晚，或關閉大盤濾網。"
         )
     return aligned
 
@@ -120,10 +124,8 @@ def build_regime_filter_mask(
 ) -> np.ndarray | None:
     """Build a T-1 regime filter mask from caller-supplied regime data.
 
-    States are matched against the raw five-level labels, so each regime
-    level can be filtered on its own. Callers that want the aggregated
-    three-level view must list the raw states explicitly, e.g.
-    ``["strong", "lean_strong"]`` for the strong bucket.
+    States are matched exactly against the labels stored in the regime
+    history (``bull`` / ``bear`` from the TAIEX MA60 builder).
     """
     if not regime_filter:
         return None
