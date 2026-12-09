@@ -918,7 +918,7 @@ describe('策略庫 — 分級與大盤濾鏡', () => {
     below_ma: true, status: 'ok', reason: null,
   }
 
-  function mockGraded(marketFilter: 'applied' | 'passed' | 'unavailable', rows: any[]) {
+  function mockGraded(marketFilter: 'applied' | 'passed' | 'unavailable', rows: any[], marketRegime: any = undefined) {
     vi.mocked(api.screenerStrategies).mockResolvedValue({ presets: PRESETS, load_errors: [] } as any)
     vi.mocked(api.screenerCached).mockResolvedValue({
       as_of: '2026-09-22',
@@ -927,6 +927,7 @@ describe('策略庫 — 分級與大盤濾鏡', () => {
       market_state: marketFilter === 'unavailable'
         ? { ...marketState, close: null, ma: null, below_ma: null, status: 'unavailable', reason: 'insufficient_history' }
         : { ...marketState, below_ma: marketFilter === 'applied' },
+      market_regime: marketRegime,
       grading: { top_n: 5, market_filter: marketFilter },
     } as any)
   }
@@ -996,6 +997,19 @@ describe('策略庫 — 分級與大盤濾鏡', () => {
     )
     expect(screen.getByText('大盤：跌破 20 日均線，買進已降為觀察')).toBeInTheDocument()
     expect(screen.queryByText('買進')).not.toBeInTheDocument()
+  })
+
+  it('大盤狀態列並列 MA60 站上或跌破', async () => {
+    mockGraded('passed', GRADED_ROWS, {
+      as_of: '2026-09-22', index_symbol: 't00.TWSE', close: 21000, ma: 20000, window: 60,
+      above_ma: true, status: 'ok', reason: null,
+    })
+    renderPage()
+
+    expect(await screen.findByText('選股基準日 2026-09-22')).toBeInTheDocument()
+    const line = screen.getByText(INVESTMENT_DISCLAIMER).closest('p') as HTMLElement
+    expect(line).toHaveTextContent('大盤：未跌破 20 日均線')
+    expect(line).toHaveTextContent('加權指數 MA60：站上（回測大盤濾網依此判斷）')
   })
 
   it('無法判定時說明濾鏡未套用', async () => {

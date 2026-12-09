@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from app.services.regime_builder import REGIME_MA_WINDOW
 from app.strategy import config as strategy_config
 from app.strategy.scoring import effective_scoring
 from app.taiwan.market_state import STATUS_OK, compute_market_state
@@ -141,21 +142,35 @@ def assign_grades(
     return graded
 
 
+def market_regime(data_dir: Path, as_of: date) -> dict[str, Any]:
+    """TAIEX against its MA60 as the backtest regime filter reads it: above only when the close exceeds it."""
+    state = compute_market_state(data_dir, as_of, REGIME_MA_WINDOW)
+    regime = {key: value for key, value in state.items() if key != "below_ma"}
+    regime["above_ma"] = state["close"] > state["ma"] if state.get("status") == STATUS_OK else None
+    return regime
+
+
 def grade_cached_payload(
     payload: Mapping[str, Any], engine: Any, data_dir: Path, top_n: int = TOP_N
 ) -> dict[str, Any]:
-    """The /cached payload with graded rows plus market_state and grading.
+    """The /cached payload with graded rows plus market_state, market_regime and grading.
 
     The market state is that of the payload's as_of, the last post-close snapshot, also for
     realtime results of a later day. Without an as_of it is None and no row is downgraded.
+    market_regime is shown beside it and never changes a grade.
     """
     market_state: dict[str, Any] | None = None
+    regime: dict[str, Any] | None = None
     as_of = payload.get("as_of")
     if as_of:
         try:
             market_state = compute_market_state(data_dir, date.fromisoformat(str(as_of)[:10]))
         except Exception:
             logger.warning("market state for %s could not be computed", as_of, exc_info=True)
+        try:
+            regime = market_regime(data_dir, date.fromisoformat(str(as_of)[:10]))
+        except Exception:
+            logger.warning("market regime for %s could not be computed", as_of, exc_info=True)
     results = payload.get("results") or {}
     graded = assign_grades(
         results, market_state, scored_strategy_ids(engine, data_dir, list(results)), top_n
@@ -164,5 +179,6 @@ def grade_cached_payload(
         **payload,
         "results": graded,
         "market_state": market_state,
+        "market_regime": regime,
         "grading": {"top_n": top_n, "market_filter": market_filter(market_state)},
     }

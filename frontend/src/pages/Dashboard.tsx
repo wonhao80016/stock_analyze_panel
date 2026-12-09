@@ -459,6 +459,7 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
         <MarketFilterNote
           grading={cached.data.grading}
           marketState={cached.data.market_state}
+          marketRegime={cached.data.market_regime}
           resultDates={Object.values(results).map(r => r?.as_of)}
           className="-mt-1 mb-1.5"
         />

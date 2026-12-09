@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Activity, AlertCircle, Loader2, Play, TrendingUp } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { BacktestEquityChart } from '@/components/backtest/BacktestEquityChart'
-import { api, type RegimeFilter, type StrategyBacktestBenchmark, type StrategyBacktestExchangeCoverageWarning, type StrategyBacktestResult, type StrategyBacktestRunPayload } from '@/lib/api'
+import { api, type RegimeFilter, type StrategyBacktestBenchmark, type StrategyBacktestBenchmarkEntry, type StrategyBacktestExchangeCoverageWarning, type StrategyBacktestResult, type StrategyBacktestRunPayload } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { cnSignal } from '@/lib/signals'
 import { cn } from '@/lib/cn'
@@ -126,6 +126,27 @@ function benchmarkNote(benchmark: StrategyBacktestBenchmark, benchmarkReturn: nu
   return `${basis}。回測期間內沒有${name}資料，無法計算${name}報酬與超額報酬。`
 }
 
+// Keys mirror the reasons set by _build_0050_benchmark and read_adjustment in the backend.
+const ETF_0050_UNAVAILABLE_TEXT: Record<string, string> = {
+  adjustment_not_covered: '除權息資料未涵蓋回測期間',
+  events_missing: '本機沒有除權息資料',
+  events_unreadable: '除權息資料無法讀取',
+  coverage_missing: '除權息資料缺少抓取紀錄',
+  prices_missing: '0050 缺少回測首日或末日的收盤',
+  read_failed: '讀取 0050 資料失敗',
+}
+
+function etf0050Note(entry: StrategyBacktestBenchmarkEntry, baseDate: string | null | undefined): string {
+  if (entry.return != null) {
+    const base = baseDate ? `，以 ${baseDate} 收盤為起點` : ''
+    return `0050 含息報酬以原始價與官方除權息參考價計算，配息視為於除息日再投入${base}；超額（vs 0050）＝總報酬－0050 含息報酬。`
+  }
+  const reason = (entry.reason && ETF_0050_UNAVAILABLE_TEXT[entry.reason]) || '資料不足'
+  return `${reason}，無法計算 0050 含息報酬與超額（vs 0050）。`
+}
+
+const ODD_LOT_NOTE = '零股假設與整股同價成交，實際零股流動性較差，結果偏樂觀。'
+
 const EXCLUSION_REASON_LABELS: Record<string, string> = {
   security_master_missing: '證券主檔查無',
   price_limit_unknown: '漲跌幅規則未確認',
@@ -201,6 +222,9 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
   const benchmark = result.stats.benchmark
   const benchmarkReturn = finiteNumber(result.stats.benchmark_return)
   const excessReturn = finiteNumber(result.stats.excess)
+  const etf0050 = result.stats.benchmarks?.find(entry => entry.id === '0050_tr')
+  const etf0050Return = finiteNumber(etf0050?.return)
+  const etf0050Excess = finiteNumber(etf0050?.excess)
   const excludedSymbols = result.stats.excluded_symbols ?? []
   const fieldCoverageNote = coverageNote(result.stats.field_coverage)
   const exchangeNotes = exchangeCoverageNotes(result.stats.exchange_coverage_warnings)
@@ -248,9 +272,21 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
               <MetricCard label="超額報酬" value={formatPercent(excessReturn)} tone={returnTone(excessReturn)} />
             </>
           )}
+          {etf0050 && (
+            <>
+              <MetricCard label="0050 含息報酬" value={formatPercent(etf0050Return)} tone={returnTone(etf0050Return)} />
+              <MetricCard label="超額（vs 0050）" value={formatPercent(etf0050Excess)} tone={returnTone(etf0050Excess)} />
+            </>
+          )}
         </div>
         {benchmark && (
           <p className="mt-2 text-[10px] leading-relaxed text-muted">{benchmarkNote(benchmark, benchmarkReturn)}</p>
+        )}
+        {etf0050 && (
+          <p className="mt-2 text-[10px] leading-relaxed text-muted">{etf0050Note(etf0050, benchmark?.base_date)}</p>
+        )}
+        {lotMode === 'odd_lot' && (
+          <p role="note" className="mt-2 text-[10px] leading-relaxed text-warning">{ODD_LOT_NOTE}</p>
         )}
         <p className="mt-2 text-[10px] leading-relaxed text-muted">
           年化報酬依回測期間的實際日曆天數以複利換算；Sharpe 先從每期報酬扣除無風險利率，再乘以每年報酬期數的平方根。每年報酬期數＝報酬期數 ÷（日曆天數 ÷ 365.25），無風險年利率依 (1＋年利率)^(1÷每年報酬期數)－1 換算為每期利率{riskFreeRate != null && `，本次使用 ${formatPercent(riskFreeRate, false)}`}。回測少於 60 個交易日時不計算年化報酬與 Sharpe。交易紀錄的價格與股數為當時實際成交價與股數，持有期間遇分割或減資時，以「→」列出出場股數；損益與報酬率以前復權價計算，含持有期間的股利，因此可能與（出場價－進場價）×股數不同。配股增加的股數不在交易紀錄中追蹤；減資退還股款時，出場股數為近似值。
@@ -263,6 +299,9 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
           <BacktestEquityChart
             equityCurve={result.equity_curve}
             drawdownCurve={result.drawdown_curve}
+            benchmarkEntries={result.stats.benchmarks}
+            benchmarkCurves={result.benchmark_curves}
+            initialCapital={finiteNumber(result.config?.initial_capital)}
           />
         </section>
       )}
@@ -353,11 +392,11 @@ export function StrategyBacktest() {
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [matching, setMatching] = useState<Matching>('open_t+1')
-  const [lotMode, setLotMode] = useState<LotMode>('board_lot')
+  const [lotMode, setLotMode] = useState<LotMode>('odd_lot')
   const [initialCapital, setInitialCapital] = useState(1_000_000)
   const [maxPositions, setMaxPositions] = useState(10)
   const [commissionDiscount, setCommissionDiscount] = useState(1)
-  const [minimumCommission, setMinimumCommission] = useState(DEFAULT_MINIMUM_COMMISSION.board_lot)
+  const [minimumCommission, setMinimumCommission] = useState(DEFAULT_MINIMUM_COMMISSION.odd_lot)
   const [minimumHoldingSessions, setMinimumHoldingSessions] = useState(1)
   const [riskFreeRate, setRiskFreeRate] = useState(0)
   // null follows the selected strategy's default.

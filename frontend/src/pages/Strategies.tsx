@@ -198,6 +198,7 @@ export function Strategies() {
         <MarketFilterNote
           grading={cached.data.grading}
           marketState={cached.data.market_state}
+          marketRegime={cached.data.market_regime}
           resultDates={Object.values(results).map(r => r?.as_of)}
           className="-mt-2 mb-3"
         />

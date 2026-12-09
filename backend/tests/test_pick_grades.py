@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import copy
 import json
+import random
+from datetime import date, timedelta
 from types import SimpleNamespace
 
+import polars as pl
 import pytest
 
 from app.services import pick_grades
@@ -11,8 +14,12 @@ from app.services.pick_grades import (
     assign_grades,
     grade_cached_payload,
     has_scoring,
+    market_regime,
     scored_strategy_ids,
 )
+from app.services.regime_builder import BULL, build_regime_history
+from app.taiwan.benchmarks import TAIEX
+from app.taiwan.daily_store import TaiwanDailyStore
 
 pytestmark = pytest.mark.usefixtures("deny_network")
 
@@ -256,6 +263,7 @@ def test_empty_payload_still_reports_grading():
         "results": {},
         "updated_at": None,
         "market_state": None,
+        "market_regime": None,
         "grading": {"top_n": 5, "market_filter": "unavailable"},
     }
 
@@ -263,8 +271,8 @@ def test_empty_payload_still_reports_grading():
 def test_market_state_is_read_for_the_payload_as_of(tmp_path, monkeypatch):
     seen = []
 
-    def state(data_dir, as_of):
-        seen.append((data_dir, as_of.isoformat()))
+    def state(data_dir, as_of, window=20):
+        seen.append((data_dir, as_of.isoformat(), window))
         return BELOW
 
     monkeypatch.setattr(pick_grades, "compute_market_state", state)
@@ -272,7 +280,7 @@ def test_market_state_is_read_for_the_payload_as_of(tmp_path, monkeypatch):
 
     out = grade_cached_payload(payload, None, tmp_path)
 
-    assert seen == [(tmp_path, "2026-09-30")]
+    assert seen == [(tmp_path, "2026-09-30", 20), (tmp_path, "2026-09-30", 60)]
     assert out["market_state"] is BELOW
     assert out["grading"]["market_filter"] == "applied"
     assert out["results"]["s"]["rows"][0]["grade_reason"] == "market_below_ma20"
@@ -288,5 +296,106 @@ def test_a_failing_market_state_leaves_the_filter_unavailable(tmp_path, monkeypa
     out = grade_cached_payload(payload, None, tmp_path)
 
     assert out["market_state"] is None
+    assert out["market_regime"] is None
     assert out["grading"]["market_filter"] == "unavailable"
     assert out["results"]["s"]["rows"][0]["grade"] == "buy"
+
+
+def _weekdays(count: int, end: date = date(2026, 9, 30)) -> list[date]:
+    days: list[date] = []
+    day = end
+    while len(days) < count:
+        if day.weekday() < 5:
+            days.append(day)
+        day -= timedelta(days=1)
+    return sorted(days)
+
+
+def _store_taiex(data_dir, days: list[date], closes: list[float]) -> None:
+    for day in days:
+        part = data_dir / "taiwan" / "daily" / f"date={day.isoformat()}"
+        part.mkdir(parents=True, exist_ok=True)
+        (part / "part.parquet").touch()
+    TaiwanDailyStore(data_dir / "taiwan" / "index_daily").write_batch(
+        pl.DataFrame(
+            {
+                "symbol": [TAIEX.symbol] * len(days),
+                "date": days,
+                "open": closes,
+                "high": closes,
+                "low": closes,
+                "close": closes,
+                "volume": [None] * len(days),
+                "amount": [None] * len(days),
+                "quote_ts": [None] * len(days),
+            },
+            schema={
+                "symbol": pl.String, "date": pl.Date, "open": pl.Float64, "high": pl.Float64,
+                "low": pl.Float64, "close": pl.Float64, "volume": pl.Float64,
+                "amount": pl.Float64, "quote_ts": pl.Float64,
+            },
+        )
+    )
+
+
+def test_ma60_below_with_ma20_above_leaves_the_grades_unchanged(tmp_path):
+    days = _weekdays(70)
+    closes = [200.0] * 50 + [100.0] * 19 + [101.0]
+    _store_taiex(tmp_path, days, closes)
+    payload = {"as_of": days[-1].isoformat(), "results": {"s": {"total": 6, "rows": _rows(6, 5, 4, 3, 2, 1)}}}
+
+    out = grade_cached_payload(payload, None, tmp_path)
+
+    assert out["market_state"]["below_ma"] is False
+    assert out["grading"]["market_filter"] == "passed"
+    regime = out["market_regime"]
+    assert regime["window"] == 60 and regime["status"] == "ok"
+    assert regime["above_ma"] is False
+    assert regime["close"] == 101.0 and regime["ma"] > 101.0
+    assert "below_ma" not in regime
+    assert [r["grade"] for r in out["results"]["s"]["rows"]] == ["buy"] * 5 + ["watch"]
+    assert [r["grade_reason"] for r in out["results"]["s"]["rows"]][:5] == [None] * 5
+
+
+def test_ma60_state_matches_the_regime_history_on_every_session(tmp_path):
+    rng = random.Random(7)
+    days = _weekdays(90)
+    closes = [100.0]
+    for _ in days[1:]:
+        closes.append(round(closes[-1] * (1 + rng.uniform(-0.03, 0.03)), 2))
+    _store_taiex(tmp_path, days, closes)
+
+    history = build_regime_history(tmp_path)
+    states = dict(zip(history["date"].to_list(), history["state"].to_list(), strict=True))
+
+    assert len(states) == len(days) - 59
+    assert len({state for state in states.values()}) == 2
+    for day, state in states.items():
+        regime = market_regime(tmp_path, day)
+        assert regime["status"] == "ok"
+        assert regime["above_ma"] is (state == BULL), day
+
+
+def test_a_close_equal_to_the_ma60_is_not_above_it(tmp_path):
+    days = _weekdays(60)
+    _store_taiex(tmp_path, days, [100.0] * 60)
+
+    regime = market_regime(tmp_path, days[-1])
+    history = build_regime_history(tmp_path)
+
+    assert regime["close"] == regime["ma"] == 100.0
+    assert regime["above_ma"] is False
+    assert history["state"].to_list() == ["bear"]
+
+
+def test_ma60_without_enough_sessions_is_unavailable_and_grades_by_ma20(tmp_path):
+    days = _weekdays(30)
+    _store_taiex(tmp_path, days, [100.0] * 29 + [90.0])
+    payload = {"as_of": days[-1].isoformat(), "results": {"s": {"total": 1, "rows": _rows(9)}}}
+
+    out = grade_cached_payload(payload, None, tmp_path)
+
+    assert out["market_regime"]["status"] == "unavailable"
+    assert out["market_regime"]["reason"] == "insufficient_history"
+    assert out["market_regime"]["above_ma"] is None
+    assert out["results"]["s"]["rows"][0]["grade_reason"] == "market_below_ma20"

@@ -105,7 +105,7 @@ class StrategyBacktestRequest(BaseModel):
     minimum_holding_sessions: int = Field(1, ge=0)
     day_trade_eligible_symbols: list[str] = Field(default_factory=list)
     asset_type: str = "stock"
-    lot_mode: Literal["board_lot", "odd_lot"] = "board_lot"
+    lot_mode: Literal["board_lot", "odd_lot"] = "odd_lot"
     minute_fill: bool = False
     regime_filter: dict | None = None
     # Annual decimal rate; range is checked in the route so violations return 400.

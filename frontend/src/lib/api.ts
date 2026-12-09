@@ -264,6 +264,19 @@ export interface MarketState {
   reason: 'index_missing' | 'insufficient_history' | 'index_gap' | null
 }
 
+/** TAIEX against its 60-day average, as the backtest regime filter reads it; never changes a grade. */
+export interface MarketRegime {
+  as_of: string
+  index_symbol: string
+  close: number | null
+  ma: number | null
+  window: number
+  // A close equal to the average is not above it.
+  above_ma: boolean | null
+  status: 'ok' | 'unavailable'
+  reason: 'index_missing' | 'insufficient_history' | 'index_gap' | null
+}
+
 export interface PickGrading {
   top_n: number
   market_filter: MarketFilter
@@ -292,6 +305,7 @@ export interface ScreenerCached {
   today_ever_rows: Record<string, Record<string, any>> | null
   updated_at: number | null
   market_state?: MarketState | null
+  market_regime?: MarketRegime | null
   grading?: PickGrading
   /** Strategies whose latest cached run raised; absent in caches written before failures were recorded. */
   failures?: Record<string, { error: string }>
@@ -1964,6 +1978,22 @@ export interface StrategyBacktestBenchmark {
   missing_sessions: number
 }
 
+export type StrategyBacktestBenchmarkId = 'taiex' | '0050_tr'
+
+export interface StrategyBacktestBenchmarkEntry {
+  id: StrategyBacktestBenchmarkId
+  label: string
+  return: number | null
+  // Null when return is null or in full mode.
+  excess: number | null
+  status: 'ok' | 'unavailable'
+  reason: string | null
+  price_basis: 'price' | 'total_return'
+  includes_dividends: boolean
+}
+
+export type StrategyBacktestBenchmarkPoint = { date: string; value: number; close?: number; name?: string; symbol?: string }
+
 /** A field an entry needs whose coverage on one exchange stays below threshold on some formal sessions. */
 export interface StrategyBacktestExchangeCoverageWarning {
   field: string
@@ -1986,13 +2016,16 @@ export interface StrategyBacktestResult {
     benchmark_return?: number | null
     // Null when benchmark_return is null or in full mode, where total_return is not an account return.
     excess?: number | null
+    // TAIEX first; 0050 only for stock runs outside full mode. Absent in results from older versions.
+    benchmarks?: StrategyBacktestBenchmarkEntry[]
     excluded_symbols?: { symbol: string; reason: string }[]
     // Absent when the run is refused before matching.
     exchange_coverage_warnings?: StrategyBacktestExchangeCoverageWarning[]
   }
   equity_curve: { date: string; value: number; cash?: number; positions?: number; exposure?: number }[]
   drawdown_curve: { date: string; value: number }[]
-  benchmark_curve?: { date: string; value: number; close?: number; name?: string; symbol?: string }[]
+  benchmark_curve?: StrategyBacktestBenchmarkPoint[]
+  benchmark_curves?: Partial<Record<StrategyBacktestBenchmarkId, StrategyBacktestBenchmarkPoint[]>>
   trades: StrategyBacktestTrade[]
   per_symbol_stats: {
     symbol: string

@@ -604,6 +604,20 @@ describe('Dashboard — 策略分級與大盤濾鏡', () => {
     expect(screen.queryByText(/大盤狀態依/)).not.toBeInTheDocument()
   })
 
+  it('MA20 未跌破而 MA60 跌破時並列 MA60 狀態, 分級不變', async () => {
+    mockGraded({
+      market_regime: {
+        as_of: '2026-09-30', index_symbol: 't00.TWSE', close: 22000, ma: 22500, window: 60,
+        above_ma: false, status: 'ok', reason: null,
+      },
+    })
+    renderDashboard()
+
+    expect((await screen.findByText('買進')).closest('button')).toHaveTextContent('微星')
+    expect(statusLine()).toHaveTextContent('大盤：未跌破 20 日均線')
+    expect(statusLine()).toHaveTextContent('加權指數 MA60：跌破（回測大盤濾網依此判斷）')
+  })
+
   it('盤中覆蓋的結果註明大盤狀態依哪一天收盤', async () => {
     mockGraded({}, undefined, '2026-10-01')
     renderDashboard()
