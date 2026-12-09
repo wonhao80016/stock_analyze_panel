@@ -5,6 +5,7 @@ open_t+1 entry whose next trading session has no bar for the asset.
 """
 from __future__ import annotations
 
+import dataclasses
 from datetime import date, timedelta
 from types import SimpleNamespace
 
@@ -15,6 +16,7 @@ import pytest
 from app.backtest.engine import BacktestEngine
 from app.backtest.matrix import build_market_data_matrix, make_signal_matrix
 from app.backtest.strategy import StrategyBacktestConfig, StrategyBacktestService
+from app.indicators.pipeline import compute_indicators
 from app.strategy.engine import StrategyDef
 
 START = date(2024, 1, 1)
@@ -204,3 +206,138 @@ def test_polars_entry_is_dropped_when_the_next_calendar_session_has_no_bar(tmp_p
     else:
         assert result.trades == []
         assert int(engine.sim_matrix.entry.sum()) == 0
+
+
+class _IndicatorEngine(_Engine):
+    """Computes the plan's indicators on the served panel, as load_panel_for_backtest does."""
+
+    def load_panel_for_backtest(self, symbols, start, end, feature_plan, asset_type="stock"):
+        return compute_indicators(self.panel, needed=set(feature_plan.indicator_columns))
+
+    def simulate_independent_market_matrix(self, matrix, raw_candidates, config, *args, **kwargs):
+        self.sim_matrix = matrix
+        return self.matcher.simulate_independent_market_matrix(matrix, raw_candidates, config, *args, **kwargs)
+
+
+ATR_DAYS = 40
+ATR_SIGNAL_DAY = 25
+
+
+def _atr_panel() -> pl.DataFrame:
+    """A rises with uneven ranges, signals on ATR_SIGNAL_DAY, then falls through its ATR stop intraday."""
+    rows = []
+    close = 10.0
+    for day in range(ATR_DAYS):
+        open_ = close
+        close = 10.0 + 0.1 * day if day <= ATR_SIGNAL_DAY + 1 else close - 0.4
+        if day <= ATR_SIGNAL_DAY + 1:
+            open_ = close
+        spread = 0.2 + 0.1 * (day % 3)
+        rows.append({
+            "symbol": "A",
+            "name": "A",
+            "date": START + timedelta(days=day),
+            "open": open_,
+            "high": max(open_, close) + spread,
+            "low": min(open_, close) - spread,
+            "close": close,
+            "volume": 100.0,
+            "amount": 1000.0,
+            "raw_close": close,
+            "raw_high": max(open_, close) + spread,
+            "signal_limit_up": day == ATR_SIGNAL_DAY,
+            "signal_limit_down": False,
+        })
+    return pl.DataFrame(rows).sort(["symbol", "date"])
+
+
+def _atr_run(panel, strategy, overrides, mode="position"):
+    engine = _IndicatorEngine(panel)
+    result = StrategyBacktestService(engine=engine, strategy_engine=_Strategies(strategy)).run(
+        StrategyBacktestConfig(
+            strategy_id="twin",
+            symbols=None,
+            start=START + timedelta(days=20),
+            end=START + timedelta(days=ATR_DAYS - 1),
+            overrides=overrides,
+            matching="open_t+1",
+            fees_pct=0,
+            slippage_bps=0,
+            max_positions=1,
+            initial_capital=100_000,
+            mode=mode,
+        )
+    )
+    assert result.error is None, result.error
+    return result, engine
+
+
+@pytest.mark.parametrize("mode", ["position", "full"])
+def test_atr_stop_trades_alike_in_the_polars_and_matrix_engines(mode):
+    panel = _atr_panel()
+    overrides = {"stop_loss": None, "stop_loss_atr_mult": 2.0}
+    polars_strategy = dataclasses.replace(_strategy({"volume": 1.0}), max_hold_days=10)
+    native_strategy = dataclasses.replace(
+        _strategy({"volume": 1.0}, _NativeEntries(panel)), max_hold_days=10
+    )
+
+    polars_result, polars_engine = _atr_run(panel, polars_strategy, overrides, mode)
+    native_result, native_engine = _atr_run(panel, native_strategy, overrides, mode)
+
+    assert _summary(polars_result.trades) == _summary(native_result.trades)
+    assert [t["exit_reason"] for t in polars_result.trades] == ["stop_loss"]
+    polars_atr = polars_engine.sim_matrix.atr
+    native_atr = native_engine.sim_matrix.atr
+    assert polars_atr is not None and native_atr is not None
+    np.testing.assert_allclose(native_atr, polars_atr, rtol=1e-6, equal_nan=True)
+    signal_time = polars_engine.sim_matrix.timestamp_labels.index(
+        str(START + timedelta(days=ATR_SIGNAL_DAY))
+    )
+    (trade,) = polars_result.trades
+    locked = float(polars_atr[signal_time, 0])
+    assert trade["exit_price_adj"] == pytest.approx(trade["entry_price_adj"] - 2.0 * locked, abs=1e-4)
+
+
+def test_runs_without_atr_stop_carry_no_atr():
+    panel = _atr_panel()
+    native_strategy = _strategy({"volume": 1.0}, _NativeEntries(panel))
+
+    for strategy in (_strategy({"volume": 1.0}), native_strategy):
+        result, engine = _atr_run(panel, strategy, None)
+        assert engine.sim_matrix.atr is None
+        assert result.strategy_info["stop_loss_atr_mult"] is None
+        assert "stop_atr_missing" not in result.stats["execution"]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (0.1, 0.5),
+        (50, 10.0),
+        (-3, 3.0),
+        (2.5, 2.5),
+        ("", None),
+        (None, None),
+        (float("nan"), None),
+        ("abc", None),
+    ],
+)
+def test_atr_multiple_override_is_clamped(value, expected):
+    result, _ = _atr_run(_atr_panel(), _strategy({"volume": 1.0}), {"stop_loss_atr_mult": value})
+
+    assert result.strategy_info["stop_loss_atr_mult"] == expected
+    assert result.strategy_info["stop_loss_basis"] == (None if expected is None else "atr")
+
+
+@pytest.mark.parametrize(
+    ("overrides", "basis"),
+    [
+        ({"stop_loss": -0.1}, "pct"),
+        ({"stop_loss": -0.1, "stop_loss_atr_mult": 3}, "tighter_of_pct_atr"),
+        ({"stop_loss": None, "stop_loss_atr_mult": 3}, "atr"),
+    ],
+)
+def test_strategy_info_names_the_stop_basis(overrides, basis):
+    result, _ = _atr_run(_atr_panel(), _strategy({"volume": 1.0}), overrides)
+
+    assert result.strategy_info["stop_loss_basis"] == basis

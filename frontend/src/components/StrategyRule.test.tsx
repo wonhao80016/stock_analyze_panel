@@ -74,3 +74,20 @@ describe('StrategyRule — backtest regime default and not-recommended mark', ()
     expect(screen.queryByRole('note')).toBeNull()
   })
 })
+
+describe('StrategyRule — ATR stop', () => {
+  it('shows an ATR-only stop as locked at entry', () => {
+    const d = detail({ stop_loss_atr_mult: 3 })
+    expect(strategyRuleParts(d).risk).toEqual(['停損 3×ATR(14)（進場鎖定）'])
+  })
+
+  it('lists the pct and ATR stops together as the tighter of both', () => {
+    const d = detail({ stop_loss: -0.12, stop_loss_atr_mult: 2.5 })
+    expect(strategyRuleParts(d).risk).toEqual(['停損 -12.0% 或 2.5×ATR(14)（進場鎖定），取較緊者'])
+    expect(strategyRuleText(d)).toContain('風控：停損 -12.0% 或 2.5×ATR(14)（進場鎖定），取較緊者')
+  })
+
+  it('keeps the pct stop alone when no ATR multiple is set', () => {
+    expect(strategyRuleParts(detail({ stop_loss: -0.12, stop_loss_atr_mult: null })).risk).toEqual(['停損 -12.0%'])
+  })
+})

@@ -75,3 +75,13 @@ def test_unrelated_overrides_leave_the_other_levels_alone():
     assert detail["stop_loss"] == -0.08
     assert detail["trailing_stop"] == 0.05
     assert detail["max_hold_days"] == 10
+
+
+def test_atr_multiple_reports_the_constant_or_the_saved_override():
+    strategy = _strategy()
+    assert _strategy_detail(strategy)["stop_loss_atr_mult"] is None
+
+    strategy.stop_loss_atr_mult = 3.0
+    assert _strategy_detail(strategy)["stop_loss_atr_mult"] == 3.0
+    assert _strategy_detail(strategy, overrides={"stop_loss_atr_mult": None})["stop_loss_atr_mult"] is None
+    assert _strategy_detail(strategy, overrides={"stop_loss_atr_mult": 2.5})["stop_loss_atr_mult"] == 2.5

@@ -218,6 +218,24 @@ def _traded_price(matrix: MarketMatrix, time_id: int, asset_id: int, adjusted: f
     return round(adjusted * scale, 2)
 
 
+def _atr_stop_distance(
+    config: MatcherConfig, matrix: MarketMatrix, time_id: int, asset_id: int,
+) -> float | None:
+    """mult x ATR of the entry's signal bar, on the adjusted scale; None when unusable.
+
+    The signal bar's ATR is known at its close, so an open_t+1 entry never reads its own bar.
+    """
+    if config.stop_loss_atr_mult is None or matrix.atr is None:
+        return None
+    signal_time = int(matrix.entry_signal_time[time_id, asset_id])
+    if signal_time < 0:
+        return None
+    atr = float(matrix.atr[signal_time, asset_id])
+    if not (math.isfinite(atr) and atr > 0):
+        return None
+    return abs(float(config.stop_loss_atr_mult)) * atr
+
+
 # Relative error of float32 adjusted prices times raw_scale; a line this close to a tick is on it.
 _TRIGGER_TICK_TOLERANCE = 1e-6
 
@@ -459,6 +477,8 @@ class MatcherConfig:
     stamp_tax_pct: float | None = None
     slippage_bps: float = 5.0
     stop_loss_pct: float | None = None
+    # Fixed stop at entry price - mult x ATR(14) of the entry signal bar; MarketMatrix.atr supplies it.
+    stop_loss_atr_mult: float | None = None
     take_profit_pct: float | None = None
     trailing_stop_pct: float | None = None
     trailing_take_profit_activate_pct: float | None = None
@@ -1346,6 +1366,8 @@ class BacktestEngine:
             "pending_exit": 0,
             "unclosed_at_end": 0,
         }
+        if config.stop_loss_atr_mult is not None:
+            execution_stats["stop_atr_missing"] = 0
 
         minute_exit_line = matrix.minute_exit_line if config.exit_fill == "signal_next_minute" else None
         # Candidates run asset by asset: each asset's estimated held sessions are read in one
@@ -1492,6 +1514,8 @@ class BacktestEngine:
             lines: list[tuple[float, str]] = []
             if config.stop_loss_pct is not None:
                 lines.append((entry_price * (1 - abs(config.stop_loss_pct)), "stop_loss"))
+            if pos["atr_stop_distance"] is not None:
+                lines.append((entry_price - float(pos["atr_stop_distance"]), "stop_loss"))
             if config.trailing_stop_pct is not None:
                 lines.append((peak_price * (1 - abs(config.trailing_stop_pct)), "trailing_stop"))
             activate = config.trailing_take_profit_activate_pct
@@ -1707,7 +1731,10 @@ class BacktestEngine:
                 "pending_exit_signal_id": None,
                 "pending_exit_next_open": False,
                 "blocked_exit_days": 0,
+                "atr_stop_distance": _atr_stop_distance(config, matrix, time_id, asset_id),
             }
+            if config.stop_loss_atr_mult is not None and pos["atr_stop_distance"] is None:
+                _count("stop_atr_missing")
             entry_trigger = _armed_minute_exit(time_id, asset_id) if config.entry_fill == "open_t+1" else None
             if entry_trigger is not None:
                 if _try_close(pos, time_id, asset_id, "signal", entry_date, entry_trigger):
@@ -2062,6 +2089,8 @@ class BacktestEngine:
             "sell_minimum_holding": 0,
             "pending_exit": 0,
         }
+        if config.stop_loss_atr_mult is not None:
+            execution_stats["stop_atr_missing"] = 0
 
         minute_exit_line = matrix.minute_exit_line if config.exit_fill == "signal_next_minute" else None
         # Each session reads the minute bars of its held and selected assets, then releases them.
@@ -2364,6 +2393,8 @@ class BacktestEngine:
                 risk_lines: list[tuple[float, str]] = []
                 if config.stop_loss_pct is not None:
                     risk_lines.append((entry_price * (1 - abs(config.stop_loss_pct)), "stop_loss"))
+                if pos["atr_stop_distance"] is not None:
+                    risk_lines.append((entry_price - float(pos["atr_stop_distance"]), "stop_loss"))
                 if config.trailing_stop_pct is not None:
                     risk_lines.append((peak_price * (1 - abs(config.trailing_stop_pct)), "trailing_stop"))
                 activate = config.trailing_take_profit_activate_pct
@@ -2528,7 +2559,13 @@ class BacktestEngine:
                                 "pending_exit_signal_id": None,
                                 "pending_exit_next_open": False,
                                 "blocked_exit_days": 0,
+                                "atr_stop_distance": _atr_stop_distance(config, matrix, time_id, asset_id),
                             }
+                            if (
+                                config.stop_loss_atr_mult is not None
+                                and positions[asset_id]["atr_stop_distance"] is None
+                            ):
+                                _count("stop_atr_missing")
                             entry_trigger = (
                                 _armed_minute_exit(time_id, asset_id)
                                 if config.entry_fill == "open_t+1" else None

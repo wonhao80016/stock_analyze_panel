@@ -26,6 +26,7 @@ from app.backtest.engine import (
 )
 from app.backtest.fundamentals import FUNDAMENTAL_FACTOR_NAMES
 from app.backtest.matrix import (
+    ATR_STOP_FIELD,
     BASE_MISSING_COLUMN,
     MarketDataMatrix,
     MatrixCacheProfile,
@@ -41,6 +42,7 @@ from app.backtest.matrix import (
     slice_market_data_matrix,
     slice_signal_matrix,
     taiwan_limit_rule_exclusions,
+    with_atr_stop_field,
 )
 from app.backtest.minute_trigger import unsupported_minute_exit_signals
 from app.config import settings
@@ -70,6 +72,7 @@ from app.strategy.scoring import (
     effective_scoring_directions,
     indicators_warmup_bars,
     materialize_scoring_columns,
+    recursive_warmup_bars,
     scoring_dependencies,
     scoring_warmup_bars,
 )
@@ -205,6 +208,20 @@ def _merge_resolved_feature_plans(
     )
 
 
+def _with_atr_stop_warmup(plan: ResolvedFeaturePlan) -> ResolvedFeaturePlan:
+    """A matrix plan computes ATR from its OHLC, so an ATR stop only lengthens its warm-up."""
+    return replace(
+        plan, warmup_bars=max(plan.warmup_bars, recursive_warmup_bars(ATR_STOP_FIELD) + 1)
+    )
+
+
+def _stop_loss_basis(stop_loss, stop_loss_atr_mult: float | None) -> str | None:
+    """What sets the fixed stop: pct, atr (locked at entry), or the tighter of both."""
+    if stop_loss is None:
+        return "atr" if stop_loss_atr_mult is not None else None
+    return "pct" if stop_loss_atr_mult is None else "tighter_of_pct_atr"
+
+
 class StrategyDependencyResolver:
     """Resolve all backtest field dependencies once before loading market data."""
 
@@ -219,16 +236,18 @@ class StrategyDependencyResolver:
         overrides: dict | None = None,
         minute_fill: bool = False,
         asset_type: str = "stock",
+        atr_stop: bool = False,
     ) -> ResolvedFeaturePlan:
         overrides = overrides or {}
         basic_filter = _basic_filter_for_asset(basic_filter, asset_type)
         if strategy.execution_backend == "matrix_native":
-            return self._resolve_matrix_native(
+            plan = self._resolve_matrix_native(
                 strategy,
                 params=params,
                 basic_filter=basic_filter,
                 overrides=overrides,
             )
+            return _with_atr_stop_warmup(plan) if atr_stop else plan
 
         required_features = set(strategy.required_features)
         required_signals = {
@@ -286,6 +305,9 @@ class StrategyDependencyResolver:
             indicator_columns = frozenset(set(indicator_columns) | {"ma5", "ma10", "ma20"})
             matrix_columns.update({"ma5", "ma10", "ma20"})
             base_columns = frozenset(set(base_columns) | {"close"})
+        if atr_stop:
+            indicator_columns = frozenset(set(indicator_columns) | {ATR_STOP_FIELD})
+            matrix_columns.add(ATR_STOP_FIELD)
 
         warmup_bars = max(
             60,
@@ -1179,6 +1201,14 @@ class StrategyBacktestService:
             if unsupported:
                 return _err(f"以下卖出信号暂不支持分钟触发回放: {', '.join(unsupported)}")
         stop_loss = self._override_value(overrides, "stop_loss", s.stop_loss)
+        stop_loss_atr_mult = self._normalize_pct(
+            self._override_value(overrides, "stop_loss_atr_mult", s.stop_loss_atr_mult),
+            0.5,
+            10.0,
+        )
+        if stop_loss_atr_mult is not None and not np.isfinite(stop_loss_atr_mult):
+            stop_loss_atr_mult = None
+        atr_stop = stop_loss_atr_mult is not None
         take_profit = self._normalize_pct(
             self._override_value(overrides, "take_profit", getattr(s, "take_profit", None)),
             0.01,
@@ -1218,6 +1248,8 @@ class StrategyBacktestService:
                     overrides=overrides,
                     asset_type=config.asset_type,
                 )
+                if atr_stop:
+                    feature_plan = _with_atr_stop_warmup(feature_plan)
             else:
                 composite_children_resolved = None
                 feature_plan = StrategyDependencyResolver().resolve(
@@ -1229,6 +1261,7 @@ class StrategyBacktestService:
                     overrides=overrides,
                     minute_fill=config.minute_fill,
                     asset_type=config.asset_type,
+                    atr_stop=atr_stop,
                 )
         except ValueError as e:
             return _err(str(e))
@@ -1417,6 +1450,7 @@ class StrategyBacktestService:
             stamp_tax_pct=config.stamp_tax_pct,
             slippage_bps=config.slippage_bps,
             stop_loss_pct=stop_loss,
+            stop_loss_atr_mult=stop_loss_atr_mult,
             take_profit_pct=take_profit,
             trailing_stop_pct=trailing_stop,
             trailing_take_profit_activate_pct=trailing_take_profit_activate,
@@ -1542,6 +1576,8 @@ class StrategyBacktestService:
             except ValueError as e:
                 return _err(str(e))
 
+            if atr_stop:
+                market_data = with_atr_stop_field(market_data)
             sim_market_data = slice_market_data_matrix(market_data, start_id, stop_id)
             sim_signal_matrix = slice_signal_matrix(signal_matrix, start_id, stop_id)
             sim_signal_matrix = apply_time_masks(
@@ -1657,6 +1693,8 @@ class StrategyBacktestService:
             except (TypeError, ValueError) as e:
                 return _err(f"矩阵策略信号计算失败: {e}")
 
+            if atr_stop:
+                market_data = with_atr_stop_field(market_data)
             sim_market_data = slice_market_data_matrix(market_data, start_id, stop_id)
             sim_signal_matrix = slice_signal_matrix(signal_matrix, start_id, stop_id)
             sim_signal_matrix = apply_time_masks(
@@ -1899,6 +1937,8 @@ class StrategyBacktestService:
             "entry_signals": entry_signals,
             "exit_signals": exit_signals,
             "stop_loss": stop_loss,
+            "stop_loss_atr_mult": stop_loss_atr_mult,
+            "stop_loss_basis": _stop_loss_basis(stop_loss, stop_loss_atr_mult),
             "take_profit": take_profit,
             "trailing_stop": trailing_stop,
             "trailing_take_profit_activate": trailing_take_profit_activate,
