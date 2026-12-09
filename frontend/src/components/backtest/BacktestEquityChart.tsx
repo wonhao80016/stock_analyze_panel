@@ -1,16 +1,37 @@
 import { useEffect, useRef } from 'react'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
-import type { StrategyBacktestResult } from '@/lib/api'
+import type { StrategyBacktestBenchmarkEntry, StrategyBacktestResult } from '@/lib/api'
 import { useChartTheme, type ChartTheme } from '@/lib/theme'
 
 type EquityPoint = StrategyBacktestResult['equity_curve'][number]
 type DrawdownPoint = StrategyBacktestResult['drawdown_curve'][number]
 
+export interface BenchmarkLine {
+  id: string
+  name: string
+  curve: { date: string; close?: number; value: number }[]
+}
+
 interface Props {
   equityCurve: EquityPoint[]
   drawdownCurve: DrawdownPoint[]
+  benchmarkEntries?: StrategyBacktestBenchmarkEntry[]
+  benchmarkCurves?: StrategyBacktestResult['benchmark_curves']
+  initialCapital?: number | null
   height?: number
+}
+
+const BENCHMARK_COLORS: Record<string, string> = { taiex: '#94A3B8', '0050_tr': '#F59E0B' }
+
+export function benchmarkLines(
+  entries: StrategyBacktestBenchmarkEntry[] | undefined,
+  curves: StrategyBacktestResult['benchmark_curves'],
+): BenchmarkLine[] {
+  return (entries ?? []).flatMap(entry => {
+    const curve = curves?.[entry.id]
+    return curve && curve.length > 0 ? [{ id: entry.id, name: entry.label, curve }] : []
+  })
 }
 
 function finiteValue(value: unknown): number | null {
@@ -25,10 +46,31 @@ function normalizeCurve<T extends { date: string; value: number }>(points: T[]):
   }))
 }
 
+/**
+ * A benchmark held with the initial capital from the first equity session, on the equity line's scale.
+ * Left out unless its curve starts on that session, so it never starts from a later base.
+ */
+function benchmarkSeriesValues(
+  line: BenchmarkLine,
+  equityCurve: EquityPoint[],
+  initialCapital: number,
+): Map<string, number | null> | null {
+  const firstEquity = equityCurve.find(point => finiteValue(point.value) != null && point.value !== 0)
+  const base = line.curve[0]
+  const baseClose = finiteValue(base?.close ?? base?.value)
+  if (!firstEquity || !base || base.date !== equityCurve[0]?.date || baseClose == null || baseClose === 0) return null
+  return new Map(line.curve.map(point => {
+    const close = finiteValue(point.close ?? point.value)
+    return [point.date, close == null ? null : initialCapital * close / baseClose / firstEquity.value * 100]
+  }))
+}
+
 export function buildBacktestEquityOption(
   equityCurve: EquityPoint[],
   drawdownCurve: DrawdownPoint[],
   theme: ChartTheme,
+  benchmarks: BenchmarkLine[] = [],
+  initialCapital?: number | null,
 ): EChartsOption {
   const dates = [...new Set([
     ...equityCurve.map(point => point.date),
@@ -36,6 +78,21 @@ export function buildBacktestEquityOption(
   ])].sort()
   const equityByDate = normalizeCurve(equityCurve)
   const drawdownByDate = new Map(drawdownCurve.map(point => [point.date, finiteValue(point.value)]))
+  const capital = finiteValue(initialCapital)
+  const benchmarkSeries = capital == null || capital <= 0 ? [] : benchmarks.flatMap(line => {
+    const values = benchmarkSeriesValues(line, equityCurve, capital)
+    if (!values) return []
+    const color = BENCHMARK_COLORS[line.id]
+    return [{
+      name: line.name,
+      type: 'line' as const,
+      symbol: 'none',
+      connectNulls: true,
+      data: dates.map(date => values.get(date) ?? null),
+      lineStyle: { width: 1.5, type: 'dashed' as const, ...(color ? { color } : {}) },
+      ...(color ? { itemStyle: { color } } : {}),
+    }]
+  })
 
   return {
     animation: false,
@@ -51,7 +108,7 @@ export function buildBacktestEquityOption(
       top: 0,
       right: 8,
       textStyle: { color: theme.text, fontSize: 11 },
-      data: ['策略淨值', '回撤'],
+      data: ['策略淨值', ...benchmarkSeries.map(series => series.name), '回撤'],
     },
     grid: { left: 58, right: 58, top: 36, bottom: 32 },
     xAxis: {
@@ -100,6 +157,7 @@ export function buildBacktestEquityOption(
         lineStyle: { width: 1 },
         areaStyle: { opacity: 0.05 },
       },
+      ...benchmarkSeries,
     ],
   }
 }
@@ -107,6 +165,9 @@ export function buildBacktestEquityOption(
 export function BacktestEquityChart({
   equityCurve,
   drawdownCurve,
+  benchmarkEntries,
+  benchmarkCurves,
+  initialCapital,
   height = 300,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -119,13 +180,14 @@ export function BacktestEquityChart({
     if (!container) return
     const chart = chartRef.current ?? echarts.init(container, undefined, { renderer: 'canvas' })
     chartRef.current = chart
-    chart.setOption(buildBacktestEquityOption(equityCurve, drawdownCurve, theme), true)
+    const benchmarks = benchmarkLines(benchmarkEntries, benchmarkCurves)
+    chart.setOption(buildBacktestEquityOption(equityCurve, drawdownCurve, theme, benchmarks, initialCapital), true)
 
     if (!resizeObserverRef.current) {
       resizeObserverRef.current = new ResizeObserver(() => chart.resize())
       resizeObserverRef.current.observe(container)
     }
-  }, [drawdownCurve, equityCurve, theme])
+  }, [benchmarkCurves, benchmarkEntries, drawdownCurve, equityCurve, initialCapital, theme])
 
   useEffect(() => () => {
     resizeObserverRef.current?.disconnect()

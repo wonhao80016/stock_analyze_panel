@@ -297,7 +297,7 @@ describe('策略回測工作區', () => {
     expect(payload).not.toHaveProperty('stamp_tax_pct')
   })
 
-  it('未調整最低手續費時預設以 20 元送出', async () => {
+  it('未調整時預設以零股與最低手續費 1 元送出', async () => {
     mockStrategies()
     vi.mocked(api.strategyBacktestRun).mockResolvedValue({
       error: null,
@@ -309,11 +309,14 @@ describe('策略回測工作區', () => {
     renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
     await waitUntilReady()
 
-    expect(screen.getByLabelText('最低手續費')).toHaveValue(20)
+    expect(screen.getByLabelText('交易單位')).toHaveValue('odd_lot')
+    expect(screen.getByLabelText('最低手續費')).toHaveValue(1)
     submit()
 
     await waitFor(() => expect(api.strategyBacktestRun).toHaveBeenCalledOnce())
-    expect(vi.mocked(api.strategyBacktestRun).mock.calls[0][0].minimum_commission).toBe(20)
+    const payload = vi.mocked(api.strategyBacktestRun).mock.calls[0][0]
+    expect(payload.lot_mode).toBe('odd_lot')
+    expect(payload.minimum_commission).toBe(1)
   })
 
   it('切換交易單位時未自訂的最低手續費改用該模式預設', async () => {
@@ -424,6 +427,7 @@ describe('策略回測工作區', () => {
     } as any)
     renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
     await waitUntilReady()
+    fireEvent.change(screen.getByLabelText('交易單位'), { target: { value: 'board_lot' } })
     submit()
 
     expect(await screen.findByText('回測完成，但期間內沒有產生交易。')).toBeInTheDocument()
@@ -474,6 +478,7 @@ describe('策略回測工作區', () => {
     } as any)
     renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
     await waitUntilReady()
+    fireEvent.change(screen.getByLabelText('交易單位'), { target: { value: 'board_lot' } })
     submit()
 
     expect(await screen.findByText('+12.50%')).toBeInTheDocument()
@@ -524,6 +529,7 @@ describe('策略回測工作區', () => {
     } as any)
     renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
     await waitUntilReady()
+    fireEvent.change(screen.getByLabelText('交易單位'), { target: { value: 'board_lot' } })
     submit()
 
     expect(await screen.findByRole('cell', { name: '0050.TWSE' })).toBeInTheDocument()
@@ -591,6 +597,7 @@ describe('策略回測工作區', () => {
     } as any)
     renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
     await waitUntilReady()
+    fireEvent.change(screen.getByLabelText('交易單位'), { target: { value: 'board_lot' } })
     submit()
 
     expect(await screen.findByRole('cell', { name: '2330.TWSE' })).toBeInTheDocument()
@@ -629,6 +636,25 @@ describe('策略回測工作區', () => {
     expect(screen.getByRole('columnheader', { name: '股數' })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: '張數' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('cell', { name: '98' })).toHaveLength(1)
+    expect(screen.getByText('零股假設與整股同價成交，實際零股流動性較差，結果偏樂觀。')).toHaveAttribute('role', 'note')
+  })
+
+  it('整股模式不顯示零股註記', async () => {
+    mockStrategies()
+    vi.mocked(api.strategyBacktestRun).mockResolvedValue({
+      error: null,
+      stats: { total_return: 0.01, n_trades: 0 },
+      trades: [],
+      equity_curve: [],
+      drawdown_curve: [],
+    } as any)
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+    fireEvent.change(screen.getByLabelText('交易單位'), { target: { value: 'board_lot' } })
+    submit()
+
+    expect(await screen.findByText('+1.00%')).toBeInTheDocument()
+    expect(screen.queryByText(/零股假設與整股同價成交/)).not.toBeInTheDocument()
   })
 
   it('表單說明揭露固定滑價', async () => {
@@ -664,6 +690,85 @@ describe('策略回測工作區', () => {
     expect(screen.getByText('年化報酬').nextElementSibling).toHaveTextContent('—')
     expect(screen.getByText('Sharpe').nextElementSibling).toHaveTextContent('—')
     expect(screen.getByText(/本次使用 0.00%/)).toBeInTheDocument()
+  })
+
+  it('加權指數卡片之後列出 0050 含息報酬與超額（vs 0050）', async () => {
+    mockStrategies()
+    vi.mocked(api.strategyBacktestRun).mockResolvedValue({
+      error: null,
+      stats: {
+        total_return: 0.125,
+        n_trades: 0,
+        benchmark_return: 0.05,
+        excess: 0.075,
+        benchmark: {
+          symbol: 't00.TWSE', name: '發行量加權股價指數', price_basis: 'price_index', includes_dividends: false,
+          base_date: '2025-01-02', coverage_start: '2025-01-02', coverage_end: '2025-06-30', missing_sessions: 0,
+        },
+        benchmarks: [
+          { id: 'taiex', label: '加權指數', return: 0.05, excess: 0.075, status: 'ok', reason: null, price_basis: 'price', includes_dividends: false },
+          { id: '0050_tr', label: '0050 含息', return: 0.15, excess: -0.025, status: 'ok', reason: null, price_basis: 'total_return', includes_dividends: true },
+        ],
+      },
+      trades: [],
+      equity_curve: [],
+      drawdown_curve: [],
+    } as any)
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+    submit()
+
+    const etfCard = await screen.findByText('0050 含息報酬')
+    expect(etfCard.nextElementSibling).toHaveTextContent('+15.00%')
+    expect(screen.getByText('超額（vs 0050）').nextElementSibling).toHaveTextContent('-2.50%')
+    expect(screen.getByText('超額（vs 0050）').nextElementSibling).toHaveClass('text-bear')
+    const order = ['基準指數報酬', '超額報酬', '0050 含息報酬', '超額（vs 0050）'].map(label => screen.getByText(label))
+    for (const [before, after] of order.slice(0, -1).map((node, i) => [node, order[i + 1]])) {
+      expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(screen.getByText(/0050 含息報酬以原始價與官方除權息參考價計算，配息視為於除息日再投入，以 2025-01-02 收盤為起點/)).toBeInTheDocument()
+  })
+
+  it('除權息資料未涵蓋時 0050 卡片顯示不可計算並說明原因', async () => {
+    mockStrategies()
+    vi.mocked(api.strategyBacktestRun).mockResolvedValue({
+      error: null,
+      stats: {
+        total_return: 0.125,
+        n_trades: 0,
+        benchmarks: [
+          { id: 'taiex', label: '加權指數', return: null, excess: null, status: 'unavailable', reason: 'index_missing', price_basis: 'price', includes_dividends: false },
+          { id: '0050_tr', label: '0050 含息', return: null, excess: null, status: 'unavailable', reason: 'adjustment_not_covered', price_basis: 'total_return', includes_dividends: true },
+        ],
+      },
+      trades: [],
+      equity_curve: [],
+      drawdown_curve: [],
+    } as any)
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+    submit()
+
+    expect((await screen.findByText('0050 含息報酬')).nextElementSibling).toHaveTextContent('—')
+    expect(screen.getByText('超額（vs 0050）').nextElementSibling).toHaveTextContent('—')
+    expect(screen.getByText('除權息資料未涵蓋回測期間，無法計算 0050 含息報酬與超額（vs 0050）。')).toBeInTheDocument()
+  })
+
+  it('舊版結果沒有 0050 對照時不顯示 0050 卡片', async () => {
+    mockStrategies()
+    vi.mocked(api.strategyBacktestRun).mockResolvedValue({
+      error: null,
+      stats: { total_return: 0.125, n_trades: 0 },
+      trades: [],
+      equity_curve: [],
+      drawdown_curve: [],
+    } as any)
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+    submit()
+
+    expect(await screen.findByText('+12.50%')).toBeInTheDocument()
+    expect(screen.queryByText('0050 含息報酬')).not.toBeInTheDocument()
   })
 
   it('顯示加權指數報酬與超額報酬並標示不含息', async () => {

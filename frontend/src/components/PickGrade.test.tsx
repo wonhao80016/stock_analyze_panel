@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { PickGradeBadge } from './PickGrade'
+import { MarketFilterNote, PickGradeBadge } from './PickGrade'
 
 describe('PickGradeBadge', () => {
   it('tags a limit-up-locked pick without changing its grade', () => {
@@ -70,5 +70,47 @@ describe('PickGradeBadge', () => {
     render(<PickGradeBadge row={{ symbol: '0050.TWSE', score: null, grade: 'watch', grade_reason: 'score_unavailable' }} />)
 
     expect(screen.getByText('觀察・資料不足')).toHaveAttribute('title', '評分資料不足（分數 —）')
+  })
+})
+
+describe('MarketFilterNote MA60', () => {
+  const grading = { top_n: 5, market_filter: 'passed' as const }
+  const regime = {
+    as_of: '2026-09-30', index_symbol: 't00.TWSE', close: 22000, ma: 21000, window: 60,
+    above_ma: true, status: 'ok' as const, reason: null,
+  }
+
+  it('shows the MA60 state beside the MA20 filter', () => {
+    render(<MarketFilterNote grading={grading} marketRegime={regime} />)
+
+    const note = screen.getByText(/加權指數 MA60/)
+    expect(note).toHaveTextContent('加權指數 MA60：站上（回測大盤濾網依此判斷）')
+    expect(note).toHaveAttribute('title', '加權指數 2026-09-30 收盤 22000.00，60 日均線 21000.00（價格指數，不含股利）；收盤高於均線才算站上')
+    expect(note.closest('p')).toHaveTextContent('大盤：未跌破 20 日均線')
+  })
+
+  it('reads a close at the average as below it', () => {
+    render(<MarketFilterNote grading={grading} marketRegime={{ ...regime, close: 21000, above_ma: false }} />)
+
+    expect(screen.getByText(/加權指數 MA60/)).toHaveTextContent('加權指數 MA60：跌破（回測大盤濾網依此判斷）')
+  })
+
+  it('says why the MA60 state is unknown', () => {
+    render(
+      <MarketFilterNote
+        grading={grading}
+        marketRegime={{ ...regime, close: null, ma: null, above_ma: null, status: 'unavailable', reason: 'insufficient_history' }}
+      />,
+    )
+
+    const note = screen.getByText(/加權指數 MA60/)
+    expect(note).toHaveTextContent('加權指數 MA60：無法判定（回測大盤濾網依此判斷）')
+    expect(note).toHaveAttribute('title', '交易日不足 60 天')
+  })
+
+  it('omits the MA60 state for responses without it', () => {
+    render(<MarketFilterNote grading={grading} />)
+
+    expect(screen.queryByText(/MA60/)).not.toBeInTheDocument()
   })
 })

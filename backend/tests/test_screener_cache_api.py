@@ -184,6 +184,7 @@ def test_empty_cache_still_reports_grading(monkeypatch, tmp_path):
         "results": {},
         "updated_at": None,
         "market_state": None,
+        "market_regime": None,
         "grading": {"top_n": 5, "market_filter": "unavailable"},
     }
 

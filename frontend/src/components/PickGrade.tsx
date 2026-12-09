@@ -1,4 +1,4 @@
-import type { MarketFilter, MarketState, PickGradeReason, PickGrading, ScreenerCachedRow } from '@/lib/api'
+import type { MarketFilter, MarketRegime, MarketState, PickGradeReason, PickGrading, ScreenerCachedRow } from '@/lib/api'
 import { INVESTMENT_DISCLAIMER } from '@/lib/disclaimer'
 import { cn } from '@/lib/cn'
 import { cnSignal } from '@/lib/signals'
@@ -16,6 +16,20 @@ const UNAVAILABLE_REASON_TEXT: Record<string, string> = {
 }
 
 const PRICE_INDEX_NOTE = '（價格指數，不含股利）'
+
+function regimeText(regime: MarketRegime) {
+  const state = regime.status === 'ok' ? (regime.above_ma ? '站上' : '跌破') : '無法判定'
+  return `加權指數 MA${regime.window}：${state}（回測大盤濾網依此判斷）`
+}
+
+function regimeTitle(regime: MarketRegime) {
+  if (regime.status === 'ok') {
+    return `加權指數 ${regime.as_of} 收盤 ${fmtIndex(regime.close)}，${regime.window} 日均線 ${fmtIndex(regime.ma)}${PRICE_INDEX_NOTE}；收盤高於均線才算站上`
+  }
+  if (regime.reason === 'insufficient_history') return `交易日不足 ${regime.window} 天`
+  if (regime.reason === 'index_gap') return `加權指數近 ${regime.window} 個交易日有缺漏`
+  return regime.reason ? UNAVAILABLE_REASON_TEXT[regime.reason] : undefined
+}
 
 // Worded for both an intraday price and a close: the flag is live intraday, published after the close.
 const LIMIT_UP_LOCKED_TITLE = '價格已在漲停價，買單難以成交'
@@ -94,11 +108,13 @@ export function PickGradeBadge({
 export function MarketFilterNote({
   grading,
   marketState,
+  marketRegime,
   resultDates,
   className,
 }: {
   grading?: PickGrading
   marketState?: MarketState | null
+  marketRegime?: MarketRegime | null
   resultDates?: (string | null | undefined)[]
   className?: string
 }) {
@@ -118,6 +134,11 @@ export function MarketFilterNote({
       >
         {MARKET_FILTER_TEXT[grading.market_filter]}
       </span>
+      {marketRegime && (
+        <span title={regimeTitle(marketRegime)} className="ml-1">
+          ｜{regimeText(marketRegime)}
+        </span>
+      )}
       {laterResults && <span>（大盤狀態依 {basis} 收盤）</span>}
       <span className="ml-1">{INVESTMENT_DISCLAIMER}</span>
     </p>

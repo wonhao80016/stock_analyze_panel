@@ -100,13 +100,21 @@ git pull
 >
 > 若 `git pull` 回報衝突，通常是本機誤改了被追蹤的檔案，請先 `git stash` 暫存再 pull，不要直接執行上面的指令。
 
+### 2026-12 回測預設零股與 0050 含息對照的升級須知
+
+**行為變更**：
+
+- **回測預設改為零股**：`POST /api/backtest/strategy/run` 沒有帶 `lot_mode` 時改用 `odd_lot`（原為 `board_lot`），沒有帶 `minimum_commission` 時最低手續費隨之為 1 元（原為 20 元）；前端策略回測頁的交易單位也預設為零股。零股可以買進不足一張的股數，資金使用率與手續費都和整股不同，**升級前後用預設值跑出的回測結果不能直接比較**；要重現舊結果，請明確送出 `lot_mode: "board_lot"`，或在頁面把交易單位改回整股。研究腳本等直接建立 `StrategyBacktestConfig` 的呼叫者不受影響，預設仍是整股。
+- **回測多了 0050 含息對照**：股票回測（全量候選模式除外）的 `stats.benchmarks` 列出加權指數與 0050 含息兩組基準（`id`、`label`、`return`、`excess`、`status`、`reason`、`price_basis`、`includes_dividends`），結果另有 `benchmark_curves`（基準 id 對應曲線）。0050 含息報酬用本機 `data/taiwan/daily` 的原始價與公司行動表的官方除權息參考價計算；上市的除權息來源未涵蓋回測期間時，0050 的報酬為 null 並附原因。原有的 `benchmark`、`benchmark_return`、`excess`、`benchmark_curve`（加權指數）不變。
+- **選股的大盤狀態多了 MA60**：`/api/screener/cached` 多了 `market_regime`（加權指數相對 60 日均線，收盤高於均線才算站上，與回測大盤濾網同一定義），只用於顯示，不影響買進／觀察分級；原有的 `market_state` 與 MA20 分級不變。
+
 ### 2026-12 策略預設與回測大盤濾網的升級須知
 
 **行為變更**：
 
 - `pullback_resume`、`swing_trend_confirmation`、`bullish_alignment`、`trend_breakout`、`consolidation_breakout` 的預設停損改為 −12%、−14%、−12%、−16%、−16%，最長持有一律改為 40 天；`bullish_alignment` 的成交額門檻改為 5 億元，`trend_breakout` 由 2000 萬元改為 1 億元，`consolidation_breakout` 改為 1 億元。這三支也套用在 ETF 的選股與回測上，成交額不到門檻的 ETF 會被排除。已保存的使用者設定照舊優先。
 - 這 5 支策略的 META 加上 `default_regime_filter`：股票回測的請求沒有帶 `regime_filter` 時，只在前一交易日加權指數收盤高於 MA60 時進場。請求明確帶 `regime_filter: null` 表示關閉；ETF 回測不套用預設。前端的策略回測頁一律明確送出這個欄位。
-- META 改變會產生新的策略版本：這 5 支的事後統計「目前版本」從升級後第一次盤後重算開始重新累計，舊紀錄歸入「舊版」；可以用「補算歷史訊號」以目前版本重建近期樣本。
+- META 改變會產生新的策略版本：這 5 支的事後統計「目前版本」從升級後第一次盤後重算開始重新累計，舊紀錄歸入「舊版」。「補算歷史訊號」只補缺少的策略日、不覆寫已有快照，所以升級前已經記錄過的日子無法以目前版本重建。
 - `ma_golden_cross`、`volume_price_surge`、`n_day_low_reversal`、`oversold_bounce`、`pullback_ma20_bounce`、`pullback_to_support` 在介面上標「不建議」，`/api/strategies` 每筆多了 `not_recommended`（`{"reason": ...}` 或 null）與 `default_regime_filter`。這 6 支的策略檔沒有改，版本不變，盤後排程照常計算。
 - 大盤資料不足時的回測錯誤訊息改為繁體中文，提示執行「更新到最新」或關閉大盤濾網。
 

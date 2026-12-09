@@ -111,6 +111,58 @@ def _read_local_taiex(start: date, end: date) -> pl.DataFrame:
     return TaiwanDailyStore(index_dir).scan_range([TAIEX.symbol], start, end).select("date", "close")
 
 
+BENCHMARK_TAIEX = "taiex"
+BENCHMARK_0050 = "0050_tr"
+ETF_0050_NAME = "元大台灣50"
+BENCHMARK_UNAVAILABLE_INDEX_MISSING = "index_missing"
+BENCHMARK_UNAVAILABLE_INDEX_INCOMPLETE = "index_incomplete"
+BENCHMARK_UNAVAILABLE_ADJUSTMENT_NOT_COVERED = "adjustment_not_covered"
+BENCHMARK_UNAVAILABLE_PRICES_MISSING = "prices_missing"
+BENCHMARK_UNAVAILABLE_READ_FAILED = "read_failed"
+
+
+def _read_local_0050_total_return(first: date, last: date) -> tuple[dict[str, float], str | None]:
+    """0050 closes from first to last, forward-adjusted with the official factors on or before last.
+
+    Ex-dividend and split sessions keep the holder's value, so a ratio of two closes is the
+    total return with dividends reinvested at the reference price. Returns ({}, reason) when
+    the corporate actions are unavailable or do not cover first..last.
+    """
+    from app.services.strategy_pick_performance import (
+        BENCHMARK_SYMBOL,
+        CORPORATE_ACTION_SOURCES,
+        read_adjustment,
+    )
+    from app.taiwan.corporate_actions import TaiwanCorporateActionStore, forward_adjusted
+    from app.taiwan.daily_store import TaiwanDailyStore
+    from app.taiwan.data_root import taiwan_data_root
+
+    root = taiwan_data_root()
+    store = TaiwanCorporateActionStore(root / "corporate_actions")
+    events, adjustment = read_adjustment(store)
+    if not adjustment.available:
+        return {}, adjustment.reason
+    # 0050 is listed on TWSE, so only the TWSE sources can carry its events.
+    state = store.fetch_state()
+    twse_sources = [source for source in CORPORATE_ACTION_SOURCES if source.startswith("twse:")]
+    if not twse_sources or not all(store.covers(source, first, last, state) for source in twse_sources):
+        return {}, BENCHMARK_UNAVAILABLE_ADJUSTMENT_NOT_COVERED
+    daily_dir = root / "daily"
+    # TaiwanDailyStore creates its directory on construction; a read must not.
+    if not daily_dir.is_dir():
+        return {}, BENCHMARK_UNAVAILABLE_PRICES_MISSING
+    bars = TaiwanDailyStore(daily_dir).scan_range([BENCHMARK_SYMBOL], first, last).filter(
+        pl.col("close").is_not_null() & (pl.col("close") > 0) & (pl.col("open") > 0)
+    )
+    if bars.is_empty():
+        return {}, BENCHMARK_UNAVAILABLE_PRICES_MISSING
+    adjusted = forward_adjusted(bars, events.filter(pl.col("symbol") == BENCHMARK_SYMBOL), last).sort("date")
+    return {
+        str(day)[:10]: float(close)
+        for day, close in zip(adjusted["date"].to_list(), adjusted["close"].to_list(), strict=True)
+    }, None
+
+
 @dataclass(frozen=True)
 class ResolvedFeaturePlan:
     base_columns: frozenset[str]
@@ -948,6 +1000,7 @@ class StrategyBacktestResult:
     equity_curve: list[dict] = field(default_factory=list)
     drawdown_curve: list[dict] = field(default_factory=list)
     benchmark_curve: list[dict] = field(default_factory=list)
+    benchmark_curves: dict[str, list[dict]] = field(default_factory=dict)
     trades: list[dict] = field(default_factory=list)
     per_symbol_stats: list[dict] = field(default_factory=list)
     strategy_info: dict = field(default_factory=dict)
@@ -1810,6 +1863,33 @@ class StrategyBacktestService:
         result.stats["benchmark"] = benchmark_info
         result.stats["benchmark_return"] = benchmark_return
         result.stats["excess"] = excess
+        taiex_reason = None
+        if benchmark_return is None:
+            taiex_reason = (
+                BENCHMARK_UNAVAILABLE_INDEX_INCOMPLETE
+                if benchmark_info["coverage_start"]
+                else BENCHMARK_UNAVAILABLE_INDEX_MISSING
+            )
+        benchmarks = [
+            self._benchmark_entry(
+                BENCHMARK_TAIEX, "加權指數", benchmark_return, excess, taiex_reason, "price", False
+            )
+        ]
+        benchmark_curves = {BENCHMARK_TAIEX: benchmark_curve}
+        if config.mode != "full" and config.asset_type == "stock":
+            curve_0050, return_0050, reason_0050 = self._build_0050_benchmark(sessions)
+            excess_0050 = (
+                round(float(total_return) - return_0050, 4)
+                if return_0050 is not None and total_return is not None
+                else None
+            )
+            benchmarks.append(
+                self._benchmark_entry(
+                    BENCHMARK_0050, "0050 含息", return_0050, excess_0050, reason_0050, "total_return", True
+                )
+            )
+            benchmark_curves[BENCHMARK_0050] = curve_0050
+        result.stats["benchmarks"] = benchmarks
 
         # 构建策略信息
         strategy_info = {
@@ -1853,6 +1933,7 @@ class StrategyBacktestService:
             equity_curve=result.equity_curve,
             drawdown_curve=result.drawdown_curve,
             benchmark_curve=benchmark_curve,
+            benchmark_curves=benchmark_curves,
             trades=[self._trade_to_dict(t) for t in result.trades],
             per_symbol_stats=result.per_symbol_stats,
             strategy_info=strategy_info,
@@ -2072,6 +2153,56 @@ class StrategyBacktestService:
         if sessions and sessions[0] in closes and sessions[-1] in closes:
             benchmark_return = round(closes[sessions[-1]] / closes[sessions[0]] - 1, 4)
         return curve, info, benchmark_return
+
+    @staticmethod
+    def _build_0050_benchmark(sessions: list[str]) -> tuple[list[dict], float | None, str | None]:
+        """0050 total-return curve on the given sessions, its period return, and why it is missing.
+
+        Like the TAIEX benchmark the return runs from the first session's close and is None
+        unless 0050 has a close on the first and the last session.
+        """
+        if not sessions:
+            return [], None, BENCHMARK_UNAVAILABLE_PRICES_MISSING
+        try:
+            closes, reason = _read_local_0050_total_return(
+                date.fromisoformat(sessions[0]), date.fromisoformat(sessions[-1])
+            )
+        except Exception as e:
+            logger.warning("load 0050 total-return benchmark failed: %s", e)
+            return [], None, BENCHMARK_UNAVAILABLE_READ_FAILED
+        if reason is not None:
+            return [], None, reason
+        from app.services.strategy_pick_performance import BENCHMARK_SYMBOL
+
+        curve = [
+            {"date": day, "value": closes[day], "close": closes[day], "name": ETF_0050_NAME, "symbol": BENCHMARK_SYMBOL}
+            for day in sessions
+            if day in closes
+        ]
+        if sessions[0] not in closes or sessions[-1] not in closes:
+            return curve, None, BENCHMARK_UNAVAILABLE_PRICES_MISSING
+        return curve, round(closes[sessions[-1]] / closes[sessions[0]] - 1, 4), None
+
+    @staticmethod
+    def _benchmark_entry(
+        benchmark_id: str,
+        label: str,
+        period_return: float | None,
+        excess: float | None,
+        reason: str | None,
+        price_basis: str,
+        includes_dividends: bool,
+    ) -> dict:
+        return {
+            "id": benchmark_id,
+            "label": label,
+            "return": period_return,
+            "excess": excess,
+            "status": "ok" if period_return is not None else "unavailable",
+            "reason": reason,
+            "price_basis": price_basis,
+            "includes_dividends": includes_dividends,
+        }
 
     # ── 工具 ──
 

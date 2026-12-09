@@ -133,7 +133,7 @@ def test_strategy_run_propagates_risk_free_rate(capture_worker) -> None:
 @pytest.mark.parametrize(
     ("extra", "expected"),
     [
-        ({}, 20.0),
+        ({}, 1.0),
         ({"lot_mode": "board_lot"}, 20.0),
         ({"lot_mode": "odd_lot"}, 1.0),
         ({"lot_mode": "odd_lot", "minimum_commission": 0}, 0.0),
@@ -152,3 +152,23 @@ def test_strategy_run_resolves_minimum_commission_by_lot_mode(
 
     assert [kind for kind, _ in capture_worker] == ["backtest"]
     assert capture_worker[0][1].minimum_commission == expected
+
+
+def test_strategy_run_defaults_to_odd_lots(capture_worker) -> None:
+    assert _client().post(
+        "/api/backtest/strategy/run",
+        json={"strategy_id": "test", "symbols": ["2330.TWSE"], **_SHORT_RANGE},
+    ).status_code == 200
+
+    config = capture_worker[0][1]
+    assert config.lot_mode == "odd_lot"
+    assert config.minimum_commission == 1.0
+    assert api.StrategyBacktestRequest(strategy_id="test").lot_mode == "odd_lot"
+
+
+def test_engine_config_keeps_board_lots_for_other_callers() -> None:
+    from app.backtest.strategy import StrategyBacktestConfig
+
+    config = StrategyBacktestConfig(strategy_id="test", symbols=None, start="2026-01-01", end="2026-01-02")
+
+    assert config.lot_mode == "board_lot"
