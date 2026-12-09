@@ -519,6 +519,8 @@ export interface StrategyDetail {
   exit_signals: string[]
   minute_exit_trigger_supported_signals: string[]
   stop_loss: number | null
+  // Stop at entry price - multiple x ATR(14) of the signal day, fixed at entry; null when unused.
+  stop_loss_atr_mult?: number | null
   take_profit: number | null
   trailing_stop: number | null
   trailing_take_profit_activate: number | null
@@ -2042,6 +2044,8 @@ export interface StrategyBacktestResult {
     entry_signals: string[]
     exit_signals: string[]
     stop_loss: number | null
+    stop_loss_atr_mult?: number | null
+    stop_loss_basis?: 'pct' | 'atr' | 'tighter_of_pct_atr' | null
     take_profit: number | null
     trailing_stop: number | null
     trailing_take_profit_activate: number | null

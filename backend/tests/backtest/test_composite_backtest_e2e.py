@@ -134,6 +134,29 @@ def test_composite_backtest_full_mode(composite_setup):
     assert len(result.trades) > 0
 
 
+@pytest.mark.parametrize("mode", ["position", "full"])
+def test_composite_backtest_applies_the_atr_stop(composite_setup, mode):
+    svc, _ = composite_setup
+
+    def run(overrides):
+        result = svc.run(StrategyBacktestConfig(
+            strategy_id="custom_e2e_blend", symbols=None,
+            start=date(2025, 2, 1), end=date(2025, 5, 1),
+            mode=mode, max_positions=5, holding_days=10,
+            overrides={"basic_filter": {"enabled": False}, **overrides},
+        ))
+        assert result.error is None, result.error
+        return result
+
+    plain = run({})
+    with_atr = run({"stop_loss_atr_mult": 0.5})
+
+    assert not any(t["exit_reason"] == "stop_loss" for t in plain.trades)
+    assert any(t["exit_reason"] == "stop_loss" for t in with_atr.trades)
+    assert with_atr.strategy_info["stop_loss_basis"] == "atr"
+    assert with_atr.stats["execution"]["stop_atr_missing"] == 0
+
+
 def test_composite_backtest_intersect_min1_equals_union(composite_setup):
     """intersect min_confirm=1 应等价于 union(都产出交易)。"""
     svc, comp_dir = composite_setup

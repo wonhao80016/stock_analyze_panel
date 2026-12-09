@@ -1270,3 +1270,79 @@ describe('大盤濾網與不建議標記', () => {
     expect(screen.getByRole('note')).toHaveTextContent('不建議使用：訊號後報酬落後同期等權平均。')
   })
 })
+
+describe('ATR 停損倍數', () => {
+  const ATR_STRATEGY = { ...STRATEGIES[1], id: 'atr', name: 'ATR 策略', stop_loss: -0.12, stop_loss_atr_mult: 2.5 }
+
+  function mockAtrStrategies() {
+    vi.mocked(api.screenerStrategies).mockResolvedValue({ presets: [STRATEGIES[0], ATR_STRATEGY], load_errors: [] } as any)
+    vi.mocked(api.strategyBacktestRun).mockResolvedValue({ error: null, trades: [], stats: {}, equity_curve: [], drawdown_curve: [] } as any)
+  }
+
+  async function submittedPayload() {
+    submit()
+    await waitFor(() => expect(api.strategyBacktestRun).toHaveBeenCalled())
+    const calls = vi.mocked(api.strategyBacktestRun).mock.calls
+    return calls[calls.length - 1][0]
+  }
+
+  it('策略未設定時留空且不送出覆寫', async () => {
+    mockAtrStrategies()
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+
+    expect(screen.getByLabelText('ATR 停損倍數')).toHaveValue(null)
+    expect(await submittedPayload()).not.toHaveProperty('overrides')
+  })
+
+  it('輸入倍數後放進 overrides 送出', async () => {
+    mockAtrStrategies()
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+
+    fireEvent.change(screen.getByLabelText('ATR 停損倍數'), { target: { value: '3' } })
+
+    expect((await submittedPayload()).overrides).toEqual({ stop_loss_atr_mult: 3 })
+  })
+
+  it.each(['0.4', '10.5'])('超出 0.5～10 的倍數 %s 不送出並提示', async value => {
+    mockAtrStrategies()
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+
+    fireEvent.change(screen.getByLabelText('ATR 停損倍數'), { target: { value } })
+    submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('ATR 停損倍數必須介於 0.5 到 10，或留空不使用。')
+    expect(api.strategyBacktestRun).not.toHaveBeenCalled()
+  })
+
+  it('預設帶入策略的倍數，清空時送出 null 關閉，換策略時重設', async () => {
+    mockAtrStrategies()
+    renderPage('/backtest?strategy_id=atr&symbol=2330.TWSE')
+    await screen.findByRole('option', { name: 'ATR 策略' })
+    await waitFor(() => expect(screen.getByLabelText('ATR 停損倍數')).toHaveValue(2.5))
+
+    expect((await submittedPayload()).overrides).toEqual({ stop_loss_atr_mult: 2.5 })
+
+    fireEvent.change(screen.getByLabelText('ATR 停損倍數'), { target: { value: '' } })
+    expect((await submittedPayload()).overrides).toEqual({ stop_loss_atr_mult: null })
+
+    fireEvent.change(screen.getByLabelText('策略'), { target: { value: 'momentum' } })
+    expect(screen.getByLabelText('ATR 停損倍數')).toHaveValue(null)
+    fireEvent.change(screen.getByLabelText('策略'), { target: { value: 'atr' } })
+    expect(screen.getByLabelText('ATR 停損倍數')).toHaveValue(2.5)
+  })
+
+  it('改動倍數後要求重新執行回測', async () => {
+    mockAtrStrategies()
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+    submit()
+    await screen.findByText('回測完成，但期間內沒有產生交易。')
+
+    fireEvent.change(screen.getByLabelText('ATR 停損倍數'), { target: { value: '3' } })
+
+    expect(screen.getByText('設定已變更，請重新執行回測。')).toBeInTheDocument()
+  })
+})

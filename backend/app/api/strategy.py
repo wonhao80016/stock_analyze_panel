@@ -104,6 +104,7 @@ def _strategy_detail(
         "exit_signals": overrides.get("exit_signals", s.exit_signals) if overrides else s.exit_signals,
         "minute_exit_trigger_supported_signals": sorted(MINUTE_EXIT_TRIGGER_SIGNALS),
         "stop_loss": effective("stop_loss", s.stop_loss),
+        "stop_loss_atr_mult": effective("stop_loss_atr_mult", getattr(s, "stop_loss_atr_mult", None)),
         "take_profit": effective("take_profit", getattr(s, "take_profit", None)),
         "trailing_stop": effective("trailing_stop", getattr(s, "trailing_stop", None)),
         "trailing_take_profit_activate": effective(

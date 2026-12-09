@@ -59,6 +59,9 @@ EXIT_SIGNALS = []
 # 停損（負數）：當作災難停損，趨勢、突破、回檔類建議 -0.12～-0.16；過緊的停損常在進場隔天就被洗出場
 STOP_LOSS = -0.12
 
+# ATR 停損倍數（選填，預設不寫）：停損線＝進場價－倍數×訊號日 ATR(14)，見下方「ATR 停損」
+# STOP_LOSS_ATR_MULT = 3.0
+
 # 最長持有天數：趨勢、突破類建議 30～40，不要短於 20；非反轉類改成 5 天在回測中全面變差
 MAX_HOLD_DAYS = 40
 
@@ -99,6 +102,15 @@ def filter(df: pl.DataFrame, params: dict) -> pl.Expr:
 - 只接受 `None` 或 `{"states": [...]}`，狀態只有 `"bull"`（收盤高於 MA60）與 `"bear"`；格式不符時策略載入失敗。
 - 反轉類（超跌、新低反彈）不要加：回測研究中，超跌反彈加上濾網後 2025 年每筆平均報酬明顯變差。
 - 這個欄位只影響回測，不影響選股與監控；ETF 回測預設不套用。
+
+### ATR 停損（STOP_LOSS_ATR_MULT）
+
+- 選填的模組常數，型別為 float，例如 `STOP_LOSS_ATR_MULT = 3.0`；不寫等於不用。
+- 停損線＝進場價－倍數×ATR(14)。ATR 取**訊號日**收盤時已知的值，進場時鎖定，之後 ATR 變大或變小都不移動停損線。
+- 同時寫了 `STOP_LOSS` 時兩條線並存，取較緊者（停損價較高的那條）；出場原因都是 `stop_loss`。
+- 只寫 `STOP_LOSS_ATR_MULT`、不寫 `STOP_LOSS` 時只有 ATR 停損；訊號日沒有 ATR（上市未滿 15 個交易日等）的那筆交易就沒有固定停損，回測結果的 `stats.execution.stop_atr_missing` 會計數。
+- 回測時可用 `overrides.stop_loss_atr_mult` 覆寫（回測頁的「ATR 停損倍數」欄位），`None` 表示關閉；有效範圍 0.5～10，超出時夾到邊界。
+- 這個常數只影響回測，不影響選股與監控；不需要把 `atr_14` 寫進 `REQUIRED_FEATURES`。
 
 ### 历史窗口策略（filter_history）
 

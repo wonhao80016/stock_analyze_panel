@@ -19,6 +19,9 @@ const DEFAULT_MINIMUM_COMMISSION: Record<LotMode, number> = { board_lot: 20, odd
 // Mirrors the backend bounds; the API rejects values outside them with 400.
 const RISK_FREE_RATE_MIN = -0.05
 const RISK_FREE_RATE_MAX = 0.2
+// Mirrors the backend clamp of the stop_loss_atr_mult override.
+const ATR_MULT_MIN = 0.5
+const ATR_MULT_MAX = 10
 const BULL_ONLY: RegimeFilter = { states: ['bull'] }
 const inputClass = 'h-9 w-full rounded-md border border-border bg-base px-3 text-xs text-foreground outline-none transition-colors focus:border-accent/60 disabled:cursor-not-allowed disabled:opacity-60'
 
@@ -401,6 +404,8 @@ export function StrategyBacktest() {
   const [riskFreeRate, setRiskFreeRate] = useState(0)
   // null follows the selected strategy's default.
   const [regimeFilterChoice, setRegimeFilterChoice] = useState<boolean | null>(null)
+  // null follows the selected strategy's default; '' turns the ATR stop off.
+  const [atrMultChoice, setAtrMultChoice] = useState<string | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [symbolError, setSymbolError] = useState<string | null>(null)
   const [resolvedSymbols, setResolvedSymbols] = useState<string[]>([])
@@ -416,6 +421,8 @@ export function StrategyBacktest() {
   const selectedStrategy = presets.find(strategy => strategy.id === strategyId)
   const defaultRegimeFilter = assetType === 'stock' ? selectedStrategy?.default_regime_filter ?? null : null
   const regimeFilterOn = regimeFilterChoice ?? defaultRegimeFilter != null
+  const defaultAtrMult = selectedStrategy?.stop_loss_atr_mult ?? null
+  const atrMultText = atrMultChoice ?? (defaultAtrMult != null ? String(defaultAtrMult) : '')
   const currentFingerprint = useMemo(() => JSON.stringify({
     strategyId,
     symbols: parseSymbols(symbolsText),
@@ -431,8 +438,10 @@ export function StrategyBacktest() {
     minimumHoldingSessions,
     riskFreeRate,
     regimeFilterOn,
+    atrMultText,
   }), [
     assetType,
+    atrMultText,
     commissionDiscount,
     end,
     initialCapital,
@@ -468,12 +477,14 @@ export function StrategyBacktest() {
   function handleStrategy(next: string) {
     setStrategyId(next)
     setRegimeFilterChoice(null)
+    setAtrMultChoice(null)
   }
 
   function handleAssetType(next: AssetType) {
     setAssetType(next)
     setStrategyId('')
     setRegimeFilterChoice(null)
+    setAtrMultChoice(null)
     setSymbolError(null)
     setResolvedSymbols([])
   }
@@ -517,6 +528,11 @@ export function StrategyBacktest() {
       setValidationError('無風險利率必須介於 -0.05 到 0.2（-5% 到 20%）。')
       return
     }
+    const atrMult = atrMultText.trim() === '' ? null : Number(atrMultText)
+    if (atrMult != null && (!Number.isFinite(atrMult) || atrMult < ATR_MULT_MIN || atrMult > ATR_MULT_MAX)) {
+      setValidationError(`ATR 停損倍數必須介於 ${ATR_MULT_MIN} 到 ${ATR_MULT_MAX}，或留空不使用。`)
+      return
+    }
 
     run.reset()
     setValidationError(null)
@@ -550,6 +566,8 @@ export function StrategyBacktest() {
       risk_free_rate: riskFreeRate,
       slippage_bps: SLIPPAGE_BPS,
       regime_filter: regimeFilterOn ? (selectedStrategy?.default_regime_filter ?? BULL_ONLY) : null,
+      // A blank field sends null so it also turns off a strategy default.
+      ...(atrMult != null || defaultAtrMult != null ? { overrides: { stop_loss_atr_mult: atrMult } } : {}),
     })
   }
 
@@ -655,6 +673,12 @@ export function StrategyBacktest() {
             )}
 
             <label className="block text-[11px] text-secondary">最少持有交易日<input aria-label="最少持有交易日" type="number" min="1" step="1" value={minimumHoldingSessions} onChange={event => setMinimumHoldingSessions(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
+
+            <label className="block text-[11px] text-secondary">
+              ATR 停損倍數
+              <input aria-label="ATR 停損倍數" type="number" min={ATR_MULT_MIN} max={ATR_MULT_MAX} step="any" value={atrMultText} placeholder="留空不使用" onChange={event => setAtrMultChoice(event.target.value)} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} />
+              <span className="mt-1 block text-[10px] text-muted">停損線＝進場價－倍數×訊號日 ATR(14)，進場時鎖定、之後不隨 ATR 移動；策略另有百分比停損時取較緊者。留空表示不用，預設跟隨所選策略。</span>
+            </label>
 
             <label className="block text-[11px] text-secondary">
               無風險利率（年）

@@ -7,6 +7,7 @@ import polars as pl
 
 from app.backtest.strategy import StrategyDependencyResolver
 from app.strategy.engine import StrategyDef
+from app.strategy.scoring import recursive_warmup_bars
 
 
 def _strategy(**overrides) -> StrategyDef:
@@ -224,3 +225,85 @@ def test_matrix_native_resolves_raw_fields_and_protocol_warmup_without_indicator
     assert {"open", "high", "low", "close", "volume", "amount"} <= set(plan.base_columns)
     assert plan.warmup_bars == 120
     assert plan.full_feature_fallback is False
+
+
+def _atr_plans(strategy: StrategyDef):
+    def resolve(atr_stop: bool):
+        return StrategyDependencyResolver().resolve(
+            strategy,
+            params={"rsi_max": 30},
+            basic_filter={"enabled": False},
+            entry_signals=[],
+            exit_signals=[],
+            atr_stop=atr_stop,
+        )
+
+    return resolve(False), resolve(True)
+
+
+def test_polars_resolver_adds_atr_only_for_an_atr_stop():
+    without, with_atr = _atr_plans(_strategy())
+
+    assert "atr_14" not in without.indicator_columns
+    assert "atr_14" not in without.matrix_columns
+    assert "atr_14" in with_atr.indicator_columns
+    assert "atr_14" in with_atr.matrix_columns
+    assert with_atr.warmup_bars >= recursive_warmup_bars("atr_14") + 1
+    assert with_atr.base_columns == without.base_columns
+
+
+def test_matrix_native_resolver_only_extends_warmup_for_an_atr_stop():
+    class NativeStrategy:
+        def required_fields(self):
+            return frozenset({"open", "high", "low", "close", "volume"})
+
+        def required_warmup_bars(self, params):
+            return 60
+
+        def compute_signals(self, market, params):  # pragma: no cover - resolver only
+            raise AssertionError
+
+    strategy = _strategy(
+        filter_fn=None,
+        execution_backend="matrix_native",
+        matrix_strategy=NativeStrategy(),
+        required_features=frozenset(),
+    )
+    without, with_atr = _atr_plans(strategy)
+
+    assert without.warmup_bars == 60
+    assert with_atr.warmup_bars == recursive_warmup_bars("atr_14") + 1
+    assert with_atr.matrix_columns == without.matrix_columns
+    assert "atr_14" not in with_atr.matrix_columns
+
+
+def test_load_panel_for_backtest_computes_atr_for_an_atr_stop(monkeypatch, tmp_path):
+    from app.backtest.engine import BacktestEngine
+
+    n_days = 40
+    start = date(2024, 1, 1)
+    dates = [start + timedelta(days=i) for i in range(n_days)]
+    px = [10.0 + 0.1 * (i % 5) for i in range(n_days)]
+    panel_lf = pl.LazyFrame({
+        "symbol": ["600001.SH"] * n_days,
+        "date": dates,
+        "open": px, "high": [p + 0.3 for p in px], "low": [p - 0.3 for p in px], "close": px,
+        "volume": [100_000.0] * n_days,
+        "amount": [1_000_000.0] * n_days,
+        "raw_close": px, "raw_high": px, "raw_low": px,
+    })
+    monkeypatch.setattr("app.backtest.engine.pl.scan_parquet", lambda path, *a, **k: panel_lf)
+    repo = types.SimpleNamespace(
+        store=types.SimpleNamespace(data_dir=tmp_path),
+        get_enriched_range=lambda *a, **k: None,
+        get_instruments_asset=lambda at: pl.DataFrame({
+            "symbol": ["600001.SH"], "name": ["普通股"], "limit_up": [11.0], "limit_down": [9.0],
+        }),
+    )
+    _, plan = _atr_plans(_strategy())
+
+    df = BacktestEngine(repo).load_panel_for_backtest(
+        ["600001.SH"], start, dates[-1], plan, asset_type="stock",
+    )
+
+    assert df["atr_14"].drop_nulls().len() == n_days - 14

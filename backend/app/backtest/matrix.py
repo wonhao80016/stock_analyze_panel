@@ -79,6 +79,8 @@ _REFERENCE_BASE_FIELDS = ("ref_prev_close", BASE_MISSING_COLUMN)
 LIMIT_RULE_NOT_IN_SECURITY_MASTER = "security_master_missing"
 LIMIT_RULE_UNCONFIRMED = "price_limit_unknown"
 LIMIT_RULE_LISTING_DATE_UNKNOWN = "listing_date_unknown"
+# Field that feeds MarketMatrix.atr; enriched partitions do not store it.
+ATR_STOP_FIELD = "atr_14"
 _ARROW_BATCH_SIZE = 131_072
 _SCORE_ASSET_CHUNK_SIZE = 256
 _ROLLING_MATERIALIZED_WINDOW_BUDGET_BYTES = 32 * 1024 * 1024
@@ -298,6 +300,8 @@ class MarketMatrix:
     # Minute-replay sell line armed by the prior session's state, NaN when no exit signal can fire.
     minute_exit_line: np.ndarray | None = None
     minute_exit_line_code: np.ndarray | None = None
+    # Adjusted ATR(14) read by ATR stops; None when the market data carries no atr_14.
+    atr: np.ndarray | None = None
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -2166,6 +2170,7 @@ def build_market_matrix_from_signals(
         exit_signal_ids=signals.exit_signal_ids,
         minute_exit_line=minute_exit_line,
         minute_exit_line_code=minute_exit_line_code,
+        atr=market.fields.get(ATR_STOP_FIELD),
     )
 
 
@@ -2241,7 +2246,8 @@ def build_market_matrix(
     market = build_market_data_matrix(
         panel,
         field_columns={"score", "ma5", "ma10", "ma20"}
-        | ({"raw_close"} if "raw_close" in panel.columns else set()),
+        | ({"raw_close"} if "raw_close" in panel.columns else set())
+        | ({ATR_STOP_FIELD} if ATR_STOP_FIELD in panel.columns else set()),
     )
     if session_dates:
         bar_dates = [date.fromisoformat(label[:10]) for label in market.timestamp_labels]
@@ -2285,6 +2291,13 @@ def build_market_matrix(
         exit_delay_bars=exit_delay_bars,
         minute_exit_trigger=minute_exit_trigger,
     )
+
+
+def with_atr_stop_field(market: MarketDataMatrix) -> MarketDataMatrix:
+    """*market* with ATR(14) over its whole window in fields, for slicing before execution."""
+    atr = np.array(matrix_feature(market, ATR_STOP_FIELD), dtype=np.float32)
+    _make_read_only(atr)
+    return replace(market, fields=MappingProxyType({**market.fields, ATR_STOP_FIELD: atr}))
 
 
 def slice_market_data_matrix(market: MarketDataMatrix, start: int, stop: int) -> MarketDataMatrix:

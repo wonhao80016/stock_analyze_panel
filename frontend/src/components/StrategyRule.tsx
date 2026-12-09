@@ -18,7 +18,7 @@ export function strategyRuleParts(detail: StrategyDetail) {
     entry: (detail.entry_signals ?? []).map(s => cnSignal(s)),
     exit: (detail.exit_signals ?? []).map(s => cnSignal(s)),
     risk: [
-      detail.stop_loss != null ? `停損 ${(detail.stop_loss * 100).toFixed(1)}%` : null,
+      stopLossLabel(detail),
       detail.take_profit != null ? `停利 ${(detail.take_profit * 100).toFixed(1)}%` : null,
       detail.trailing_stop != null ? `移動停損 ${(detail.trailing_stop * 100).toFixed(1)}%` : null,
       detail.max_hold_days != null ? `最多持有 ${detail.max_hold_days} 天` : null,
@@ -26,6 +26,14 @@ export function strategyRuleParts(detail: StrategyDetail) {
     ].filter(Boolean) as string[],
     warning: detail.not_recommended ? `不建議使用：${detail.not_recommended.reason}` : null,
   }
+}
+
+function stopLossLabel(detail: StrategyDetail): string | null {
+  const pct = detail.stop_loss != null ? `停損 ${(detail.stop_loss * 100).toFixed(1)}%` : null
+  const mult = detail.stop_loss_atr_mult
+  if (mult == null) return pct
+  const atr = `${Number(mult.toFixed(2))}×ATR(14)`
+  return pct ? `${pct} 或 ${atr}（進場鎖定），取較緊者` : `停損 ${atr}（進場鎖定）`
 }
 
 function regimeFilterLabel(filter: RegimeFilter): string {
