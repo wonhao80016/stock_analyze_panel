@@ -238,7 +238,7 @@ export function SettingsAIPanel() {
         )
       }>
         <div className="flex items-center gap-3">
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${configured ? 'bg-emerald-400/10 text-emerald-400' : 'bg-amber-400/10 text-amber-400'}`}>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${configured ? 'bg-elevated text-secondary' : 'bg-amber-400/10 text-amber-400'}`}>
             {configured ? <Wifi className="h-4.5 w-4.5" /> : <WifiOff className="h-4.5 w-4.5" />}
           </div>
           <div className="min-w-0">
@@ -251,8 +251,8 @@ export function SettingsAIPanel() {
           </div>
         </div>
         {testResult && (
-          <div className={`mt-3 rounded-btn border px-3 py-2 text-xs flex items-center gap-2 ${testResult.ok ? 'border-emerald-400/20 bg-emerald-400/[0.04] text-emerald-400' : 'border-danger/20 bg-danger/[0.04] text-danger'}`}>
-            <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${testResult.ok ? 'bg-emerald-400' : 'bg-danger'}`} />
+          <div className={`mt-3 rounded-btn border px-3 py-2 text-xs flex items-center gap-2 ${testResult.ok ? 'border-border bg-elevated text-secondary' : 'border-danger/20 bg-danger/[0.04] text-danger'}`}>
+            {testResult.ok ? <Check className="h-3 w-3 shrink-0" /> : <div className="w-1.5 h-1.5 rounded-full shrink-0 bg-danger" />}
             {testResult.msg}
           </div>
         )}
@@ -289,7 +289,7 @@ export function SettingsAIPanel() {
         icon={Settings2}
         title={configTitle}
         right={
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-muted/60" title="Use OpenAI-compatible Chat Completions API">
+          <span className="inline-flex items-center gap-1.5 text-[10px] text-muted" title="Use OpenAI-compatible Chat Completions API">
             <span className="rounded-full border border-border/40 bg-base/50 px-1.5 py-px font-mono">Chat Completions</span>
             介面
           </span>
@@ -443,7 +443,7 @@ function Field({ label, hint, inline, children }: {
     return (
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] text-muted/50">{label}</div>
+          <div className="text-[10px] text-muted">{label}</div>
           {hint && <div className="text-[10px] text-muted mt-0.5">{hint}</div>}
         </div>
         {children}
@@ -452,7 +452,7 @@ function Field({ label, hint, inline, children }: {
   }
   return (
     <div className="space-y-1.5">
-      <div className="text-[10px] text-muted/50">{label}</div>
+      <div className="text-[10px] text-muted">{label}</div>
       {children}
       {hint && <div className="text-[10px] text-muted">{hint}</div>}
     </div>

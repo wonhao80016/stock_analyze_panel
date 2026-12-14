@@ -36,7 +36,6 @@ export function MiniIntraday({ rows: allRows, prevClose, changePct, width = 100,
   const BULL = ct.up
   const BEAR = ct.down
   const LINE_PREV_CLOSE = '#7A7A85'   // 昨收基準線: 深灰實線
-  const LINE_AVG = '#E0B84A'          // 均線: 暖黃
 
   const W = width
   const H = height
@@ -112,7 +111,7 @@ export function MiniIntraday({ rows: allRows, prevClose, changePct, width = 100,
       <polyline
         points={avgPoints}
         fill="none"
-        stroke={LINE_AVG}
+        stroke={ct.avg}
         strokeWidth={0.8}
         strokeLinejoin="round"
         strokeLinecap="round"

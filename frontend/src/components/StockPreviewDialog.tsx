@@ -213,7 +213,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {(() => {
                   const board = symbol ? boardTag(symbol) : null
                   return board ? (
-                    <span className={`inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
+                    <span className={`inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
                       {board.label}
                     </span>
                   ) : null
@@ -316,7 +316,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     type="button"
                     onClick={() => toggleWatchlist.mutate({ action: 'remove' })}
                     disabled={toggleWatchlist.isPending}
-                    className="rounded-btn p-1.5 text-[#FACC15] transition-colors cursor-pointer hover:bg-elevated disabled:opacity-50"
+                    className="rounded-btn p-1.5 text-accent transition-colors cursor-pointer hover:bg-elevated disabled:opacity-50"
                     title="移出自選"
                     aria-label={`將 ${symbol} 移出自選`}
                   >

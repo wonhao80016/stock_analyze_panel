@@ -93,6 +93,10 @@ export interface ChartTheme {
   up: string
   down: string
   accent: string
+  /** Intraday average-price line. */
+  avg: string
+  /** Indicator lines (MA, MACD, RSI, KDJ, BOLL, markers); light values are darkened to stay visible on white. */
+  ind: { yellow: string; blue: string; purple: string; orange: string; magenta: string }
 }
 
 const DARK: ChartTheme = {
@@ -111,6 +115,8 @@ const DARK: ChartTheme = {
   up: '#F04438',
   down: '#12B76A',
   accent: '#E0A64B',
+  avg: '#F59E0B',
+  ind: { yellow: '#FACC15', blue: '#3B82F6', purple: '#8B5CF6', orange: '#F97316', magenta: '#E879F9' },
 }
 
 const LIGHT: ChartTheme = {
@@ -129,6 +135,8 @@ const LIGHT: ChartTheme = {
   up: '#D92D20',
   down: '#0E814D',
   accent: '#946419',
+  avg: '#B45309',
+  ind: { yellow: '#A16207', blue: '#2563EB', purple: '#7C3AED', orange: '#EA580C', magenta: '#C026D3' },
 }
 
 /** `#RRGGBB` plus an opacity in [0, 1] as an `rgba()` string. */

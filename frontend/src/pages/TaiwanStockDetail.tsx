@@ -369,7 +369,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                 disabled={toggleWatchlist.isPending}
                 title="移出自選"
                 aria-label={`將 ${symbol} 移出自選`}
-                className="flex items-center gap-1 rounded-lg border border-[#FACC15]/50 bg-base px-1.5 py-0.5 text-[10px] font-medium text-[#FACC15] transition-colors cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-1 rounded-lg border border-accent/50 bg-base px-1.5 py-0.5 text-[10px] font-medium text-accent transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Star className="h-3 w-3 fill-current" />
                 已加自選
@@ -1053,7 +1053,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-foreground">{r.name}</span>
-                          <span className={cn('h-2 w-2 rounded-full', r.enabled ? 'bg-emerald-500' : 'bg-muted')} />
+                          <span className={cn('h-2 w-2 rounded-full', r.enabled ? 'bg-accent' : 'bg-muted')} />
                           {r.scope === 'all' && (
                             <span className="rounded bg-elevated px-1.5 py-0.5 text-[9px] text-muted">全市場</span>
                           )}

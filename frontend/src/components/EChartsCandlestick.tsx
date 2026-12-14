@@ -231,16 +231,16 @@ export const SUB_CHARTS: SubChartDef[] = [
           type: 'line',
           data: ma5Data,
           smooth: true, symbol: 'none', animation: false,
-          lineStyle: { width: 1, color: '#FACC15' },
-          itemStyle: { color: '#FACC15' },
+          lineStyle: { width: 1, color: CT().ind.yellow },
+          itemStyle: { color: CT().ind.yellow },
         },
         {
           name: 'VOL10',
           type: 'line',
           data: ma10Data,
           smooth: true, symbol: 'none', animation: false,
-          lineStyle: { width: 1, color: '#8B5CF6' },
-          itemStyle: { color: '#8B5CF6' },
+          lineStyle: { width: 1, color: CT().ind.purple },
+          itemStyle: { color: CT().ind.purple },
         },
       ]
     },
@@ -259,16 +259,16 @@ export const SUB_CHARTS: SubChartDef[] = [
         type: 'line',
         data: data.map(d => d.macd_dif != null ? Number(d.macd_dif) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#FACC15' },
-        itemStyle: { color: '#FACC15' },
+        lineStyle: { width: 1, color: CT().ind.yellow },
+        itemStyle: { color: CT().ind.yellow },
       },
       {
         name: 'DEA',
         type: 'line',
         data: data.map(d => d.macd_dea != null ? Number(d.macd_dea) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#8B5CF6' },
-        itemStyle: { color: '#8B5CF6' },
+        lineStyle: { width: 1, color: CT().ind.purple },
+        itemStyle: { color: CT().ind.purple },
       },
       {
         name: 'MACD',
@@ -288,8 +288,8 @@ export const SUB_CHARTS: SubChartDef[] = [
     buildInfo: (d) => {
       if (!d) return []
       return [
-        { label: 'DIF', color: '#FACC15', value: d.macd_dif != null ? d.macd_dif.toFixed(3) : '—' },
-        { label: 'DEA', color: '#8B5CF6', value: d.macd_dea != null ? d.macd_dea.toFixed(3) : '—' },
+        { label: 'DIF', color: CT().ind.yellow, value: d.macd_dif != null ? d.macd_dif.toFixed(3) : '—' },
+        { label: 'DEA', color: CT().ind.purple, value: d.macd_dea != null ? d.macd_dea.toFixed(3) : '—' },
         { label: 'MACD', color: d.macd_hist != null && d.macd_hist >= 0 ? CT().up : CT().down, value: d.macd_hist != null ? d.macd_hist.toFixed(3) : '—' },
       ]
     },
@@ -305,32 +305,32 @@ export const SUB_CHARTS: SubChartDef[] = [
         type: 'line',
         data: data.map(d => d.rsi_6 != null ? Number(d.rsi_6) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#FACC15' },
-        itemStyle: { color: '#FACC15' },
+        lineStyle: { width: 1, color: CT().ind.yellow },
+        itemStyle: { color: CT().ind.yellow },
       },
       {
         name: 'RSI14',
         type: 'line',
         data: data.map(d => d.rsi_14 != null ? Number(d.rsi_14) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#3B82F6' },
-        itemStyle: { color: '#3B82F6' },
+        lineStyle: { width: 1, color: CT().ind.blue },
+        itemStyle: { color: CT().ind.blue },
       },
       {
         name: 'RSI24',
         type: 'line',
         data: data.map(d => d.rsi_24 != null ? Number(d.rsi_24) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#8B5CF6' },
-        itemStyle: { color: '#8B5CF6' },
+        lineStyle: { width: 1, color: CT().ind.purple },
+        itemStyle: { color: CT().ind.purple },
       },
     ],
     buildInfo: (d) => {
       if (!d) return []
       return [
-        { label: 'RSI6', color: '#FACC15', value: d.rsi_6 != null ? d.rsi_6.toFixed(1) : '—' },
-        { label: 'RSI14', color: '#3B82F6', value: d.rsi_14 != null ? d.rsi_14.toFixed(1) : '—' },
-        { label: 'RSI24', color: '#8B5CF6', value: d.rsi_24 != null ? d.rsi_24.toFixed(1) : '—' },
+        { label: 'RSI6', color: CT().ind.yellow, value: d.rsi_6 != null ? d.rsi_6.toFixed(1) : '—' },
+        { label: 'RSI14', color: CT().ind.blue, value: d.rsi_14 != null ? d.rsi_14.toFixed(1) : '—' },
+        { label: 'RSI24', color: CT().ind.purple, value: d.rsi_24 != null ? d.rsi_24.toFixed(1) : '—' },
       ]
     },
   },
@@ -344,32 +344,32 @@ export const SUB_CHARTS: SubChartDef[] = [
         type: 'line',
         data: data.map(d => d.kdj_k != null ? Number(d.kdj_k) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#FACC15' },
-        itemStyle: { color: '#FACC15' },
+        lineStyle: { width: 1, color: CT().ind.yellow },
+        itemStyle: { color: CT().ind.yellow },
       },
       {
         name: 'D',
         type: 'line',
         data: data.map(d => d.kdj_d != null ? Number(d.kdj_d) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#3B82F6' },
-        itemStyle: { color: '#3B82F6' },
+        lineStyle: { width: 1, color: CT().ind.blue },
+        itemStyle: { color: CT().ind.blue },
       },
       {
         name: 'J',
         type: 'line',
         data: data.map(d => d.kdj_j != null ? Number(d.kdj_j) : '-'),
         smooth: true, symbol: 'none', animation: false,
-        lineStyle: { width: 1, color: '#8B5CF6' },
-        itemStyle: { color: '#8B5CF6' },
+        lineStyle: { width: 1, color: CT().ind.purple },
+        itemStyle: { color: CT().ind.purple },
       },
     ],
     buildInfo: (d) => {
       if (!d) return []
       return [
-        { label: 'K', color: '#FACC15', value: d.kdj_k != null ? d.kdj_k.toFixed(1) : '—' },
-        { label: 'D', color: '#3B82F6', value: d.kdj_d != null ? d.kdj_d.toFixed(1) : '—' },
-        { label: 'J', color: '#8B5CF6', value: d.kdj_j != null ? d.kdj_j.toFixed(1) : '—' },
+        { label: 'K', color: CT().ind.yellow, value: d.kdj_k != null ? d.kdj_k.toFixed(1) : '—' },
+        { label: 'D', color: CT().ind.blue, value: d.kdj_d != null ? d.kdj_d.toFixed(1) : '—' },
+        { label: 'J', color: CT().ind.purple, value: d.kdj_j != null ? d.kdj_j.toFixed(1) : '—' },
       ]
     },
   },
@@ -397,15 +397,6 @@ interface Props {
   activeIndicators?: string[]
   /** 成交量柱相對前 N 個交易日均量的顯示設置 */
   volumeCompare?: VolumeCompareConfig
-}
-
-// 序列顏色 (雙主題通用); 畫布軸/網格/文字等主題相關色走 CT() 動態取
-const THEME = {
-  ma5: '#A1A1AA',
-  ma10: '#3B82F6',
-  ma20: '#F97316',
-  ma60: '#8B5CF6',
-  bg: 'transparent',
 }
 
 /** 當前主題的圖表調色板 (buildOption/信息欄在渲染時調用; 主題切換由組件 effect 觸發重建)。 */
@@ -449,8 +440,8 @@ function buildSubInfoGraphics(
       }
       const vol5 = calcVolMa(5)
       const vol10 = calcVolMa(10)
-      items.push({ label: 'VOL5', color: '#FACC15', value: formatVolume(vol5, volumeUnit) })
-      items.push({ label: 'VOL10', color: '#8B5CF6', value: formatVolume(vol10, volumeUnit) })
+      items.push({ label: 'VOL5', color: CT().ind.yellow, value: formatVolume(vol5, volumeUnit) })
+      items.push({ label: 'VOL10', color: CT().ind.purple, value: formatVolume(vol10, volumeUnit) })
       if (volumeCompare.enabled) {
         items.push(volumeRatioInfo(data, infoIdx, volumeCompare.days))
       }
@@ -528,7 +519,7 @@ function buildMarkPointData(
     const isSell = m.kind === 'sell'
 
     if (m.above) {
-      const dotColor = m.color ?? (isBuy ? '#FACC15' : CT().text)
+      const dotColor = m.color ?? (isBuy ? CT().ind.yellow : CT().text)
       if (compact) {
         markPointData.push({
           name: m.date, coord: [m.date, d.high],
@@ -688,16 +679,16 @@ function buildOption(
     const traded = linkedPrice.traded.toFixed(2)
     markLineData.push({
       yAxis: linkedPrice.value,
-      lineStyle: { color: '#3B82F6', type: 'dashed', width: 1, opacity: 0.7 },
+      lineStyle: { color: CT().ind.blue, type: 'dashed', width: 1, opacity: 0.7 },
       label: {
         show: true,
         formatter: traded === shown ? shown : `${shown}（成交 ${traded}）`,
         position: 'insideEndTop',
-        color: '#3B82F6',
+        color: CT().ind.blue,
         fontSize: 10,
         fontFamily: 'JetBrains Mono, monospace',
         backgroundColor: CT().tooltipBg,
-        borderColor: '#3B82F6',
+        borderColor: CT().ind.blue,
         borderWidth: 1,
         padding: [1, 4],
         borderRadius: 2,
@@ -726,10 +717,10 @@ function buildOption(
       silent: true,
       lineStyle: { width: 1, color }, itemStyle: { color },
     })
-    series.push(maLine('ma5', THEME.ma5, 'MA5'))
-    series.push(maLine('ma10', THEME.ma10, 'MA10'))
-    series.push(maLine('ma20', THEME.ma20, 'MA20'))
-    series.push(maLine('ma60', THEME.ma60, 'MA60'))
+    series.push(maLine('ma5', CT().text, 'MA5'))
+    series.push(maLine('ma10', CT().ind.blue, 'MA10'))
+    series.push(maLine('ma20', CT().ind.orange, 'MA20'))
+    series.push(maLine('ma60', CT().ind.purple, 'MA60'))
   }
 
   // BOLL 布林帶 — 需在 activeIndicators 中激活
@@ -742,8 +733,8 @@ function buildOption(
       silent: true,
       lineStyle: { width: 1, color, type: 'dashed' as const }, itemStyle: { color },
     })
-    series.push(bollLine('boll_upper', '#E879F9', 'BOLL上'))
-    series.push(bollLine('boll_lower', '#E879F9', 'BOLL下'))
+    series.push(bollLine('boll_upper', CT().ind.magenta, 'BOLL上'))
+    series.push(bollLine('boll_lower', CT().ind.magenta, 'BOLL下'))
   }
 
   // ===== 子圖區域 =====
@@ -780,7 +771,7 @@ function buildOption(
       axisLine: { show: false }, axisTick: { show: false },
       splitLine: { lineStyle: { color: CT().grid } },
       axisLabel: {
-        show: true, color: CT().text, fontSize: 9,
+        show: true, showMaxLabel: false, color: CT().text, fontSize: 9,
         fontFamily: 'JetBrains Mono, monospace',
         ...(def.key === 'vol' ? { formatter: (v: number) => formatVolumeNumber(v, volumeUnit) } : {}),
       },
@@ -805,7 +796,7 @@ function buildOption(
 
   return {
     animation: false,
-    backgroundColor: THEME.bg,
+    backgroundColor: 'transparent',
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross', crossStyle: { color: CT().crosshair } },
@@ -975,12 +966,12 @@ export function EChartsCandlestick({
     // 第二行: MA + BOLL
     if (showMA) {
       html += `<div style="display:flex;align-items:center;gap:10px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
-      if (d.ma5 != null) html += `<span style="color:${THEME.ma5}">MA5:${Number(d.ma5).toFixed(2)}</span>`
-      if (d.ma10 != null) html += `<span style="color:${THEME.ma10}">MA10:${Number(d.ma10).toFixed(2)}</span>`
-      if (d.ma20 != null) html += `<span style="color:${THEME.ma20}">MA20:${Number(d.ma20).toFixed(2)}</span>`
-      if (d.ma60 != null) html += `<span style="color:${THEME.ma60}">MA60:${Number(d.ma60).toFixed(2)}</span>`
+      if (d.ma5 != null) html += `<span style="color:${CT().text}">MA5:${Number(d.ma5).toFixed(2)}</span>`
+      if (d.ma10 != null) html += `<span style="color:${CT().ind.blue}">MA10:${Number(d.ma10).toFixed(2)}</span>`
+      if (d.ma20 != null) html += `<span style="color:${CT().ind.orange}">MA20:${Number(d.ma20).toFixed(2)}</span>`
+      if (d.ma60 != null) html += `<span style="color:${CT().ind.purple}">MA60:${Number(d.ma60).toFixed(2)}</span>`
       if (d.boll_upper != null && activeIndicators.includes('boll')) {
-        html += `<span style="color:#E879F9">BOLL:${Number(d.boll_upper).toFixed(2)}/${Number(d.ma20).toFixed(2)}/${Number(d.boll_lower).toFixed(2)}</span>`
+        html += `<span style="color:${CT().ind.magenta}">BOLL:${Number(d.boll_upper).toFixed(2)}/${Number(d.ma20).toFixed(2)}/${Number(d.boll_lower).toFixed(2)}</span>`
       }
       html += `</div>`
     }

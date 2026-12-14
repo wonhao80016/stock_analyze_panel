@@ -156,7 +156,7 @@ export function TaiwanHistoryDataCard() {
                 台股歷史日 K 資料庫
               </h3>
               {historyStatus?.has_data ? (
-                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-[10px] text-secondary bg-elevated px-2 py-0.5 rounded font-medium">
                   <CheckCircle2 className="h-3 w-3" /> 資料已就緒
                 </span>
               ) : (

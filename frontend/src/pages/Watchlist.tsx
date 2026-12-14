@@ -1691,7 +1691,7 @@ export function Watchlist() {
                             </span>
                           )}
                           {board ? (
-                            <span className={`shrink-0 inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
+                            <span className={`shrink-0 inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
                               {board.label}
                             </span>
                           ) : null}

@@ -138,7 +138,7 @@ export function Auth() {
           </div>
 
           {passwordChanged && !isSetup && (
-            <div className="mb-3 flex items-start gap-1.5 rounded-btn bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-600 dark:text-emerald-400">
+            <div className="mb-3 flex items-start gap-1.5 rounded-btn bg-elevated px-3 py-2 text-[11px] text-secondary">
               <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0" />
               <span>密碼已更新, 請使用新密碼重新登入</span>
             </div>

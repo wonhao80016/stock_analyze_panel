@@ -44,7 +44,7 @@ function SectionTitle({ icon: Icon, title, hint }: { icon: typeof Activity; titl
 const _SOURCE_BADGE: Record<string, string> = {
   strategy: 'bg-amber-400/10 text-amber-400',
   signal: 'bg-accent/10 text-accent',
-  price: 'bg-emerald-400/10 text-emerald-400',
+  price: 'bg-elevated text-secondary',
   market: 'bg-elevated text-secondary',
   sector: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
 }
@@ -102,7 +102,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                   {ev.symbol && (() => {
                     const board = boardTag(ev.symbol)
                     return board && (
-                      <span className={`inline-flex items-center justify-center h-3 w-3 rounded text-[7px] font-medium leading-none border ${board.color}`}>
+                      <span className={`inline-flex items-center justify-center h-3 whitespace-nowrap px-0.5 rounded text-[7px] font-medium leading-none border ${board.color}`}>
                         {board.label}
                       </span>
                     )

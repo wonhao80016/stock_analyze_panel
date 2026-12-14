@@ -130,7 +130,7 @@ export function SettingsCustomSignalsPanel() {
 
   return (
     <div className="max-w-6xl space-y-6">
-      <section className="rounded-2xl border border-border bg-surface p-6 bg-[radial-gradient(circle_at_top_right,rgba(234,179,8,0.12),transparent_38%)]">
+      <section className="rounded-2xl border border-border bg-surface p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
             <div className="text-[11px] text-amber-400/80">訊號庫</div>
@@ -315,8 +315,9 @@ export function SettingsCustomSignalsPanel() {
                     <p className="mt-1 text-[11px] text-muted font-mono truncate">csg_{sig.id}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button onClick={() => toggleEnabled(sig)} title={sig.enabled ? '停用' : '啟用'} className={`p-1 rounded cursor-pointer ${sig.enabled ? 'text-emerald-400 hover:bg-emerald-400/10' : 'text-muted hover:bg-elevated'}`}>
+                    <button onClick={() => toggleEnabled(sig)} title={sig.enabled ? '停用' : '啟用'} className={`relative p-1 rounded cursor-pointer ${sig.enabled ? 'text-foreground hover:bg-elevated' : 'text-muted hover:bg-elevated'}`}>
                       <Zap className="h-3.5 w-3.5" />
+                      {sig.enabled && <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-accent" />}
                     </button>
                     <button onClick={() => openEdit(sig)} className="p-1 rounded text-muted hover:text-accent hover:bg-accent/10 cursor-pointer" title="編輯">
                       <Settings2 className="h-3.5 w-3.5" />
@@ -345,7 +346,7 @@ export function SettingsCustomSignalsPanel() {
                 <div className="mt-3 space-y-1">
                   {sig.conditions.map((c, i) => (
                     <div key={i} className="flex items-center gap-1.5 text-[11px] text-secondary">
-                      <span className="text-muted/50 w-6 text-right">{i === 0 ? '當' : '且'}</span>
+                      <span className="text-muted w-6 text-right">{i === 0 ? '當' : '且'}</span>
                       <span className="font-mono text-foreground/80">{fieldWithDays(c.left, c.leftDays, fields)}</span>
                       <span className="font-mono text-muted">{c.op}</span>
                       <span className="font-mono text-foreground/80">

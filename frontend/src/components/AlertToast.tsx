@@ -81,7 +81,7 @@ const SEVERITY_BAR: Record<string, string> = {
 const SOURCE_BADGE: Record<string, { label: string; cls: string }> = {
   strategy:  { label: '策略',   cls: 'bg-amber-400/15 text-amber-400' },
   signal:    { label: '訊號',   cls: 'bg-accent/15 text-accent' },
-  price:     { label: '價格',   cls: 'bg-emerald-400/15 text-emerald-400' },
+  price:     { label: '價格',   cls: 'bg-elevated text-secondary' },
   market:    { label: '異動',   cls: 'bg-elevated text-secondary' },
   sector:    { label: '板塊',   cls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300' },
   pool_entry: { label: '進入', cls: 'bg-danger/15 text-danger' },

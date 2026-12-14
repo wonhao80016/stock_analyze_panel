@@ -17,13 +17,6 @@ import { VolumeUnitToggle } from '@/components/VolumeUnitToggle'
 
 type YMode = 'adaptive' | 'limit'
 
-// 序列顏色 (雙主題通用); 畫布軸/網格/十字線等主題相關色走 ChartTheme
-const THEME = {
-  line: '#3B82F6',
-  areaFill: 'rgba(59,130,246,0.40)',
-  avgLine: '#F59E0B',
-}
-
 interface Props {
   data: MinuteKlineRow[]
   height?: number
@@ -370,8 +363,8 @@ function buildOption(data: MinuteKlineRow[], prevClose: number | undefined, avgP
         smooth: false,
         symbol: 'none',
         cursor: 'crosshair',
-        lineStyle: { width: 1, color: THEME.avgLine },
-        itemStyle: { color: THEME.avgLine },
+        lineStyle: { width: 1, color: ct.avg },
+        itemStyle: { color: ct.avg },
         connectNulls: false,
       }] : []),
       {
@@ -599,8 +592,8 @@ export function EChartsIntraday({
                 <span style={{ color: priceClr }}>{d.close.toFixed(2)}</span>
               </span>
               {avgVisible && <span className="flex items-center gap-x-1">
-                <span style={{ display: 'inline-block', width: 14, height: 2, background: THEME.avgLine }} />
-                <span style={{ color: THEME.avgLine }}>{avg?.toFixed(2)}</span>
+                <span style={{ display: 'inline-block', width: 14, height: 2, background: ct.avg }} />
+                <span style={{ color: ct.avg }}>{avg?.toFixed(2)}</span>
               </span>}
               {coverage != null && <span className="text-muted">{formatCoverage(coverage)}</span>}
               <span className="text-muted">量</span>

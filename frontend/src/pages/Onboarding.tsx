@@ -148,8 +148,7 @@ function DisclaimerStep({ onNext }: { onNext: () => void }) {
         initial={{ scale: 0.85, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto w-fit rounded-2xl p-4 border border-warning/40"
-        style={{ background: 'linear-gradient(135deg, hsl(var(--warning) / 0.15), transparent)' }}
+        className="mx-auto w-fit rounded-2xl p-4 border border-warning/40 bg-surface"
       >
         <AlertCircle className="h-8 w-8 text-warning" />
       </motion.div>

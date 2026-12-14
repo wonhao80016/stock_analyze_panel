@@ -104,7 +104,7 @@ export function MarketStatusBadge({ status }: { status: string | undefined }) {
 
   if (s === 'open') {
     text = '開盤'
-    cls = 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+    cls = 'bg-elevated border-border text-secondary'
   } else if (s === 'pre_open') {
     text = '盤前'
     cls = 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'

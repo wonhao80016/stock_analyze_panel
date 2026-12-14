@@ -17,7 +17,6 @@ import { VolumeUnitToggle } from '@/components/VolumeUnitToggle'
 
 const COLORS = {
   flat: '#A1A1AA',
-  average: '#F59E0B',
   volumeFlat: 'rgba(161,161,170,0.45)',
 }
 
@@ -294,8 +293,8 @@ export function EChartsMultiDayIntraday({
         data: markIsolatedPoints(data),
         symbol: 'none',
         connectNulls: false,
-        lineStyle: { width: 1, color: COLORS.average },
-        itemStyle: { color: COLORS.average },
+        lineStyle: { width: 1, color: theme.avg },
+        itemStyle: { color: theme.avg },
         emphasis: { disabled: true },
       }
     })
@@ -448,7 +447,7 @@ export function EChartsMultiDayIntraday({
                 <span style={{ color: infoColor }}>{changePct >= 0 ? '+' : ''}{changePct.toFixed(2)}%</span>
               )}
               {info.average != null && (
-                <><span className="text-muted">均價</span><span style={{ color: COLORS.average }}>{info.average.toFixed(2)}</span></>
+                <><span className="text-muted">均價</span><span style={{ color: theme.avg }}>{info.average.toFixed(2)}</span></>
               )}
               {info.coverage != null && <span className="text-muted">{formatCoverage(info.coverage)}</span>}
               <span className="text-muted">量</span><span className="text-secondary">{formatVolume(info.row.volume, volumeUnit)}</span>

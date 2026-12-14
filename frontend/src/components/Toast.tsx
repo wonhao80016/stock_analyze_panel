@@ -43,7 +43,7 @@ export function ToastContainer() {
           className={`pointer-events-auto px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium animate-in slide-in-from-top-2 fade-in duration-200 ${
             t.kind === 'error'
               ? 'bg-red-500/90 text-white'
-              : 'bg-emerald-500/90 text-white'
+              : 'bg-elevated text-foreground border border-border'
           }`}
         >
           {t.msg}

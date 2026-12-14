@@ -95,7 +95,7 @@ const VOL_RATIO_CHIP: QuickConditionChip = {
 
 const STRATEGY_SOURCE_META = {
   builtin: { label: '內建', className: 'border-accent/25 bg-accent/10 text-accent' },
-  custom: { label: '自訂', className: 'border-emerald-400/25 bg-emerald-400/10 text-emerald-400' },
+  custom: { label: '自訂', className: 'border-border bg-elevated text-secondary' },
   ai: { label: 'AI', className: 'border-amber-400/25 bg-amber-400/10 text-amber-400' },
   composite: { label: '疊加', className: 'border-teal-500/25 bg-teal-500/10 text-teal-400' },
 } as const
@@ -1590,7 +1590,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
             <span className="text-[11px] text-foreground">LINE</span>
             <span className="text-[9px] text-muted">Messaging API</span>
             {(draft.webhook_channels ?? []).includes('line') && (
-              <span className={`ml-auto text-[9px] ${lineConfigured ? 'text-emerald-500' : 'text-warning'}`}>
+              <span className={`ml-auto text-[9px] ${lineConfigured ? 'text-secondary' : 'text-warning'}`}>
                 {lineConfigured ? '已配置' : '未配置'}
               </span>
             )}
@@ -1607,7 +1607,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
             <span className="text-[11px] text-foreground">Telegram</span>
             <span className="text-[9px] text-muted">Bot API</span>
             {(draft.webhook_channels ?? []).includes('telegram') && (
-              <span className={`ml-auto text-[9px] ${telegramConfigured ? 'text-emerald-500' : 'text-warning'}`}>
+              <span className={`ml-auto text-[9px] ${telegramConfigured ? 'text-secondary' : 'text-warning'}`}>
                 {telegramConfigured ? '已配置' : '未配置'}
               </span>
             )}

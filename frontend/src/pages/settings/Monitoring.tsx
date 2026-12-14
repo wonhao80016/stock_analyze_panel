@@ -325,7 +325,7 @@ export function SettingsMonitoringPanel() {
                 {webhookDefaultChannels.includes('line') && (
                   <span className="rounded bg-accent/15 px-1 py-px text-[9px] text-accent">預設</span>
                 )}
-                <span className={`ml-auto text-[9px] ${lineConfigured ? 'text-emerald-500' : 'text-warning'}`}>
+                <span className={`ml-auto text-[9px] ${lineConfigured ? 'text-secondary' : 'text-warning'}`}>
                   {lineConfigured ? '已設定' : '未設定'}
                 </span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${lineOpen ? 'rotate-180' : ''}`} />
@@ -458,7 +458,7 @@ export function SettingsMonitoringPanel() {
                 {webhookDefaultChannels.includes('telegram') && (
                   <span className="rounded bg-accent/15 px-1 py-px text-[9px] text-accent">預設</span>
                 )}
-                <span className={`ml-auto text-[9px] ${telegramConfigured ? 'text-emerald-500' : 'text-warning'}`}>
+                <span className={`ml-auto text-[9px] ${telegramConfigured ? 'text-secondary' : 'text-warning'}`}>
                   {telegramConfigured ? '已設定' : '未設定'}
                 </span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${telegramOpen ? 'rotate-180' : ''}`} />

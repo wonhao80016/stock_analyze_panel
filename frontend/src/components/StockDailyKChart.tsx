@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type KlineRow } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { storage } from '@/lib/storage'
+import { useChartTheme, type ChartTheme } from '@/lib/theme'
 import {
   EChartsCandlestick,
   OVERLAY_INDICATORS,
@@ -88,16 +89,16 @@ export function toOHLC(rows: KlineRow[]): OHLC[] {
 }
 
 // Taiwan has no consecutive-board convention, so each day stands on its own.
-function buildLimitUpMarkers(rows: KlineRow[]): ChartMarker[] {
+function buildLimitUpMarkers(rows: KlineRow[], ct: ChartTheme): ChartMarker[] {
   const markers: ChartMarker[] = []
   for (const r of rows) {
     const date = typeof r.date === 'string' ? r.date.slice(0, 10) : String(r.date)
     if (r.signal_broken_limit_up) {
-      markers.push({ date, kind: 'neutral', above: true, color: '#8B5CF6', label: '開' })
+      markers.push({ date, kind: 'neutral', above: true, color: ct.ind.purple, label: '開' })
     } else if (r.signal_limit_up) {
-      markers.push({ date, kind: 'buy', above: true, color: '#FACC15', label: '漲停' })
+      markers.push({ date, kind: 'buy', above: true, color: ct.ind.yellow, label: '漲停' })
     } else if (r.signal_limit_down) {
-      markers.push({ date, kind: 'sell', above: false, color: '#34D399', label: '跌停' })
+      markers.push({ date, kind: 'sell', above: false, color: ct.down, label: '跌停' })
     }
   }
   return markers
@@ -152,7 +153,8 @@ export function StockDailyKChart({
 
   const rows = useMemo(() => toOHLC(kline.data?.rows ?? []), [kline.data?.rows])
   const stockInfo = kline.data?.stock_info
-  const limitMarkers = useMemo(() => buildLimitUpMarkers(kline.data?.rows ?? []), [kline.data?.rows])
+  const ct = useChartTheme()
+  const limitMarkers = useMemo(() => buildLimitUpMarkers(kline.data?.rows ?? [], ct), [kline.data?.rows, ct])
 
   const toggleIndicator = useCallback((key: string) => {
     setActiveIndicators(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
@@ -247,7 +249,7 @@ export function StockDailyKChart({
               onClick={() => setShowMarkers(v => !v)}
               className={`ml-auto px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors ${
                 showMarkers
-                  ? 'text-[#FACC15] bg-[#FACC15]/10'
+                  ? 'text-accent bg-accent/10'
                   : 'bg-elevated text-muted hover:text-secondary'
               }`}
             >

@@ -113,13 +113,14 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
                 onClick={() => toggleMut.mutate(r)}
                 title={r.enabled ? '點擊停用' : '點擊啟用'}
                 className={cn(
-                  'p-1.5 rounded-lg border transition-colors cursor-pointer',
+                  'relative p-1.5 rounded-lg border transition-colors cursor-pointer',
                   r.enabled
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    ? 'border-border bg-elevated text-foreground'
                     : 'border-border text-muted hover:bg-elevated'
                 )}
               >
                 <Power className="h-3 w-3" />
+                {r.enabled && <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent" />}
               </button>
               <button
                 onClick={() => onEdit(r)}

@@ -90,7 +90,7 @@ function DataSourceBadge({ providerName }: { providerName: string }) {
       <span className="min-w-0 truncate text-[11px] font-medium text-secondary group-hover:text-foreground transition-colors">
         {providerName || '台灣官方資料源'}
       </span>
-      <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-emerald-500" />
+      <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-accent" />
       <span className="ml-auto text-[11px] leading-none text-muted">
         官方公開
       </span>
