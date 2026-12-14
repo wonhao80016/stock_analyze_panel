@@ -14,7 +14,7 @@
   --border: 240 6% 90%;      /* #E4E4E7 */
   --fg-primary: 240 6% 10%;  /* #18181B */
   --fg-secondary: 240 4% 35%;/* #52525B */
-  --fg-muted: 240 5% 65%;    /* #A1A1AA */
+  --fg-muted: 240 4% 46%;    /* #71717A, 4.5:1 on white for small meta text */
   --accent: 37 71% 34%;      /* #946419 amber, darkened for 4.5:1 on white */
   --accent-fg: 0 0% 100%;
   --bull: 4 87% 60%;         /* #F04438 红涨 */
