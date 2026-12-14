@@ -41,8 +41,6 @@ function skipOnboardingForSession() {
   try { sessionStorage.setItem(SKIP_FOR_SESSION_KEY, '1') } catch { /* ignore */ }
 }
 
-const BRAND = '#8B5CF6'
-
 // 僅列出目前已有可靠 backend + frontend 支援的台股功能,避免宣傳尚未完成的項目。
 const HIGHLIGHTS = [
   { icon: ScanSearch,  title: '台股選股',   desc: '內建篩選策略與異常訊號診斷,一鍵掃描上市櫃標的', tint: 'text-bull' },
@@ -83,36 +81,11 @@ export function Onboarding() {
 
   return (
     <div className="relative min-h-screen bg-base overflow-hidden flex flex-col">
-      {/* 背景光暈 —— 品牌 + 主色漸層 */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="absolute -top-40 -left-40 h-[28rem] w-[28rem] rounded-full blur-[120px] opacity-20"
-          style={{ background: `radial-gradient(circle, ${BRAND}, transparent 70%)` }}
-        />
-        <div
-          className="absolute -bottom-40 -right-32 h-[26rem] w-[26rem] rounded-full blur-[120px] opacity-15"
-          style={{ background: 'radial-gradient(circle, hsl(var(--accent)), transparent 70%)' }}
-        />
-        {/* 極淡網格底紋 */}
-        <div
-          className="absolute inset-0 opacity-[0.025]"
-          style={{
-            backgroundImage:
-              'linear-gradient(hsl(var(--fg-primary)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--fg-primary)) 1px, transparent 1px)',
-            backgroundSize: '40px 40px',
-          }}
-        />
-      </div>
-
       {/* 頂欄:logo + 進度指示 */}
       <header className="relative z-10 flex items-center justify-between px-6 py-4 border-b border-border">
         <div className="flex items-center gap-2.5 text-foreground">
-          <Logo
-            size={24}
-            className="shrink-0"
-            style={{ color: BRAND, filter: `drop-shadow(0 0 8px ${BRAND}55)` }}
-          />
-          <span className="text-sm font-semibold tracking-tight">Itoy 的台股監控看板</span>
+          <Logo size={22} className="shrink-0 text-accent" />
+          <span className="text-sm font-medium">Itoy 的台股監控看板</span>
         </div>
         {/* 步驟進度條 —— 膠囊式 */}
         <div className="flex items-center gap-1.5">
@@ -204,7 +177,7 @@ function DisclaimerStep({ onNext }: { onNext: () => void }) {
       <div className="mt-6 flex items-center justify-center">
         <button
           onClick={onNext}
-          className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-accent text-white text-sm font-semibold shadow-lg shadow-accent/20 hover:bg-accent/90 hover:shadow-accent/30 transition-all"
+          className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors"
         >
           我已了解,繼續
           <ArrowRight className="h-4 w-4" />
@@ -224,10 +197,9 @@ function WelcomeStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => voi
         initial={{ scale: 0.85, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto w-fit rounded-2xl p-4 border border-border"
-        style={{ background: `linear-gradient(135deg, ${BRAND}22, transparent)` }}
+        className="mx-auto w-fit"
       >
-        <Sparkles className="h-8 w-8" style={{ color: BRAND }} />
+        <Logo size={48} className="text-accent" />
       </motion.div>
 
       <h1 className="mt-6 text-3xl font-bold text-foreground tracking-tight">
@@ -263,7 +235,7 @@ function WelcomeStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => voi
       <div className="mt-8 flex items-center justify-center gap-3">
         <button
           onClick={onNext}
-          className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-accent text-white text-sm font-semibold shadow-lg shadow-accent/20 hover:bg-accent/90 hover:shadow-accent/30 transition-all"
+          className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors"
         >
           開始使用
           <ArrowRight className="h-4 w-4" />
@@ -369,7 +341,7 @@ function TaiwanDataStatusStep({ onNext, onBack }: { onNext: () => void; onBack: 
         </button>
         <button
           onClick={onNext}
-          className="inline-flex items-center gap-2 px-5 h-9 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-accent/90 transition-colors"
+          className="inline-flex items-center gap-2 px-5 h-9 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors"
         >
           下一步
           <ArrowRight className="h-4 w-4" />
@@ -397,20 +369,13 @@ function FinishStep({ onNext, onBack, pending }: { onNext: () => void; onBack: (
         className="mx-auto w-fit"
       >
         <div
-          className="relative rounded-2xl p-5 border border-border"
-          style={{ background: `linear-gradient(135deg, ${BRAND}22, transparent)` }}
+          className="rounded-2xl border border-border bg-elevated p-5"
         >
           <CheckCircle2 className="h-12 w-12 text-bear" />
-          {/* 光暈脈衝 */}
-          <motion.div
-            animate={{ scale: [1, 1.4], opacity: [0.4, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
-            className="absolute inset-5 rounded-full bg-bear/30"
-          />
         </div>
       </motion.div>
 
-      <h1 className="mt-6 text-2xl font-bold text-foreground">一切就緒!</h1>
+      <h1 className="mt-6 text-2xl font-bold text-foreground">一切就緒</h1>
       <p className="mt-2.5 text-sm text-secondary leading-relaxed max-w-md mx-auto">
         即可開始使用台股核心功能。資料來源與 AI 皆為選配,可隨時到「設定」調整。
       </p>
@@ -445,7 +410,7 @@ function FinishStep({ onNext, onBack, pending }: { onNext: () => void; onBack: (
         <button
           onClick={onNext}
           disabled={pending}
-          className="inline-flex items-center gap-2 px-6 h-10 rounded-xl bg-accent text-white text-sm font-semibold shadow-lg shadow-accent/20 hover:bg-accent/90 hover:shadow-accent/30 disabled:opacity-60 transition-all"
+          className="inline-flex items-center gap-2 px-6 h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 disabled:opacity-60 transition-colors"
         >
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {pending ? '正在進入…' : '進入面板'}

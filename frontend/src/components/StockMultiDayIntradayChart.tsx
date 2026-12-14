@@ -142,7 +142,7 @@ export function StockMultiDayIntradayChart({
               <button
                 type="button"
                 onClick={() => syncMinute.mutate()}
-                className="inline-flex items-center gap-1.5 rounded-btn bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent/90"
+                className="inline-flex items-center gap-1.5 rounded-btn bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent/90"
               >
                 <Download className="h-3.5 w-3.5" />
                 獲取近 {days} 日

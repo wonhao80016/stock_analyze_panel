@@ -1005,7 +1005,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     <span className="min-w-0 flex-1 truncate text-[11px]">{targetLabel}</span>
                     {target.symbol && <span className="shrink-0 font-mono text-[9px] opacity-60">{target.symbol}</span>}
                     {target.kind !== 'index' && <span className="shrink-0 font-mono text-[9px] opacity-60">{target.member_count}</span>}
-                    <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${selected ? 'border-accent bg-accent text-white' : 'border-border text-transparent'}`}>
+                    <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${selected ? 'border-accent bg-accent text-accent-fg' : 'border-border text-transparent'}`}>
                       <Check className="h-2.5 w-2.5" />
                     </span>
                   </button>
@@ -1454,7 +1454,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     <span className="mt-1 block truncate text-[10px] text-muted" title={summary}>{summary}</span>
                   </span>
                   <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
-                    active ? 'border-accent bg-accent text-white' : 'border-border text-transparent'
+                    active ? 'border-accent bg-accent text-accent-fg' : 'border-border text-transparent'
                   }`}>
                     <Check className="h-2.5 w-2.5" />
                   </span>

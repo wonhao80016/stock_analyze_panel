@@ -6,7 +6,7 @@ import {
   Search,
   X,
   AlertTriangle,
-  Sparkles,
+  FileText,
   Loader2,
   Scale,
 } from 'lucide-react'
@@ -19,6 +19,8 @@ import { cn } from '@/lib/cn'
 import { fmtDate } from '@/lib/format'
 import { formatVolume, useVolumeUnit } from '@/lib/volumeUnit'
 import { useCompareSymbols, MAX_COMPARE_SYMBOLS, MIN_COMPARE_SYMBOLS } from '@/lib/useCompareSymbols'
+import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
 import { DatePicker } from '@/components/DatePicker'
 
 /** 台股多標的客觀比較頁 (Phase 7G / 7H / 7I)。
@@ -315,7 +317,7 @@ export function TaiwanStockCompare() {
                           比較維度
                         </th>
                         {data.instruments.map(inst => (
-                          <th key={inst.symbol} className="text-left py-2 px-3 font-mono font-bold text-accent min-w-[140px]">
+                          <th key={inst.symbol} className="text-left py-2 px-3 font-mono font-bold text-foreground min-w-[140px]">
                             <div>{inst.context.identity.name}</div>
                             <div className="text-[10px] text-muted font-normal">{inst.symbol}</div>
                           </th>
@@ -422,110 +424,94 @@ export function TaiwanStockCompare() {
 
         {/* AI 客觀比較卡片 (獨立於確定性比較，需使用者主動觸發) */}
         {canCompare && data && (
-          <div className="bg-surface border border-purple-900/40 rounded-xl p-5 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-3">
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="w-5 h-5 text-purple-400" />
-                <div>
-                  <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                    AI 客觀比較報告
-                    <span className="text-[10px] bg-purple-950/60 border border-purple-800 text-purple-300 px-2 py-0.5 rounded font-mono">
-                      無優劣排序、無投資建議
-                    </span>
-                  </h3>
-                  <p className="text-[11px] text-muted">僅依上方確定性資料進行客觀比較解讀，絕不給予優劣排序或投資建議</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleGenerateAiComparison}
-                disabled={isAiLoading}
-                className={cn(
-                  'px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors border',
-                  isAiLoading
-                    ? 'bg-purple-950/40 border-purple-800/40 text-purple-400 cursor-not-allowed'
-                    : 'bg-purple-600 hover:bg-purple-500 text-white border-purple-500 shadow-sm',
-                )}
-              >
+          <Card
+            title="AI 客觀比較報告"
+            icon={FileText}
+            description={
+              <>
+                僅依上方確定性資料進行客觀比較解讀，絕不給予優劣排序或投資建議
+                <span className="ml-2 font-mono text-[11px] text-muted">無優劣排序、無投資建議</span>
+              </>
+            }
+            actions={
+              <Button variant="primary" size="sm" onClick={handleGenerateAiComparison} disabled={isAiLoading}>
                 {isAiLoading ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     正在客觀比較中...
                   </>
                 ) : (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {aiComparison ? '重新生成 AI 客觀比較' : '生成 AI 客觀比較'}
-                  </>
+                  aiComparison ? '重新生成 AI 客觀比較' : '生成 AI 客觀比較'
                 )}
-              </button>
-            </div>
-
+              </Button>
+            }
+            bodyClassName="space-y-4"
+          >
             {aiError && (
-              <div className="p-3 bg-red-950/30 border border-red-900/50 rounded-lg text-xs text-red-400 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
+              <div className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-xs text-danger flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{aiError}</span>
               </div>
             )}
 
             {!aiComparison && !isAiLoading && !aiError && (
-              <div className="py-8 text-center text-muted text-xs border border-dashed border-border/40 rounded-xl bg-base/30">
-                <Sparkles className="w-8 h-8 mx-auto mb-2 text-purple-400/40" />
-                <p className="font-medium text-foreground">尚未生成 AI 客觀比較</p>
+              <div className="py-8 text-center text-xs">
+                <FileText className="w-6 h-6 mx-auto mb-2 text-muted" strokeWidth={1.5} />
+                <p className="font-medium text-secondary">尚未生成 AI 客觀比較</p>
                 <p className="text-[11px] text-muted mt-1">點擊上方按鈕以進行封閉事實邊界之客觀比較解讀 (不自動呼叫)</p>
               </div>
             )}
 
             {aiComparison && (
               <div className="space-y-4 text-xs">
-                <div className="bg-base/60 p-3.5 rounded-lg border border-border/50">
-                  <span className="text-[11px] font-semibold text-purple-300 block mb-1">【比較摘要】</span>
+                <div className="bg-base p-3.5 rounded-lg border border-border">
+                  <span className="text-xs font-semibold text-foreground block mb-1">比較摘要</span>
                   <p className="text-foreground leading-relaxed text-xs">{aiComparison.comparison_overview}</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {aiComparison.price_technical_comparison && (
-                    <div className="bg-base/40 p-3 rounded-lg border border-border/40">
-                      <span className="text-[11px] font-semibold text-muted block mb-1">量價與技術位階比較</span>
+                    <div className="bg-base p-3 rounded-lg border border-border">
+                      <span className="text-xs font-semibold text-foreground block mb-1">量價與技術位階比較</span>
                       <p className="text-foreground text-[11px] leading-normal">{aiComparison.price_technical_comparison}</p>
                     </div>
                   )}
                   {aiComparison.institutional_comparison && (
-                    <div className="bg-base/40 p-3 rounded-lg border border-border/40">
-                      <span className="text-[11px] font-semibold text-muted block mb-1">三大法人籌碼比較</span>
+                    <div className="bg-base p-3 rounded-lg border border-border">
+                      <span className="text-xs font-semibold text-foreground block mb-1">三大法人籌碼比較</span>
                       <p className="text-foreground text-[11px] leading-normal">{aiComparison.institutional_comparison}</p>
                     </div>
                   )}
                   {aiComparison.margin_comparison && (
-                    <div className="bg-base/40 p-3 rounded-lg border border-border/40">
-                      <span className="text-[11px] font-semibold text-muted block mb-1">融資融券比較</span>
+                    <div className="bg-base p-3 rounded-lg border border-border">
+                      <span className="text-xs font-semibold text-foreground block mb-1">融資融券比較</span>
                       <p className="text-foreground text-[11px] leading-normal">{aiComparison.margin_comparison}</p>
                     </div>
                   )}
                   {aiComparison.fundamentals_comparison && (
-                    <div className="bg-base/40 p-3 rounded-lg border border-border/40">
-                      <span className="text-[11px] font-semibold text-muted block mb-1">基本面 / ETF 屬性比較</span>
+                    <div className="bg-base p-3 rounded-lg border border-border">
+                      <span className="text-xs font-semibold text-foreground block mb-1">基本面 / ETF 屬性比較</span>
                       <p className="text-foreground text-[11px] leading-normal">{aiComparison.fundamentals_comparison}</p>
                     </div>
                   )}
                   {aiComparison.abnormal_diagnostics_comparison && (
-                    <div className="bg-base/40 p-3 rounded-lg border border-border/40 md:col-span-2">
-                      <span className="text-[11px] font-semibold text-muted block mb-1">異常訊號比較</span>
+                    <div className="bg-base p-3 rounded-lg border border-border md:col-span-2">
+                      <span className="text-xs font-semibold text-foreground block mb-1">異常訊號比較</span>
                       <p className="text-foreground text-[11px] leading-normal">{aiComparison.abnormal_diagnostics_comparison}</p>
                     </div>
                   )}
                 </div>
 
                 {aiComparison.key_observations.length > 0 && (
-                  <div className="bg-base/40 p-3.5 rounded-lg border border-border/40 space-y-2">
-                    <span className="text-[11px] font-semibold text-emerald-400 block">【重點客觀比較觀察】</span>
+                  <div className="bg-base p-3.5 rounded-lg border border-border space-y-2">
+                    <span className="text-xs font-semibold text-foreground block">重點客觀比較觀察</span>
                     <div className="space-y-2">
                       {aiComparison.key_observations.map((obs, idx) => (
-                        <div key={idx} className="flex flex-col gap-1 bg-surface/60 p-2 rounded border border-border/30">
+                        <div key={idx} className="flex flex-col gap-1 bg-surface p-2 rounded border border-border">
                           <span className="text-foreground text-xs leading-normal">{obs.text}</span>
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {obs.evidence_refs.map((ref, rIdx) => (
-                              <span key={rIdx} className="text-[10px] font-mono px-1.5 py-0.2 bg-emerald-950/40 border border-emerald-800/40 text-emerald-300 rounded">
+                              <span key={rIdx} className="text-[10px] font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
                                 證據: {ref}
                               </span>
                             ))}
@@ -537,15 +523,15 @@ export function TaiwanStockCompare() {
                 )}
 
                 {aiComparison.risk_factors.length > 0 && (
-                  <div className="bg-base/40 p-3.5 rounded-lg border border-border/40 space-y-2">
-                    <span className="text-[11px] font-semibold text-amber-400 block">【數據揭示之風險特徵】</span>
+                  <div className="bg-base p-3.5 rounded-lg border border-border space-y-2">
+                    <span className="text-xs font-semibold text-foreground block">數據揭示之風險特徵</span>
                     <div className="space-y-2">
                       {aiComparison.risk_factors.map((rsk, idx) => (
-                        <div key={idx} className="flex flex-col gap-1 bg-surface/60 p-2 rounded border border-border/30">
+                        <div key={idx} className="flex flex-col gap-1 bg-surface p-2 rounded border border-border">
                           <span className="text-foreground text-xs leading-normal">{rsk.text}</span>
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {rsk.evidence_refs.map((ref, rIdx) => (
-                              <span key={rIdx} className="text-[10px] font-mono px-1.5 py-0.2 bg-amber-950/40 border border-amber-800/40 text-amber-300 rounded">
+                              <span key={rIdx} className="text-[10px] font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
                                 依據: {ref}
                               </span>
                             ))}
@@ -557,22 +543,22 @@ export function TaiwanStockCompare() {
                 )}
 
                 {aiComparison.missing_information.length > 0 && (
-                  <div className="bg-base/30 p-2.5 rounded-lg border border-border/30 text-[11px] text-muted">
-                    <span className="font-semibold text-zinc-400 block mb-1">【系統數據覆蓋度說明】:</span>
+                  <div className="bg-base p-2.5 rounded-lg border border-border text-[11px] text-muted">
+                    <span className="text-xs font-semibold text-foreground block mb-1">系統數據覆蓋度說明</span>
                     <ul className="list-disc list-inside space-y-0.5 font-mono text-[10px]">
                       {aiComparison.missing_information.map((item, idx) => (
-                        <li key={idx} className="text-zinc-400">{item}</li>
+                        <li key={idx}>{item}</li>
                       ))}
                     </ul>
                   </div>
                 )}
 
-                <div className="p-2.5 bg-zinc-950/40 border border-zinc-800/60 rounded text-[10px] text-zinc-500 font-sans text-center">
+                <div className="p-2.5 border border-border rounded text-[10px] text-muted text-center">
                   {aiComparison.disclaimer}
                 </div>
               </div>
             )}
-          </div>
+          </Card>
         )}
       </div>
     </div>

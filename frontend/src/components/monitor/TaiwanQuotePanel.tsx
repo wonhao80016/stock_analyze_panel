@@ -295,13 +295,13 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
         <div className="flex items-center gap-1 bg-elevated/40 rounded-lg p-0.5 border border-border/50">
           <button
             onClick={() => setVolUnit('lots')}
-            className={cn('px-2 py-0.5 text-[10px] rounded font-medium cursor-pointer', volUnit === 'lots' ? 'bg-accent text-accent-foreground' : 'text-muted hover:text-foreground')}
+            className={cn('px-2 py-0.5 text-[10px] rounded font-medium cursor-pointer', volUnit === 'lots' ? 'bg-accent text-accent-fg' : 'text-muted hover:text-foreground')}
           >
             張 (1,000股)
           </button>
           <button
             onClick={() => setVolUnit('shares')}
-            className={cn('px-2 py-0.5 text-[10px] rounded font-medium cursor-pointer', volUnit === 'shares' ? 'bg-accent text-accent-foreground' : 'text-muted hover:text-foreground')}
+            className={cn('px-2 py-0.5 text-[10px] rounded font-medium cursor-pointer', volUnit === 'shares' ? 'bg-accent text-accent-fg' : 'text-muted hover:text-foreground')}
           >
             原始股數
           </button>

@@ -178,7 +178,7 @@ export function TaiwanHistoryDataCard() {
               type="button"
               disabled={isUpdatingLatest || isJobRunning}
               onClick={() => updateLatestMutation.mutate()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent text-white text-xs font-medium hover:bg-accent/90 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent text-accent-fg text-xs font-medium hover:bg-accent/90 transition-colors disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${
@@ -331,7 +331,7 @@ export function TaiwanHistoryDataCard() {
                 type="button"
                 disabled={bootstrapMutation.isPending}
                 onClick={() => bootstrapMutation.mutate()}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-btn bg-accent text-white text-xs font-medium hover:bg-accent/90 transition-colors shadow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-btn bg-accent text-accent-fg text-xs font-medium hover:bg-accent/90 transition-colors shadow-sm disabled:opacity-50"
               >
                 {bootstrapMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

@@ -20,7 +20,7 @@ import {
   Settings,
   DatabaseZap,
   Loader2,
-  Sparkles,
+  Cpu,
   ChevronRight,
   ChevronDown,
   Sun,
@@ -43,9 +43,6 @@ import { ExtensionSlot } from '@/extensions/ExtensionSlot'
 import { getFrontendExtensionNavigation } from '@/extensions/registry'
 import { CORE_NAV as nav } from '@/lib/navigation'
 import type { LucideIcon } from 'lucide-react'
-
-// 品牌色 — 只用於 logo / brand 區域,不影響功能語義色
-const BRAND = '#8B5CF6'
 
 // Phase 8B-2.1: nav 的定義已抽到 @/lib/navigation.ts (CORE_NAV), 與
 // MenuSettings.tsx 共用同一份 metadata。此處用別名 import 保持下方既有
@@ -75,7 +72,7 @@ function MonitorBadge({ active }: { active: boolean }) {
   })()
   if (active || unread <= 0 || !badgeEnabled) return null
   return (
-    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white animate-pulse">
+    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 font-mono text-[10px] font-medium tabular-nums text-white">
       {unread > 99 ? '99+' : unread}
     </span>
   )
@@ -86,18 +83,15 @@ function DataSourceBadge({ providerName }: { providerName: string }) {
   return (
     <NavLink
       to="/settings?tab=data-sources"
-      className="group relative flex items-center gap-2 overflow-hidden rounded-md py-1.5 pl-2.5 pr-2 transition-colors duration-150 hover:bg-elevated/70"
+      className="group flex h-8 items-center gap-2 rounded-btn px-2 transition-colors duration-150 hover:bg-elevated/70"
       title={`資料來源 · ${providerName}`}
     >
-      <span
-        className="pointer-events-none absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-accent/50 transition-colors group-hover:bg-accent"
-      />
-      <DatabaseZap className="h-3.5 w-3.5 shrink-0 text-muted group-hover:text-accent transition-colors" />
+      <DatabaseZap className="h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-secondary" />
       <span className="min-w-0 truncate text-[11px] font-medium text-secondary group-hover:text-foreground transition-colors">
         {providerName || '台灣官方資料源'}
       </span>
       <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-emerald-500" />
-      <span className="ml-auto inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted bg-muted/20">
+      <span className="ml-auto text-[11px] leading-none text-muted">
         官方公開
       </span>
     </NavLink>
@@ -109,11 +103,10 @@ function AIConfigBadge({ configured, model }: { configured?: boolean; model?: st
   return (
     <NavLink
       to="/settings?tab=ai"
-      className="group relative flex items-center gap-2 overflow-hidden rounded-md py-1.5 pl-2.5 pr-2 transition-colors duration-150 hover:bg-elevated/70"
+      className="group flex h-8 items-center gap-2 rounded-btn px-2 transition-colors duration-150 hover:bg-elevated/70"
       title={`AI 設定 — ${descText}`}
     >
-      <span className="pointer-events-none absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-purple-400/50 transition-colors group-hover:bg-purple-400" />
-      <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted group-hover:text-purple-400 transition-colors" />
+      <Cpu className="h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-secondary" />
       {configured ? (
         <span className="truncate text-[11px] font-medium text-secondary group-hover:text-foreground transition-colors">
           {model || '已接入模型'}
@@ -353,23 +346,16 @@ export function Layout() {
     <StockPreviewProvider>
     <div
       className="h-screen grid bg-base text-foreground overflow-hidden transition-[grid-template-columns] duration-200 ease-smooth"
-      style={{ gridTemplateColumns: navCollapsed ? '3.5rem 1fr' : '14rem 1fr' }}
+      style={{ gridTemplateColumns: navCollapsed ? '3.5rem 1fr' : '15rem 1fr' }}
     >
       <aside className="border-r border-border bg-surface flex flex-col h-full min-h-0 overflow-hidden">
         <div className={cn('border-b border-border shrink-0', navCollapsed ? 'px-2 pt-3 pb-2' : 'px-4 pt-4 pb-3')}>
           {/* Brand block — 收起時只顯 logo 居中 */}
           <div className={cn('flex', navCollapsed ? 'flex-col items-center gap-2' : 'items-center gap-2')}>
-            <Logo
-              size={navCollapsed ? 24 : 26}
-              className="shrink-0 drop-shadow-[0_0_8px_rgba(139,92,246,0.4)]"
-              style={{ color: BRAND }}
-            />
+            <Logo size={22} className="shrink-0 text-accent" />
             {!navCollapsed && (
-              <div
-                className="font-bold text-[11px] uppercase tracking-[0.14em] text-foreground whitespace-nowrap"
-                style={{ textShadow: `0 0 10px ${BRAND}44` }}
-              >
-                Itoy 的台股監控看板
+              <div className="whitespace-nowrap text-sm font-medium text-foreground">
+                Itoy<span className="font-normal text-muted"> 的台股監控看板</span>
               </div>
             )}
             {/* 收起/展開 按鈕 */}
@@ -390,11 +376,10 @@ export function Layout() {
 
           {/* 狀態卡 — 收起時隱藏 */}
           {!navCollapsed && (
-            <div className="mt-2.5 border-t border-border/60 pt-1">
+            <div className="mt-3 space-y-0.5">
               <DataSourceBadge
                 providerName={activeProviderName}
               />
-              <div className="mx-2 border-t border-border/45" aria-hidden="true" />
               <AIConfigBadge
                 configured={settingsState?.ai_configured ?? settingsState?.has_ai_key}
                 model={settingsState?.ai_model}
@@ -414,7 +399,7 @@ export function Layout() {
                   <button
                     onClick={() => setWatchlistNavExpanded(v => !v)}
                     className={cn(
-                      'group relative flex w-full items-center gap-3 rounded-btn px-3 py-2 text-sm transition-all duration-150 ease-smooth',
+                      'group relative flex h-9 w-full items-center gap-3 rounded-btn px-3 text-sm transition-colors duration-150 ease-smooth',
                       location.pathname === '/watchlist'
                         ? 'bg-elevated text-foreground font-medium'
                         : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
@@ -422,8 +407,8 @@ export function Layout() {
                   >
                     <span
                       className={cn(
-                        'pointer-events-none absolute left-0 top-1/2 h-4 -translate-y-1/2 w-[2.5px] rounded-full bg-accent transition-opacity duration-150',
-                        location.pathname === '/watchlist' ? 'opacity-100 shadow-[0_0_8px_rgba(59,130,246,0.6)]' : 'opacity-0',
+                        'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
+                        location.pathname === '/watchlist' ? 'opacity-100' : 'opacity-0',
                       )}
                     />
                     <Icon className={cn('h-4 w-4 shrink-0 transition-colors', location.pathname === '/watchlist' ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
@@ -440,8 +425,8 @@ export function Layout() {
                     title={navCollapsed ? label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'group relative flex items-center rounded-btn text-sm transition-all duration-150 ease-smooth',
-                        navCollapsed ? 'justify-center px-0 py-2' : 'gap-3 px-3 py-2',
+                        'group relative flex h-9 items-center rounded-btn text-sm transition-colors duration-150 ease-smooth',
+                        navCollapsed ? 'justify-center px-0' : 'gap-3 px-3',
                         isActive
                           ? 'bg-elevated text-foreground font-medium'
                           : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
@@ -453,14 +438,14 @@ export function Layout() {
                         {/* active 左側 accent 豎條指示 */}
                         <span
                           className={cn(
-                            'pointer-events-none absolute left-0 top-1/2 h-4 -translate-y-1/2 w-[2.5px] rounded-full bg-accent transition-opacity duration-150',
-                            isActive ? 'opacity-100 shadow-[0_0_8px_rgba(59,130,246,0.6)]' : 'opacity-0',
+                            'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
+                            isActive ? 'opacity-100' : 'opacity-0',
                           )}
                         />
                         <Icon className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
                         {!navCollapsed && <span className="flex-1">{label}</span>}
                         {!navCollapsed && badge && (
-                          <span className="ml-auto inline-flex items-center rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-400 shrink-0">
+                          <span className="ml-auto shrink-0 text-[11px] text-muted">
                             {badge}
                           </span>
                         )}
@@ -600,9 +585,9 @@ export function Layout() {
                   disabled={realtimeToggleDisabled}
                   title={realtimeToggleTitle}
                   className={cn(
-                    'relative inline-flex h-5 w-9 items-center rounded-full border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface',
+                    'relative inline-flex h-5 w-9 items-center rounded-full border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 focus-visible:ring-offset-surface',
                     realtimeEnabled
-                      ? 'border-accent/50 bg-accent shadow-[0_0_6px_rgba(59,130,246,0.25)]'
+                      ? 'border-accent/50 bg-accent'
                       : 'border-border bg-elevated hover:border-muted',
                     realtimeToggleDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
                   )}
@@ -646,8 +631,8 @@ export function Layout() {
               title={navCollapsed ? '設定' : undefined}
               className={({ isActive }) =>
                 cn(
-                  'group relative flex items-center rounded-btn text-sm transition-all duration-150 ease-smooth',
-                  navCollapsed ? 'justify-center px-0 py-2' : 'flex-1 gap-3 px-3 py-2',
+                  'group relative flex h-9 items-center rounded-btn text-sm transition-colors duration-150 ease-smooth',
+                  navCollapsed ? 'justify-center px-0' : 'flex-1 gap-3 px-3',
                   isActive
                     ? 'bg-elevated text-foreground font-medium'
                     : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
@@ -658,8 +643,8 @@ export function Layout() {
                 <>
                   <span
                     className={cn(
-                      'pointer-events-none absolute left-0 top-1/2 h-4 -translate-y-1/2 w-[2.5px] rounded-full bg-accent transition-opacity duration-150',
-                      isActive ? 'opacity-100 shadow-[0_0_8px_rgba(59,130,246,0.6)]' : 'opacity-0',
+                      'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
+                      isActive ? 'opacity-100' : 'opacity-0',
                     )}
                   />
                   <Settings className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />

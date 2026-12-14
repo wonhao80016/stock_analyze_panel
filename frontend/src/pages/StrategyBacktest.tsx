@@ -692,7 +692,7 @@ export function StrategyBacktest() {
 
             {validationError && <ErrorPanel message={validationError} />}
 
-            <button type="submit" disabled={isBusy || strategies.isLoading} aria-label={isResolvingSymbols ? '標的解析中' : run.isPending ? '回測執行中' : '執行回測'} className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" disabled={isBusy || strategies.isLoading} aria-label={isResolvingSymbols ? '標的解析中' : run.isPending ? '回測執行中' : '執行回測'} className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
               {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
               {isResolvingSymbols ? '標的解析中' : run.isPending ? '回測執行中' : '執行回測'}
             </button>

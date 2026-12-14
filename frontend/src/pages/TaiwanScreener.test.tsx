@@ -347,7 +347,7 @@ describe('Abnormal diagnostics panel state UX (Phase 7L)', () => {
     vi.mocked(api.taiwanAbnormalDiagnostics).mockResolvedValue(buildAbnormalDiagnostics([]) as any)
     renderScreener()
     const cell = await screen.findByText('目前沒有偵測到異常訊號')
-    expect(cell.className).not.toMatch(/text-red-400/)
+    expect(cell.className).not.toMatch(/text-danger/)
   })
 
   it('renders populated abnormal-diagnostics rows on a successful non-empty response', async () => {
@@ -650,7 +650,7 @@ describe('Results table density (Phase 8C-C)', () => {
     fireEvent.click(screen.getByRole('button', { name: /更多欄位/ }))
 
     const rsi = await screen.findByText('0.0')
-    expect(rsi).toHaveClass('text-emerald-400')
+    expect(rsi).toHaveClass('text-bear')
   })
 })
 

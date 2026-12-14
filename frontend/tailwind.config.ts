@@ -1,7 +1,6 @@
 import type { Config } from 'tailwindcss'
 import animate from 'tailwindcss-animate'
 
-// 设计语言 §6.0:暗色为主 + 电光蓝强调 + 等宽数字
 export default {
   darkMode: ['class'],
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -17,7 +16,10 @@ export default {
         foreground: 'hsl(var(--fg-primary) / <alpha-value>)',
         secondary:  'hsl(var(--fg-secondary) / <alpha-value>)',
         muted:      'hsl(var(--fg-muted) / <alpha-value>)',
-        accent:     'hsl(var(--accent) / <alpha-value>)',
+        accent: {
+          DEFAULT: 'hsl(var(--accent) / <alpha-value>)',
+          fg:      'hsl(var(--accent-fg) / <alpha-value>)',
+        },
         // A 股语义色:仅用于价格 / K 线,不用于 UI 状态
         bull:       'hsl(var(--bull) / <alpha-value>)',
         bear:       'hsl(var(--bear) / <alpha-value>)',
@@ -29,10 +31,10 @@ export default {
         mono: ['"JetBrains Mono"', '"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
       borderRadius: {
-        card: '8px',
-        btn: '6px',
-        input: '4px',
-        dialog: '12px',
+        card: '12px',
+        btn: '8px',
+        input: '8px',
+        dialog: '16px',
       },
       transitionTimingFunction: {
         // §6.0.4 Linear/Vercel 同款缓动
