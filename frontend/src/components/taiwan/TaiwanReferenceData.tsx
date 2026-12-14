@@ -139,7 +139,7 @@ function SectionCard({
           {status && (
             <span className={cn(
               'rounded-full px-2 py-0.5 font-medium',
-              failed ? 'bg-rose-500/10 text-rose-500' : 'bg-accent/10 text-accent',
+              failed ? 'bg-danger/10 text-danger' : 'bg-accent/10 text-accent',
             )}>
               {status}
             </span>
@@ -153,7 +153,7 @@ function SectionCard({
         </div>
       </div>
       {failed ? (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 text-xs text-muted">
+        <div className="rounded-xl border border-danger/20 bg-danger/5 p-3 text-xs text-muted">
           此項官方資料暫時無法讀取，其他區塊不受影響。
         </div>
       ) : children}
@@ -286,8 +286,8 @@ export function TaiwanReferenceData({ response, securityClass, isLoading, isErro
         </div>
       )}
       {isError && (
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-rose-500">
+        <div className="rounded-2xl border border-danger/30 bg-danger/5 p-4 text-xs text-muted">
+          <div className="flex items-center gap-2 font-medium text-danger">
             <AlertTriangle className="h-4 w-4" />
             官方基本面資料暫時讀取失敗
           </div>

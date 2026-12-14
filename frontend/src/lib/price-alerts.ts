@@ -1,4 +1,5 @@
 import type { LevelType, MonitorRule } from '@/lib/api'
+import type { ChartTheme } from '@/lib/theme'
 
 export const LEVEL_GROUPS: { key: LevelType; label: string }[] = [
   { key: 'sr', label: '壓力支撐' },
@@ -64,7 +65,7 @@ export function buildPriceAlertMessage(
   return `${name || symbol}股價${direction === 'up' ? '上穿' : '下穿'} ${target.toFixed(2)}`
 }
 
-export function buildMonitorPriceLines(rules: MonitorRule[], symbol: string): MonitorPriceLine[] {
+export function buildMonitorPriceLines(rules: MonitorRule[], symbol: string, theme: ChartTheme): MonitorPriceLine[] {
   return rules.flatMap(rule => {
     if (!rule.enabled) return []
     const alert = parsePointPriceAlert(rule, symbol)
@@ -73,7 +74,7 @@ export function buildMonitorPriceLines(rules: MonitorRule[], symbol: string): Mo
     return [{
       value: alert.target,
       label: `${isUp ? '上穿' : '下穿'} ${alert.target.toFixed(2)}`,
-      color: isUp ? '#C74040' : '#2D9B65',
+      color: isUp ? theme.up : theme.down,
     }]
   })
 }

@@ -11,17 +11,13 @@ import {
   markIsolatedPoints,
   MIN_AVERAGE_COVERAGE,
 } from '@/lib/intraday-chart'
-import { useChartTheme } from '@/lib/theme'
+import { useChartTheme, withAlpha, type ChartTheme } from '@/lib/theme'
 import { formatVolume, useVolumeUnit } from '@/lib/volumeUnit'
 import { VolumeUnitToggle } from '@/components/VolumeUnitToggle'
 
 const COLORS = {
-  up: '#C74040',
-  down: '#2D9B65',
   flat: '#A1A1AA',
   average: '#F59E0B',
-  volumeUp: 'rgba(240,68,56,0.58)',
-  volumeDown: 'rgba(18,183,106,0.58)',
   volumeFlat: 'rgba(161,161,170,0.45)',
 }
 
@@ -46,12 +42,12 @@ function formatAmount(value: number): string {
   return value.toFixed(0)
 }
 
-function priceColor(close: number, prevClose: number | null): string {
+function priceColor(close: number, prevClose: number | null, theme: ChartTheme): string {
   if (prevClose == null || close === prevClose) return COLORS.flat
-  return close > prevClose ? COLORS.up : COLORS.down
+  return close > prevClose ? theme.up : theme.down
 }
 
-function buildModel(sessions: MinuteKlineSession[]) {
+function buildModel(sessions: MinuteKlineSession[], theme: ChartTheme) {
   const categories: string[] = []
   const volumeData: ({ value: number; itemStyle: { color: string } } | null)[] = []
   const dayLabelByIndex = new Map<number, string>()
@@ -106,9 +102,9 @@ function buildModel(sessions: MinuteKlineSession[]) {
         value: row.volume,
         itemStyle: {
           color: row.close > row.open
-            ? COLORS.volumeUp
+            ? withAlpha(theme.up, 0.58)
             : row.close < row.open
-              ? COLORS.volumeDown
+              ? withAlpha(theme.down, 0.58)
               : COLORS.volumeFlat,
         },
       })
@@ -162,11 +158,11 @@ export function EChartsMultiDayIntraday({
   const priceDoubleClickHandlerRef = useRef<((event: { offsetX: number; offsetY: number }) => void) | null>(null)
   const onPriceDoubleClickRef = useRef(onPriceDoubleClick)
   onPriceDoubleClickRef.current = onPriceDoubleClick
-  const model = useMemo(() => buildModel(sessions), [sessions])
+  const theme = useChartTheme()
+  const model = useMemo(() => buildModel(sessions, theme), [sessions, theme])
   const modelRef = useRef(model)
   modelRef.current = model
   const [info, setInfo] = useState<InfoPoint | null>(model.latest)
-  const theme = useChartTheme()
   const [volumeUnit] = useVolumeUnit()
   const userZoomRef = useRef<{ start: number; end: number } | null>(null)
   const sessionDates = sessions.map(session => session.date).join(',')
@@ -241,7 +237,7 @@ export function EChartsMultiDayIntraday({
       const data = new Array(totalLength).fill(null) as (number | null)[]
       for (let index = 0; index < values.length; index++) data[start + index] = values[index]
       const last = session.rows[session.rows.length - 1]
-      const color = last ? priceColor(last.close, session.prev_close) : COLORS.flat
+      const color = last ? priceColor(last.close, session.prev_close, theme) : COLORS.flat
       return {
         name: session.date,
         type: 'line',
@@ -434,7 +430,7 @@ export function EChartsMultiDayIntraday({
   const changePct = info?.prevClose
     ? (info.row.close - info.prevClose) / info.prevClose * 100
     : null
-  const infoColor = info ? priceColor(info.row.close, info.prevClose) : COLORS.flat
+  const infoColor = info ? priceColor(info.row.close, info.prevClose, theme) : COLORS.flat
   const rowCount = sessions.reduce((total, session) => total + session.rows.length, 0)
 
   return (

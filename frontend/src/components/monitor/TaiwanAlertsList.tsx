@@ -161,7 +161,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                     <span>價格: <strong className="text-foreground font-semibold">{alert.price.toFixed(2)}</strong></span>
                   )}
                   {alert.change_pct != null && (
-                    <span className={alert.change_pct > 0 ? 'text-rose-500 font-semibold' : 'text-emerald-500 font-semibold'}>
+                    <span className={alert.change_pct > 0 ? 'text-bull font-semibold' : 'text-bear font-semibold'}>
                       {fmtPct(alert.change_pct)}
                     </span>
                   )}

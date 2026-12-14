@@ -35,7 +35,7 @@ function fmtPct(v: number | null | undefined) {
 function pctClass(v: number | null | undefined) {
   const x = n(v)
   if (x == null) return 'text-muted'
-  return x > 0 ? 'text-red-400' : x < 0 ? 'text-emerald-400' : 'text-secondary'
+  return x > 0 ? 'text-bull' : x < 0 ? 'text-bear' : 'text-secondary'
 }
 
 type RunState = 'hits' | 'empty' | 'failed' | 'unrun'

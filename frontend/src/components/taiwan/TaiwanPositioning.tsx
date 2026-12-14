@@ -131,10 +131,10 @@ function GradeBadge({ grade }: { grade: string | null }) {
     <span
       data-tone={tone}
       className={cn(
-        'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium',
-        tone === 'positive' && 'bg-accent/10 text-accent',
+        'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium',
+        tone === 'positive' && 'bg-foreground/10 text-foreground',
         tone === 'flat' && 'bg-elevated text-muted',
-        tone === 'negative' && 'bg-amber-500/10 text-amber-600',
+        tone === 'negative' && 'bg-warning/10 text-warning',
       )}
     >
       {GRADE_LABELS[grade] ?? grade}
@@ -154,7 +154,7 @@ function Segments({ dimension }: { dimension: TaiwanPositioningDimension }) {
       className="flex gap-0.5"
     >
       {Array.from({ length: 5 }, (_, i) => (
-        <span key={i} className={cn('h-2 w-5 rounded-sm', i < filled ? 'bg-accent' : 'bg-elevated')} />
+        <span key={i} className={cn('h-2 w-5 rounded-sm', i < filled ? 'bg-foreground/70' : 'bg-elevated')} />
       ))}
     </span>
   )
@@ -218,7 +218,7 @@ function MetricRow({ metric, industry }: { metric: TaiwanPositioningMetric; indu
       {metric.status === 'ranked' && metric.percentile != null && metric.score != null ? (
         <div className="flex items-center gap-2 text-[11px] text-muted">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevated">
-            <span className="block h-full rounded-full bg-accent/70" style={{ width: `${metric.score}%` }} />
+            <span className="block h-full rounded-full bg-foreground/40" style={{ width: `${metric.score}%` }} />
           </span>
           <span className="shrink-0">百分位 {metric.percentile.toFixed(1)}</span>
           {compared && <span className="shrink-0">{compared}</span>}
@@ -273,7 +273,7 @@ function ValuationDates({ response }: { response: TaiwanPositioningResponse }) {
         估值日期：{entries.map(([exchange, day]) => `${EXCHANGE_LABELS[exchange] ?? exchange} ${day ?? '--'}`).join('／')}
       </span>
       {response.valuation_period_mixed && (
-        <span className="rounded-full bg-amber-500/10 px-2 py-0.5 font-medium text-amber-600">期別混雜</span>
+        <span className="rounded bg-warning/10 px-1.5 py-0.5 font-medium text-warning">期別混雜</span>
       )}
     </p>
   )
@@ -286,7 +286,7 @@ function IndustryRankRow({ metric }: { metric: TaiwanIndustryRankMetric }) {
         <span className="font-medium text-foreground">{INDUSTRY_METRIC_LABELS[metric.id]}</span>
         {metric.lower_is_better && <span className="ml-1 text-[11px] text-muted">（越低越前面）</span>}
         {metric.period_mixed && (
-          <span className="ml-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600">期別混雜</span>
+          <span className="ml-1 rounded bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning">期別混雜</span>
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] text-muted">
@@ -401,7 +401,7 @@ export function TaiwanPositioning({ symbol, response, isLoading, isError, isFetc
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 id="taiwan-positioning-heading" className="text-sm font-bold text-foreground">體質與估值定位</h3>
-          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">目前參考</span>
+          <span className="text-[11px] text-muted">目前參考</span>
         </div>
         <p className="mt-1 max-w-3xl text-[11px] leading-5 text-muted">
           今日全市場橫斷面百分位（上市櫃普通股，不含 ETF、TDR
@@ -410,8 +410,8 @@ export function TaiwanPositioning({ symbol, response, isLoading, isError, isFetc
         </p>
       </div>
       {isError ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-rose-500">
+        <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">
+          <div className="flex items-center gap-2 font-medium text-danger">
             <AlertTriangle className="h-4 w-4" />
             定位資料暫時讀取失敗
           </div>

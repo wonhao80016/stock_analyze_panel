@@ -1,20 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { chartTheme } from '@/lib/theme'
 import { benchmarkLines, buildBacktestEquityOption } from './BacktestEquityChart'
 
-const THEME = {
-  text: '#aaa',
-  textStrong: '#fff',
-  grid: '#333',
-  border: '#444',
-  crosshair: '#555',
-  crosshairLabelBg: '#111',
-  tooltipBg: '#111',
-  tooltipBorder: '#444',
-  tooltipText: '#fff',
-  infoBarBg: '#111',
-  zoomFill: '#222',
-  fillSubtle: '#222',
-}
+const THEME = chartTheme('dark')
 
 const EQUITY = [
   { date: '2025-01-02', value: 1_000_000 },

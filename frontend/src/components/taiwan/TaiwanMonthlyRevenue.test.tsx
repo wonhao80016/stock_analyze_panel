@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { TaiwanMonthlyRevenuePeriod, TaiwanMonthlyRevenueResponse } from '@/lib/api'
+import { chartTheme } from '@/lib/theme'
 import { TaiwanMonthlyRevenue } from './TaiwanMonthlyRevenue'
 import { buildMonthlyRevenueOption } from './TaiwanMonthlyRevenueChart'
 
@@ -230,11 +231,7 @@ describe('TaiwanMonthlyRevenue', () => {
 
 describe('buildMonthlyRevenueOption', () => {
   it('keeps missing revenue and growth as gaps rather than zero', () => {
-    const theme = {
-      text: '#aaa', textStrong: '#fff', grid: '#333', border: '#444', crosshair: '#555',
-      crosshairLabelBg: '#111', tooltipBg: '#111', tooltipBorder: '#444', tooltipText: '#fff',
-      infoBarBg: '#111', zoomFill: '#222', fillSubtle: '#222',
-    }
+    const theme = chartTheme('dark')
     const option = buildMonthlyRevenueOption(
       [
         { label: '2026-08', revenue: 150_000_000, yoyPct: -3 },

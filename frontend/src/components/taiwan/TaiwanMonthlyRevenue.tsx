@@ -226,8 +226,8 @@ export function TaiwanMonthlyRevenue({ symbol, response, isLoading, isError, isF
     <section aria-labelledby="taiwan-monthly-revenue-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
       <Header response={isError ? undefined : current} />
       {isError ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-rose-500">
+        <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">
+          <div className="flex items-center gap-2 font-medium text-danger">
             <AlertTriangle className="h-4 w-4" />
             月營收暫時讀取失敗
           </div>

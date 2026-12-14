@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import type { KlineRow } from '@/lib/api'
+import { chartTheme } from '@/lib/theme'
 import { MiniCandlestick } from './MiniCandlestick'
 
-const BULL = '#C74040'
-const BEAR = '#2D9B65'
+const { up: BULL, down: BEAR } = chartTheme('dark')
 const NEUTRAL = '#A1A1AA'
 
 function bodyColors(rows: KlineRow[]): (string | null)[] {

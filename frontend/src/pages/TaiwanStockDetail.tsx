@@ -113,7 +113,7 @@ const formatVolumeFull = (shares: number | null | undefined, unit: VolumeUnit): 
 
 export const signColorClass = (v: number | null | undefined) => {
   if (v == null || Number.isNaN(v) || v === 0) return 'text-muted'
-  return v > 0 ? 'text-rose-500' : 'text-emerald-500'
+  return v > 0 ? 'text-bull' : 'text-bear'
 }
 
 export const signPrefix = (v: number | null | undefined) => (v != null && v > 0 ? '+' : '')
@@ -330,7 +330,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
   // Price movement classes
   const isUp = (data?.realtime?.change || 0) > 0
   const isDown = (data?.realtime?.change || 0) < 0
-  const priceColor = isUp ? 'text-rose-500' : isDown ? 'text-emerald-500' : 'text-foreground'
+  const priceColor = isUp ? 'text-bull' : isDown ? 'text-bear' : 'text-foreground'
   const sign = isUp ? '+' : ''
 
   const formatVol = (shares: number | null | undefined) => formatVolume(shares, volumeUnit)
@@ -517,9 +517,9 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
       )}
 
       {isError && !data && (
-        <div className="m-6 rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
-          <AlertTriangle className="mx-auto h-8 w-8 text-rose-500 mb-2" />
-          <h3 className="text-sm font-bold text-rose-500">個股資料載入失敗</h3>
+        <div className="m-6 rounded-xl border border-danger/30 bg-danger/10 p-6 text-center">
+          <AlertTriangle className="mx-auto h-8 w-8 text-danger mb-2" />
+          <h3 className="text-sm font-bold text-danger">個股資料載入失敗</h3>
           <p className="text-xs text-muted mt-1">
             {isInvalidSymbol
               ? '請確認標的代碼是否為標準台股規範 (如 2330.TWSE, 8069.TPEX)。'
@@ -607,8 +607,8 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   </span>
                   {!data.price_limit.is_no_limit && data.identity.instrument_type !== 'index' && (
                     <div className="mt-1 flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-rose-500">漲停 {data.price_limit.limit_up?.toFixed(2) || '--'}</span>
-                      <span className="text-emerald-500">跌停 {data.price_limit.limit_down?.toFixed(2) || '--'}</span>
+                      <span className="text-bull">漲停 {data.price_limit.limit_up?.toFixed(2) || '--'}</span>
+                      <span className="text-bear">跌停 {data.price_limit.limit_down?.toFixed(2) || '--'}</span>
                     </div>
                   )}
                   {data.price_limit.is_no_limit && (
@@ -663,11 +663,11 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               </div>
               <div>
                 <span className="text-muted text-[11px]">最高</span>
-                <p className="font-mono font-medium text-rose-500 mt-0.5">{data.realtime.high?.toFixed(2) || '--'}</p>
+                <p className="font-mono font-medium text-bull mt-0.5">{data.realtime.high?.toFixed(2) || '--'}</p>
               </div>
               <div>
                 <span className="text-muted text-[11px]">最低</span>
-                <p className="font-mono font-medium text-emerald-500 mt-0.5">{data.realtime.low?.toFixed(2) || '--'}</p>
+                <p className="font-mono font-medium text-bear mt-0.5">{data.realtime.low?.toFixed(2) || '--'}</p>
               </div>
               <div>
                 <div className="flex items-center justify-between">
@@ -758,9 +758,9 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                 <div className="space-y-1 my-2">
                   {data.realtime.asks && data.realtime.asks.length > 0 ? (
                     data.realtime.asks.slice().reverse().map(([price, vol], idx, levels) => (
-                      <div key={`ask-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-emerald-500/5">
+                      <div key={`ask-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-bear/5">
                         <span className="text-muted text-[10px]">賣 {levels.length - idx}</span>
-                        <span className="text-emerald-500 font-semibold">{price.toFixed(2)}</span>
+                        <span className="text-bear font-semibold">{price.toFixed(2)}</span>
                         <span className="text-muted">{formatVol(vol)}</span>
                       </div>
                     ))
@@ -775,9 +775,9 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                 <div className="space-y-1 my-2">
                   {data.realtime.bids && data.realtime.bids.length > 0 ? (
                     data.realtime.bids.map(([price, vol], idx) => (
-                      <div key={`bid-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-rose-500/5">
+                      <div key={`bid-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-bull/5">
                         <span className="text-muted text-[10px]">買 {idx + 1}</span>
-                        <span className="text-rose-500 font-semibold">{price.toFixed(2)}</span>
+                        <span className="text-bull font-semibold">{price.toFixed(2)}</span>
                         <span className="text-muted">{formatVol(vol)}</span>
                       </div>
                     ))
@@ -1418,7 +1418,7 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
         {query.isLoading ? (
           <div className="py-10 text-center text-xs text-muted">載入中...</div>
         ) : query.isError ? (
-          <div className="py-10 text-center text-xs text-rose-500">歷史資料載入失敗，請稍後再試</div>
+          <div className="py-10 text-center text-xs text-danger">歷史資料載入失敗，請稍後再試</div>
         ) : rowCount === 0 ? (
           <div className="py-10 text-center text-xs text-muted">此區間尚無已回補的歷史資料</div>
         ) : (

@@ -28,11 +28,11 @@ function IndexCard({ symbol, quote }: { symbol: string; quote?: TaiwanRealtimeQu
   const isUp = change > 0
   const isDown = change < 0
   const colorCls = isUp
-    ? 'text-rose-500 dark:text-rose-400'
+    ? 'text-bull'
     : isDown
-      ? 'text-emerald-500 dark:text-emerald-400'
+      ? 'text-bear'
       : 'text-foreground'
-  const bgCls = isUp ? 'bg-rose-500/10' : isDown ? 'bg-emerald-500/10' : 'bg-surface'
+  const bgCls = isUp ? 'bg-bull/10' : isDown ? 'bg-bear/10' : 'bg-surface'
 
   return (
     <button
@@ -59,8 +59,9 @@ function IndexCard({ symbol, quote }: { symbol: string; quote?: TaiwanRealtimeQu
       {isUp && <TrendingUp className={cn('h-3.5 w-3.5 shrink-0', colorCls)} />}
       {isDown && <TrendingDown className={cn('h-3.5 w-3.5 shrink-0', colorCls)} />}
       <span className="ml-auto flex shrink-0 items-center gap-2">
-        {quote && <DataQualityBadge meta={quote.source_meta} quoteTime={quote.quote_time} />}
-        <span className="text-[10px] text-muted">{quote ? formatQuoteTime(quote.quote_time) : '載入中'}</span>
+        {quote?.source_meta
+          ? <DataQualityBadge meta={quote.source_meta} quoteTime={quote.quote_time} />
+          : <span className="text-[10px] text-muted">{quote ? formatQuoteTime(quote.quote_time) : '載入中'}</span>}
       </span>
     </button>
   )

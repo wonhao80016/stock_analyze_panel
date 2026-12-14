@@ -302,8 +302,8 @@ describe('B315 research card colours', () => {
     } as any)
     renderRoute()
 
-    expect(await screen.findByText('5.00%')).toHaveClass('text-rose-500')
-    expect(screen.getByText('-3.00%')).toHaveClass('text-emerald-500')
-    expect(screen.getByText('2.00%')).toHaveClass('text-rose-500')
+    expect(await screen.findByText('5.00%')).toHaveClass('text-bull')
+    expect(screen.getByText('-3.00%')).toHaveClass('text-bear')
+    expect(screen.getByText('2.00%')).toHaveClass('text-bull')
   })
 })

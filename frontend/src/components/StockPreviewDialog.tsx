@@ -15,6 +15,7 @@ import { DatePicker } from '@/components/DatePicker'
 import { RuleEditor } from '@/components/monitor/RuleEditor'
 import { PriceAlertDialog } from '@/components/stock-analysis/PriceAlertDialog'
 import { buildMonitorPriceLines } from '@/lib/price-alerts'
+import { useChartTheme } from '@/lib/theme'
 import { usePreferences, useQuoteStatus } from '@/lib/useSharedQueries'
 import { setFocusSymbol, clearFocusSymbol } from '@/lib/useQuoteStream'
 import { useDialogBackdrop } from '@/lib/useDialogBackdrop'
@@ -103,9 +104,10 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
     queryFn: api.monitorRulesList,
     enabled: !!symbol,
   })
+  const ct = useChartTheme()
   const monitorPriceLines = useMemo(
-    () => symbol ? buildMonitorPriceLines(monitorRules.data?.rules ?? [], symbol) : [],
-    [monitorRules.data?.rules, symbol],
+    () => symbol ? buildMonitorPriceLines(monitorRules.data?.rules ?? [], symbol, ct) : [],
+    [monitorRules.data?.rules, symbol, ct],
   )
   const inWatchlist = (watchlist.data?.symbols ?? []).some((s: any) => s.symbol === symbol)
 

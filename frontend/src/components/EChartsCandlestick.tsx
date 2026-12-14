@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useMemo } from 'react'
-import { chartTheme, getTheme, useTheme } from '@/lib/theme'
+import { chartTheme, getTheme, useTheme, withAlpha } from '@/lib/theme'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
 import { BOARD_LOT_VOLUME_NOTE } from '@/lib/api'
@@ -179,14 +179,14 @@ export function volumeRatioInfo(data: OHLC[], index: number, days: number): { la
   const ratio = volumeRatioAt(data, index, days)
   return {
     label: `量比${days}`,
-    color: ratio != null && ratio >= 1 ? '#C74040' : '#2D9B65',
+    color: ratio != null && ratio >= 1 ? CT().up : CT().down,
     value: fmtVolumeRatio(ratio, 2, ratio != null && isVolumeEstimate(data[index])),
   }
 }
 
 export function volumeInfo(bar: OHLC, unit: VolumeUnit): { label: string; color: string; value: string } {
   const note = bar.board_lot_volume ? ` ${BOARD_LOT_VOLUME_NOTE}` : ''
-  return { label: '量', color: bar.close >= bar.open ? '#C74040' : '#2D9B65', value: formatVolume(bar.volume, unit) + note }
+  return { label: '量', color: bar.close >= bar.open ? CT().up : CT().down, value: formatVolume(bar.volume, unit) + note }
 }
 
 export const SUB_CHARTS: SubChartDef[] = [
@@ -209,7 +209,7 @@ export const SUB_CHARTS: SubChartDef[] = [
               value: d.volume ?? 0,
               volumeRatioLabel: ratio == null ? '' : fmtVolumeRatio(ratio, 1, isVolumeEstimate(d)),
               itemStyle: {
-                color: d.close >= d.open ? 'rgba(240,68,56,0.6)' : 'rgba(18,183,106,0.6)',
+                color: d.close >= d.open ? withAlpha(CT().up, 0.6) : withAlpha(CT().down, 0.6),
               },
             }
           }),
@@ -278,7 +278,7 @@ export const SUB_CHARTS: SubChartDef[] = [
           if (v == null) return '-'
           return {
             value: Number(v),
-            itemStyle: { color: Number(v) >= 0 ? 'rgba(240,68,56,0.6)' : 'rgba(18,183,106,0.6)' },
+            itemStyle: { color: Number(v) >= 0 ? withAlpha(CT().up, 0.6) : withAlpha(CT().down, 0.6) },
           }
         }),
         barWidth: '40%',
@@ -290,7 +290,7 @@ export const SUB_CHARTS: SubChartDef[] = [
       return [
         { label: 'DIF', color: '#FACC15', value: d.macd_dif != null ? d.macd_dif.toFixed(3) : '—' },
         { label: 'DEA', color: '#8B5CF6', value: d.macd_dea != null ? d.macd_dea.toFixed(3) : '—' },
-        { label: 'MACD', color: d.macd_hist != null && d.macd_hist >= 0 ? '#C74040' : '#2D9B65', value: d.macd_hist != null ? d.macd_hist.toFixed(3) : '—' },
+        { label: 'MACD', color: d.macd_hist != null && d.macd_hist >= 0 ? CT().up : CT().down, value: d.macd_hist != null ? d.macd_hist.toFixed(3) : '—' },
       ]
     },
   },
@@ -401,10 +401,6 @@ interface Props {
 
 // 序列顏色 (雙主題通用); 畫布軸/網格/文字等主題相關色走 CT() 動態取
 const THEME = {
-  bull: '#C74040',
-  bear: '#2D9B65',
-  bullAlpha: 'rgba(240,68,56,0.7)',
-  bearAlpha: 'rgba(18,183,106,0.7)',
   ma5: '#A1A1AA',
   ma10: '#3B82F6',
   ma20: '#F97316',
@@ -560,7 +556,7 @@ function buildMarkPointData(
         symbol: 'arrow', symbolSize: 12,
         symbolRotate: isBuy ? 0 : 180,
         symbolOffset: isBuy ? [0, '60%'] : [0, '-60%'],
-        itemStyle: { color: isBuy ? THEME.bull : isSell ? THEME.bear : CT().text },
+        itemStyle: { color: isBuy ? CT().up : isSell ? CT().down : CT().text },
         label: {
           show: !!m.label, formatter: m.label ?? '',
           position: isBuy ? 'bottom' : 'top', distance: 8,
@@ -714,8 +710,8 @@ function buildOption(
     name: 'K', type: 'candlestick', data: candleData,
     animation: false,
     itemStyle: {
-      color: THEME.bull, color0: THEME.bear,
-      borderColor: THEME.bull, borderColor0: THEME.bear,
+      color: CT().up, color0: CT().down,
+      borderColor: CT().up, borderColor0: CT().down,
       cursor: 'pointer',
     },
     markPoint: markPointData.length > 0 ? { data: markPointData, animation: false } : undefined,
@@ -955,16 +951,16 @@ export function EChartsCandlestick({
     const base = changeBase(data, idx)
     const chg = base != null ? d.close - base : 0
     const isUp = chg >= 0
-    const clr = isUp ? THEME.bull : THEME.bear
+    const clr = isUp ? CT().up : CT().down
 
     let html = `<div style="display:flex;align-items:center;gap:6px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
     html += `<span style="color:${CT().text}">${d.date}</span>`
     html += `<span style="color:${CT().text}">開</span>`
-    html += `<span style="color:${d.open >= d.close ? THEME.bear : THEME.bull}">${d.open.toFixed(2)}</span>`
+    html += `<span style="color:${d.open >= d.close ? CT().down : CT().up}">${d.open.toFixed(2)}</span>`
     html += `<span style="color:${CT().text}">高</span>`
-    html += `<span style="color:${THEME.bull}">${d.high.toFixed(2)}</span>`
+    html += `<span style="color:${CT().up}">${d.high.toFixed(2)}</span>`
     html += `<span style="color:${CT().text}">低</span>`
-    html += `<span style="color:${THEME.bear}">${d.low.toFixed(2)}</span>`
+    html += `<span style="color:${CT().down}">${d.low.toFixed(2)}</span>`
     html += `<span style="color:${CT().text}">收</span>`
     html += `<span style="color:${clr};font-weight:600">${d.close.toFixed(2)}</span>`
     // 漲跌幅 (收盤後, 換手前; 和收間隔一些距離)

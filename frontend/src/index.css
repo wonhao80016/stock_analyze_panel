@@ -31,12 +31,12 @@ html.dark {
   --fg-primary: 0 0% 98%;    /* #FAFAFA */
   --fg-secondary: 240 5% 78%;/* #C4C4CB 大幅提亮 — 子标题/导航非激活态 */
   --fg-muted: 240 5% 58%;    /* #8E8E96 muted 提亮 — 辅助提示 */
-  --accent: 37 71% 59%;      /* #E0A64B amber */
+  --accent: 36.6 70.6% 58.6%; /* #E0A64B amber */
   --accent-fg: 240 5% 8%;
-  --bull: 4 87% 60%;
-  --bear: 152 67% 45%;
-  --warning: 21 86% 58%;     /* #F07A3A */
-  --danger: 4 87% 60%;
+  --bull: 4 86% 58%;         /* #F04438 up (red) */
+  --bear: 152 82% 39.4%;     /* #12B76A down (green) */
+  --warning: 21 86% 58%;     /* #F07838 */
+  --danger: 4 86% 58%;       /* #F04438 */
 }
 
 /* 价格 / 数字一律等宽 */

@@ -154,8 +154,8 @@ function FiveLevelBook({
 
   const getPriceClass = (p: number) => {
     if (!prevClose) return 'text-foreground'
-    if (p > prevClose) return 'text-rose-500 font-medium'
-    if (p < prevClose) return 'text-emerald-500 font-medium'
+    if (p > prevClose) return 'text-bull font-medium'
+    if (p < prevClose) return 'text-bear font-medium'
     return 'text-foreground/80'
   }
 
@@ -175,7 +175,7 @@ function FiveLevelBook({
           return (
             <div key={`ask-${depthIdx}`} className="relative flex items-center justify-between px-1 py-0.5 rounded overflow-hidden">
               <div
-                className="absolute right-0 top-0 bottom-0 bg-emerald-500/10 dark:bg-emerald-500/15 pointer-events-none transition-all duration-300"
+                className="absolute right-0 top-0 bottom-0 bg-bear/10 dark:bg-bear/15 pointer-events-none transition-all duration-300"
                 style={{ width: `${widthPct}%` }}
               />
               <span className="text-[10px] text-muted z-10">賣{depthIdx}</span>
@@ -198,7 +198,7 @@ function FiveLevelBook({
           return (
             <div key={`bid-${depthIdx}`} className="relative flex items-center justify-between px-1 py-0.5 rounded overflow-hidden">
               <div
-                className="absolute right-0 top-0 bottom-0 bg-rose-500/10 dark:bg-rose-500/15 pointer-events-none transition-all duration-300"
+                className="absolute right-0 top-0 bottom-0 bg-bull/10 dark:bg-bull/15 pointer-events-none transition-all duration-300"
                 style={{ width: `${widthPct}%` }}
               />
               <span className="text-[10px] text-muted z-10">買{depthIdx}</span>
@@ -253,8 +253,8 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
 
   const isUp = (currentQuote?.change || 0) > 0
   const isDown = (currentQuote?.change || 0) < 0
-  const colorCls = isUp ? 'text-rose-500 dark:text-rose-400' : isDown ? 'text-emerald-500 dark:text-emerald-400' : 'text-foreground'
-  const bgCls = isUp ? 'bg-rose-500/10' : isDown ? 'bg-emerald-500/10' : 'bg-surface'
+  const colorCls = isUp ? 'text-bull' : isDown ? 'text-bear' : 'text-foreground'
+  const bgCls = isUp ? 'bg-bull/10' : isDown ? 'bg-bear/10' : 'bg-surface'
 
   return (
     <div className="flex flex-col h-full space-y-3">
@@ -281,7 +281,7 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
                   <span>{q?.name || sym.split('.')[0]}</span>
                   <span className="text-[10px] opacity-70">{sym.split('.')[1]}</span>
                   {q?.last_price != null && (
-                    <span className={cn('text-[11px] font-mono', qUp ? 'text-rose-500' : qDown ? 'text-emerald-500' : 'text-muted')}>
+                    <span className={cn('text-[11px] font-mono', qUp ? 'text-bull' : qDown ? 'text-bear' : 'text-muted')}>
                       {q.last_price.toFixed(1)}
                     </span>
                   )}
@@ -376,11 +376,11 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
                 </div>
                 <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
                   <div className="text-muted text-[11px]">最高價</div>
-                  <div className="font-mono font-medium text-sm text-rose-500 mt-0.5">{currentQuote.high != null ? currentQuote.high.toFixed(2) : '--'}</div>
+                  <div className="font-mono font-medium text-sm text-bull mt-0.5">{currentQuote.high != null ? currentQuote.high.toFixed(2) : '--'}</div>
                 </div>
                 <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
                   <div className="text-muted text-[11px]">最低價</div>
-                  <div className="font-mono font-medium text-sm text-emerald-500 mt-0.5">{currentQuote.low != null ? currentQuote.low.toFixed(2) : '--'}</div>
+                  <div className="font-mono font-medium text-sm text-bear mt-0.5">{currentQuote.low != null ? currentQuote.low.toFixed(2) : '--'}</div>
                 </div>
                 <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
                   <div className="text-muted text-[11px]">昨收價</div>
@@ -399,13 +399,13 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
                 {boardLot && <div className="col-span-full text-muted text-[11px]">{BOARD_LOT_VOLUME_NOTE}</div>}
                 <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
                   <div className="text-muted text-[11px]">漲停價 ({limitRuleLabel(currentQuote, '+')})</div>
-                  <div className="font-mono font-medium text-sm text-rose-600 dark:text-rose-400 mt-0.5">
+                  <div className="font-mono font-medium text-sm text-bull mt-0.5">
                     {currentQuote.limit_up != null ? currentQuote.limit_up.toFixed(2) : '--'}
                   </div>
                 </div>
                 <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
                   <div className="text-muted text-[11px]">跌停價 ({limitRuleLabel(currentQuote, '-')})</div>
-                  <div className="font-mono font-medium text-sm text-emerald-600 dark:text-emerald-400 mt-0.5">
+                  <div className="font-mono font-medium text-sm text-bear mt-0.5">
                     {currentQuote.limit_down != null ? currentQuote.limit_down.toFixed(2) : '--'}
                   </div>
                 </div>

@@ -6,9 +6,7 @@ import { formatVolume, useVolumeUnit } from '@/lib/volumeUnit'
 import { ListColumnCustomizer } from '@/components/ListColumnCustomizer'
 import { INFO_GROUPS, type ColumnConfig } from '@/lib/stock-info-fields'
 import { resolveTurnoverRate } from '@/lib/turnoverRate'
-
-const BULL = '#C74040'
-const BEAR = '#2D9B65'
+import { useChartTheme } from '@/lib/theme'
 
 interface Props {
   symbol: string
@@ -99,6 +97,7 @@ export function StockInfoBar({
   // ext 標籤展開狀態：按 symbol::colId，切股/切字段時互不干擾
   const [expandedExt, setExpandedExt] = useState<Set<string>>(new Set())
   const [volumeUnit] = useVolumeUnit()
+  const ct = useChartTheme()
 
   const toggleExtExpand = (key: string) => {
     setExpandedExt(prev => {
@@ -125,7 +124,7 @@ export function StockInfoBar({
   const chg = prevClose ? close - prevClose : 0
   const chgPct = prevClose ? chg / prevClose * 100 : 0
   const isUp = chg >= 0
-  const clr = isUp ? BULL : BEAR
+  const clr = isUp ? ct.up : ct.down
 
   const totalShares = stockInfo?.total_shares
   const marketCap = totalShares ? close * totalShares : null

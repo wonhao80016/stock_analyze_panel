@@ -156,8 +156,8 @@ export function TaiwanCurrentSignals({ symbol, response, isLoading, isError, isF
         <p className="mt-1 text-[11px] leading-5 text-muted">取自盤後發佈的指標與策略結果，只含價量訊號，不含基本面。</p>
       </div>
       {isError ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-rose-500">
+        <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">
+          <div className="flex items-center gap-2 font-medium text-danger">
             <AlertTriangle className="h-4 w-4" />
             目前訊號暫時讀取失敗
           </div>

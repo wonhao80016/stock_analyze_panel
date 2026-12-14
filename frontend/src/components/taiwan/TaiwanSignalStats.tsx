@@ -188,7 +188,7 @@ export function TaiwanSignalStats({ symbol, query }: { symbol: string; query: Si
       </div>
       {query.isError ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span className="flex items-center gap-1.5 text-rose-500">
+          <span className="flex items-center gap-1.5 text-danger">
             <AlertTriangle className="h-3.5 w-3.5" />
             訊號統計暫時讀取失敗
           </span>

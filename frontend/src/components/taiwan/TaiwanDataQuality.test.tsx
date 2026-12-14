@@ -139,3 +139,25 @@ describe('DataQualityBadge', () => {
     expect(badge.title).toContain('抓取時間: 2026-09-09T10:14:52+08:00')
   })
 })
+
+describe('DataQualityBadge stamp', () => {
+  it('shows the quote time as HH:mm next to the label', () => {
+    const qt = new Date(2026, 8, 9, 9, 53, 58).toISOString()
+    render(<DataQualityBadge meta={{ is_stale: false, freshness_class: 'best_effort_near_realtime', source: 'twse:mis' }} quoteTime={qt} />)
+    expect(screen.getByText('09:53')).toBeInTheDocument()
+  })
+
+  it('hides the time when the quote time is unavailable', () => {
+    const { container } = render(
+      <DataQualityBadge meta={{ is_stale: false, freshness_class: 'best_effort_near_realtime', source: 'twse:mis' }} quoteTime={null} />,
+    )
+    expect(container.textContent).toBe('近即時')
+  })
+
+  it('marks only realtime data with the accent dot', () => {
+    const { container: live } = render(<DataQualityBadge meta={{ is_stale: false, freshness_class: 'best_effort_near_realtime' }} />)
+    expect(live.querySelector('.bg-accent')).not.toBeNull()
+    const { container: stale } = render(<DataQualityBadge meta={{ is_stale: true, freshness_class: 'delayed_15m' }} />)
+    expect(stale.querySelector('.bg-accent')).toBeNull()
+  })
+})
