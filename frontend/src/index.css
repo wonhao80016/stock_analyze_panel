@@ -15,12 +15,12 @@
   --fg-primary: 240 6% 10%;  /* #18181B */
   --fg-secondary: 240 4% 35%;/* #52525B */
   --fg-muted: 240 4% 46%;    /* #71717A, 4.5:1 on white for small meta text */
-  --accent: 37 71% 34%;      /* #946419 amber, darkened for 4.5:1 on white */
+  --accent: 37 71% 34%;      /* #946419 amber, kept at 4.5:1+ on white */
   --accent-fg: 0 0% 100%;
-  --bull: 4 87% 60%;         /* #F04438 红涨 */
-  --bear: 152 67% 45%;       /* #12B76A 绿跌 */
+  --bull: 4 74% 49%;         /* #D92D20 up (red), kept at 4.5:1+ on white */
+  --bear: 153 80% 28%;       /* #0E814D down (green), kept at 4.5:1+ on white */
   --warning: 21 86% 45%;     /* #D55510 */
-  --danger: 4 87% 60%;       /* #F04438 */
+  --danger: 4 74% 46%;       /* #CC2A1E, 4.5:1+ on its own 10% tint */
 }
 
 html.dark {
