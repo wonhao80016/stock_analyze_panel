@@ -97,7 +97,7 @@ export function buildBacktestEquityOption(
   return {
     animation: false,
     backgroundColor: 'transparent',
-    color: ['#3B82F6', theme.up],
+    color: ['#3B82F6', theme.text],
     tooltip: {
       trigger: 'axis',
       backgroundColor: theme.tooltipBg,
