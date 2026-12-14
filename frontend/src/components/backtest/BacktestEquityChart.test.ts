@@ -1,20 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { chartTheme } from '@/lib/theme'
 import { benchmarkLines, buildBacktestEquityOption } from './BacktestEquityChart'
 
-const THEME = {
-  text: '#aaa',
-  textStrong: '#fff',
-  grid: '#333',
-  border: '#444',
-  crosshair: '#555',
-  crosshairLabelBg: '#111',
-  tooltipBg: '#111',
-  tooltipBorder: '#444',
-  tooltipText: '#fff',
-  infoBarBg: '#111',
-  zoomFill: '#222',
-  fillSubtle: '#222',
-}
+const THEME = chartTheme('dark')
 
 const EQUITY = [
   { date: '2025-01-02', value: 1_000_000 },
@@ -69,7 +57,7 @@ describe('BacktestEquityChart 基準虛線', () => {
     expect(etf.data[0]).toBe(100)
     expect(etf.data[1]).toBeNull()
     expect(etf.data[2]).toBeCloseTo(120)
-    expect(etf.lineStyle.type).toBe('dashed')
+    expect(etf.lineStyle.type).toBe('dotted')
   })
 
   it('首筆淨值不等於初始資金時, 基準仍以初始資金換算到同一尺度', () => {

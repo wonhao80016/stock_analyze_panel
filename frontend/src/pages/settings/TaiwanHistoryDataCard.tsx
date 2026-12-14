@@ -156,11 +156,11 @@ export function TaiwanHistoryDataCard() {
                 台股歷史日 K 資料庫
               </h3>
               {historyStatus?.has_data ? (
-                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-[10px] text-secondary bg-elevated px-2 py-0.5 rounded font-medium">
                   <CheckCircle2 className="h-3 w-3" /> 資料已就緒
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[10px] text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-[10px] text-warning bg-warning/10 px-2 py-0.5 rounded font-medium">
                   <AlertCircle className="h-3 w-3" /> 缺少歷史日 K
                 </span>
               )}
@@ -256,7 +256,7 @@ export function TaiwanHistoryDataCard() {
               </div>
               <div className="w-full bg-border rounded-full h-2 overflow-hidden">
                 <div
-                  className="bg-accent h-2 rounded-full transition-all duration-300 ease-out"
+                  className="bg-accent h-2 rounded-full transition-[width] duration-300 ease-out"
                   style={{ width: `${Math.max(5, activeJob.progress)}%` }}
                 />
               </div>
@@ -288,7 +288,7 @@ export function TaiwanHistoryDataCard() {
         </div>
       ) : (
         /* 尚未下載歷史資料，引導一鍵下載 */
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 space-y-4">
+        <div className="rounded-lg border border-warning/20 bg-warning/5 p-4 space-y-4">
           <div className="flex items-start gap-3">
             <ShieldCheck className="h-5 w-5 text-accent shrink-0 mt-0.5" />
             <div className="space-y-1">
@@ -317,7 +317,7 @@ export function TaiwanHistoryDataCard() {
               </div>
               <div className="w-full bg-border rounded-full h-2.5 overflow-hidden">
                 <div
-                  className="bg-accent h-2.5 rounded-full transition-all duration-300 ease-out"
+                  className="bg-accent h-2.5 rounded-full transition-[width] duration-300 ease-out"
                   style={{ width: `${Math.max(5, activeJob.progress)}%` }}
                 />
               </div>

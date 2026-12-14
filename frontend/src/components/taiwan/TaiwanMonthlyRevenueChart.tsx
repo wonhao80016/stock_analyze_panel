@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
-import { useChartTheme, type ChartTheme } from '@/lib/theme'
+import { useChartTheme, withAlpha, type ChartTheme } from '@/lib/theme'
 
 export type RevenuePoint = { label: string; revenue: number | null; yoyPct: number | null }
 
@@ -11,7 +11,7 @@ export function buildMonthlyRevenueOption(points: RevenuePoint[], theme: ChartTh
   return {
     animation: false,
     backgroundColor: 'transparent',
-    color: ['#3B82F6', '#F59E0B'],
+    color: [withAlpha(theme.text, 0.5), theme.accent],
     tooltip: {
       trigger: 'axis',
       backgroundColor: theme.tooltipBg,

@@ -218,15 +218,15 @@ describe('TaiwanStockDetail — sign helpers', () => {
   })
 
   it('marks positive values as up with a plus sign', () => {
-    expect(signColorClass(1)).toBe('text-rose-500')
-    expect(signColorClass(0.01)).toBe('text-rose-500')
+    expect(signColorClass(1)).toBe('text-bull')
+    expect(signColorClass(0.01)).toBe('text-bull')
     expect(signPrefix(1)).toBe('+')
     expect(signPrefix(0.01)).toBe('+')
   })
 
   it('marks negative values as down without a plus sign', () => {
-    expect(signColorClass(-1)).toBe('text-emerald-500')
-    expect(signColorClass(-0.01)).toBe('text-emerald-500')
+    expect(signColorClass(-1)).toBe('text-bear')
+    expect(signColorClass(-0.01)).toBe('text-bear')
     expect(signPrefix(-1)).toBe('')
     expect(signPrefix(-0.01)).toBe('')
   })

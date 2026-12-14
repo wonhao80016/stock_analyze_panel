@@ -6,9 +6,7 @@ import { formatVolume, useVolumeUnit } from '@/lib/volumeUnit'
 import { ListColumnCustomizer } from '@/components/ListColumnCustomizer'
 import { INFO_GROUPS, type ColumnConfig } from '@/lib/stock-info-fields'
 import { resolveTurnoverRate } from '@/lib/turnoverRate'
-
-const BULL = '#C74040'
-const BEAR = '#2D9B65'
+import { useChartTheme } from '@/lib/theme'
 
 interface Props {
   symbol: string
@@ -62,7 +60,7 @@ function renderExtInline(
   return (
     <span className="inline-flex flex-wrap items-center gap-0.5">
       {shown.map((tag, i) => (
-        <span key={i} className="inline-block px-1 rounded text-[10px] leading-tight text-yellow-500 bg-yellow-500/10">
+        <span key={i} className="inline-block px-1 rounded text-[10px] leading-tight text-secondary bg-elevated">
           {tag}
         </span>
       ))}
@@ -99,6 +97,7 @@ export function StockInfoBar({
   // ext 標籤展開狀態：按 symbol::colId，切股/切字段時互不干擾
   const [expandedExt, setExpandedExt] = useState<Set<string>>(new Set())
   const [volumeUnit] = useVolumeUnit()
+  const ct = useChartTheme()
 
   const toggleExtExpand = (key: string) => {
     setExpandedExt(prev => {
@@ -125,7 +124,7 @@ export function StockInfoBar({
   const chg = prevClose ? close - prevClose : 0
   const chgPct = prevClose ? chg / prevClose * 100 : 0
   const isUp = chg >= 0
-  const clr = isUp ? BULL : BEAR
+  const clr = isUp ? ct.up : ct.down
 
   const totalShares = stockInfo?.total_shares
   const marketCap = totalShares ? close * totalShares : null
@@ -194,9 +193,9 @@ export function StockInfoBar({
     <div className="px-2 pb-3 font-mono text-[12px] select-none space-y-1">
       {/* Row 1: code, name, price, change, change% */}
       <div className="flex items-baseline gap-x-3 flex-wrap">
-        <span className="text-foreground font-bold text-sm tracking-wide">{symbol}</span>
+        <span className="text-foreground font-medium text-sm tracking-wide">{symbol}</span>
         <span className="text-secondary font-medium">{displayName}</span>
-        <span style={{ color: clr }} className="text-lg font-bold tabular-nums">
+        <span style={{ color: clr }} className="text-lg font-semibold tabular-nums">
           {fmtPrice(close)}
         </span>
         <span style={{ color: clr }} className="tabular-nums">

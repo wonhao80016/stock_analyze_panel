@@ -90,7 +90,7 @@ function DataSourceBadge({ providerName }: { providerName: string }) {
       <span className="min-w-0 truncate text-[11px] font-medium text-secondary group-hover:text-foreground transition-colors">
         {providerName || '台灣官方資料源'}
       </span>
-      <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-emerald-500" />
+      <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-accent" />
       <span className="ml-auto text-[11px] leading-none text-muted">
         官方公開
       </span>
@@ -671,9 +671,9 @@ export function Layout() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-4 left-1/2 z-[9998] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] font-medium text-warning shadow-lg backdrop-blur-md"
+            className="fixed bottom-4 left-1/2 z-[9998] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/30 bg-surface px-2.5 py-1 text-[11px] font-medium text-warning shadow-lg"
           >
-            <WifiOff className="h-3 w-3 shrink-0 animate-pulse" />
+            <WifiOff className="h-3 w-3 shrink-0" />
             與服務連線已中斷 · 正在重連
           </div>
         )}

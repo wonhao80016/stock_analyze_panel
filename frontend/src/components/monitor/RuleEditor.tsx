@@ -95,9 +95,9 @@ const VOL_RATIO_CHIP: QuickConditionChip = {
 
 const STRATEGY_SOURCE_META = {
   builtin: { label: '內建', className: 'border-accent/25 bg-accent/10 text-accent' },
-  custom: { label: '自訂', className: 'border-emerald-400/25 bg-emerald-400/10 text-emerald-400' },
-  ai: { label: 'AI', className: 'border-amber-400/25 bg-amber-400/10 text-amber-400' },
-  composite: { label: '疊加', className: 'border-teal-500/25 bg-teal-500/10 text-teal-400' },
+  custom: { label: '自訂', className: 'border-border bg-elevated text-secondary' },
+  ai: { label: 'AI', className: 'border-border bg-elevated text-secondary' },
+  composite: { label: '疊加', className: 'border-border bg-elevated text-secondary' },
 } as const
 
 const emptyRule = (preset?: Partial<MonitorRule>): MonitorRule => ({
@@ -701,7 +701,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               </button>
             ))}
           </div>
-          {indexRemovedNotice && <p className="text-[10px] text-amber-600 dark:text-amber-400">{indexRemovedNotice}</p>}
+          {indexRemovedNotice && <p className="text-[10px] text-warning">{indexRemovedNotice}</p>}
         </div>
       )}
 
@@ -1154,7 +1154,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       {symbolSearch.data.results.map(r => (
                         <button key={r.symbol} onClick={() => addSymbol(r.symbol)} className="block w-full px-2 py-1 text-left text-[11px] hover:bg-elevated cursor-pointer">
                           <span className="font-mono text-foreground/80">{r.symbol}</span>
-                          {(() => { const b = boardTag(r.symbol); return b && <span className={`ml-1 inline-flex items-center justify-center rounded px-0.5 text-[9px] font-bold leading-tight border ${b.color}`}>{b.label}</span> })()}
+                          {(() => { const b = boardTag(r.symbol); return b && <span className={`ml-1 inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span> })()}
                           <span className="ml-1 text-muted">{r.name}</span>
                         </button>
                       ))}
@@ -1203,7 +1203,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       return (
                         <span key={sym} className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-1.5 py-0.5 text-[10px] text-secondary">
                           <span className="max-w-24 truncate text-foreground/90" title={name ? `${name} ${sym}` : sym}>{name ?? sym}</span>
-                          {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-bold leading-tight border ${b.color}`}>{b.label}</span>}
+                          {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span>}
                           <span className="font-mono text-[9px] tabular-nums text-muted">{sym}</span>
                           <button
                             onClick={() => setDraft(d => ({ ...d, symbols: d.symbols.filter(s => s !== sym) }))}
@@ -1283,7 +1283,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                             <span className="max-w-24 truncate text-foreground/90" title={groupNameBySymbol[sym] ? `${groupNameBySymbol[sym]} ${sym}` : sym}>
                               {groupNameBySymbol[sym] ?? sym}
                             </span>
-                            {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-bold leading-tight border ${b.color}`}>{b.label}</span>}
+                            {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span>}
                             <span className="font-mono text-[9px] tabular-nums text-muted">{sym}</span>
                           </span>
                         )
@@ -1487,7 +1487,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               依當天策略排名：與選股頁相同的全市場排序，同分依代號排序。只有前 N 名算入選股結果並通知買入訊號，賣出訊號不受限制；缺評分的股票與沒有評分的策略不列入排名。留空表示不限。
             </p>
             {hasLegacyScoreRange && (
-              <div className="mt-2 rounded-btn border border-amber-400/30 bg-amber-400/10 p-2.5 text-[10px] leading-relaxed text-amber-400">
+              <div className="mt-2 rounded-btn border border-warning/30 bg-warning/10 p-2.5 text-[10px] leading-relaxed text-warning">
                 <div className="font-medium">
                   評分範圍 {draft.score_min ?? '不限'} 至 {draft.score_max ?? '不限'}（相對分數，已不建議使用）
                 </div>
@@ -1497,7 +1497,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 <button
                   type="button"
                   onClick={() => setDraft(d => ({ ...d, score_min: null, score_max: null }))}
-                  className="mt-2 rounded-btn border border-amber-400/40 px-2 py-1 text-[10px] hover:bg-amber-400/15 cursor-pointer"
+                  className="mt-2 rounded-btn border border-warning/40 px-2 py-1 text-[10px] hover:bg-warning/15 cursor-pointer"
                 >
                   移除評分範圍
                 </button>
@@ -1590,7 +1590,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
             <span className="text-[11px] text-foreground">LINE</span>
             <span className="text-[9px] text-muted">Messaging API</span>
             {(draft.webhook_channels ?? []).includes('line') && (
-              <span className={`ml-auto text-[9px] ${lineConfigured ? 'text-emerald-500' : 'text-warning'}`}>
+              <span className={`ml-auto text-[9px] ${lineConfigured ? 'text-secondary' : 'text-warning'}`}>
                 {lineConfigured ? '已配置' : '未配置'}
               </span>
             )}
@@ -1607,7 +1607,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
             <span className="text-[11px] text-foreground">Telegram</span>
             <span className="text-[9px] text-muted">Bot API</span>
             {(draft.webhook_channels ?? []).includes('telegram') && (
-              <span className={`ml-auto text-[9px] ${telegramConfigured ? 'text-emerald-500' : 'text-warning'}`}>
+              <span className={`ml-auto text-[9px] ${telegramConfigured ? 'text-secondary' : 'text-warning'}`}>
                 {telegramConfigured ? '已配置' : '未配置'}
               </span>
             )}

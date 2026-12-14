@@ -99,10 +99,10 @@ function Header({ response }: { response?: TaiwanMonthlyRevenueResponse }) {
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id="taiwan-monthly-revenue-heading" className="text-sm font-bold text-foreground">月營收走勢</h3>
+        <h3 id="taiwan-monthly-revenue-heading" className="text-sm font-medium text-foreground">月營收走勢</h3>
         <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">歷史參考・僅供顯示</span>
         {response?.applicable && response.accumulating && (
-          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600">
+          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
             累積中（已存 {response.months.length}／{response.target_months} 月）
           </span>
         )}
@@ -226,8 +226,8 @@ export function TaiwanMonthlyRevenue({ symbol, response, isLoading, isError, isF
     <section aria-labelledby="taiwan-monthly-revenue-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
       <Header response={isError ? undefined : current} />
       {isError ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-rose-500">
+        <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">
+          <div className="flex items-center gap-2 font-medium text-danger">
             <AlertTriangle className="h-4 w-4" />
             月營收暫時讀取失敗
           </div>

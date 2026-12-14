@@ -11,7 +11,6 @@
  * 判斷邏輯本身完全依賴 backend 已經算好的 canonical 欄位 (is_stale /
  * freshness_class / status)，不在前端重新用 Date.now() - quote_time 猜測是否過期。
  */
-import { Activity } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 /** Watchlist 用的是 TaiwanSourceMeta；StockDetail header 用的是較精簡的
@@ -98,11 +97,18 @@ export function freshnessLabel(meta: TaiwanQuoteMetaLike | null | undefined): Fr
 }
 
 const TONE_CLASS: Record<FreshnessLabel['tone'], string> = {
-  realtime: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-  delayed: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
-  snapshot: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30',
-  stale: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30',
-  unknown: 'bg-surface text-muted border-border',
+  realtime: 'text-secondary',
+  delayed: 'text-muted',
+  snapshot: 'text-muted',
+  stale: 'text-warning',
+  unknown: 'text-muted',
+}
+
+function stampTime(quoteTime: string | null | undefined, isFallback: boolean): string | null {
+  if (quoteTime === undefined) return null
+  const text = formatQuoteTime(quoteTime, isFallback)
+  if (text === '時間不可用') return null
+  return /^\d{2}:\d{2}:\d{2}$/.test(text) ? text.slice(0, 5) : text
 }
 
 /** 精簡「資料新鮮度 / 來源」徽章 — Watchlist / Monitor / StockDetail header 共用，
@@ -113,13 +119,13 @@ export function DataQualityBadge({
   className,
 }: {
   meta: TaiwanQuoteMetaLike | null | undefined
-  /** 報價時間 (TaiwanRealtimeQuote.quote_time，與 source_meta 平行的欄位，非其
-   * 子欄位) — 選填，提供時會附進 tooltip，方便使用者知道「資料大概幾點」。 */
+  /** TaiwanRealtimeQuote.quote_time, a sibling of source_meta; when given it is shown as HH:mm and in the tooltip. */
   quoteTime?: string | null
   className?: string
 }) {
   const info = freshnessLabel(meta)
   if (!info || !meta) return null
+  const time = stampTime(quoteTime, meta.status === 'daily_fallback')
 
   const tooltip = [
     `來源: ${formatQuoteSource(meta.source)}`,
@@ -134,13 +140,14 @@ export function DataQualityBadge({
     <span
       title={tooltip}
       className={cn(
-        'cursor-help inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] border',
+        'inline-flex cursor-help items-center gap-1.5 whitespace-nowrap text-[11px] leading-none',
         TONE_CLASS[info.tone],
         className,
       )}
     >
-      <Activity className="h-2.5 w-2.5" />
+      {info.tone === 'realtime' && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
       {info.label}
+      {time && <span className="font-mono tabular-nums text-muted">{time}</span>}
     </span>
   )
 }

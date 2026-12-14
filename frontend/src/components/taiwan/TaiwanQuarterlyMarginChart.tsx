@@ -16,7 +16,7 @@ export function buildQuarterlyMarginOption(points: MarginPoint[], theme: ChartTh
   return {
     animation: false,
     backgroundColor: 'transparent',
-    color: ['#3B82F6', '#F59E0B', '#10B981'],
+    color: [theme.accent, theme.textStrong, theme.text],
     tooltip: {
       trigger: 'axis',
       backgroundColor: theme.tooltipBg,

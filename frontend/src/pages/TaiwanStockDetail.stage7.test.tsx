@@ -261,6 +261,24 @@ describe('B312 order book levels', () => {
     expect(best.textContent).toContain('賣 1')
     expect((screen.getByText('103.00').parentElement as HTMLElement).textContent).toContain('賣 3')
   })
+
+  it('colours bid and ask prices against the previous close', async () => {
+    vi.mocked(api.taiwanStockDetail).mockResolvedValue(detail('2330.TWSE', {
+      realtime: {
+        last_price: 101, change: 1, change_pct: 1, prev_close: 100, market_status: 'open',
+        bids: [[101, 1000], [100, 500], [99.5, 300]], asks: [[101.5, 1000]],
+      },
+    }) as any)
+    renderRoute()
+
+    const levelPrice = (label: string) => (screen.getByText(label).parentElement as HTMLElement).children[1]
+    await screen.findByText('賣 1')
+    expect(levelPrice('賣 1')).toHaveClass('text-bull')
+    expect(levelPrice('買 1')).toHaveClass('text-bull')
+    expect(levelPrice('買 2')).not.toHaveClass('text-bull')
+    expect(levelPrice('買 2')).not.toHaveClass('text-bear')
+    expect(levelPrice('買 3')).toHaveClass('text-bear')
+  })
 })
 
 describe('B313 chip factor card periods', () => {
@@ -302,8 +320,8 @@ describe('B315 research card colours', () => {
     } as any)
     renderRoute()
 
-    expect(await screen.findByText('5.00%')).toHaveClass('text-rose-500')
-    expect(screen.getByText('-3.00%')).toHaveClass('text-emerald-500')
-    expect(screen.getByText('2.00%')).toHaveClass('text-rose-500')
+    expect(await screen.findByText('5.00%')).toHaveClass('text-bull')
+    expect(screen.getByText('-3.00%')).toHaveClass('text-bear')
+    expect(screen.getByText('2.00%')).toHaveClass('text-bull')
   })
 })

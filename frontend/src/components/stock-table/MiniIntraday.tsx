@@ -12,6 +12,7 @@
 import { useId } from 'react'
 import type { MinuteKlineRow } from '@/lib/api'
 import { computeIntradayAverage, SESSION_MINUTES, sessionMinute } from '@/lib/intraday-chart'
+import { useChartTheme } from '@/lib/theme'
 
 export function MiniIntraday({ rows: allRows, prevClose, changePct, width = 100, height = 56 }: {
   rows: MinuteKlineRow[]
@@ -23,6 +24,7 @@ export function MiniIntraday({ rows: allRows, prevClose, changePct, width = 100,
   height?: number
 }) {
   const rawId = useId()
+  const ct = useChartTheme()
   const rows = allRows?.filter(row => sessionMinute(row.datetime) != null) ?? []
   // 空數據：返回等尺寸佔位
   if (rows.length < 2) {
@@ -31,10 +33,9 @@ export function MiniIntraday({ rows: allRows, prevClose, changePct, width = 100,
 
   const gradId = rawId.replace(/:/g, '')
 
-  const BULL = '#C74040'
-  const BEAR = '#2D9B65'
+  const BULL = ct.up
+  const BEAR = ct.down
   const LINE_PREV_CLOSE = '#7A7A85'   // 昨收基準線: 深灰實線
-  const LINE_AVG = '#E0B84A'          // 均線: 暖黃
 
   const W = width
   const H = height
@@ -110,7 +111,7 @@ export function MiniIntraday({ rows: allRows, prevClose, changePct, width = 100,
       <polyline
         points={avgPoints}
         fill="none"
-        stroke={LINE_AVG}
+        stroke={ct.avg}
         strokeWidth={0.8}
         strokeLinejoin="round"
         strokeLinecap="round"

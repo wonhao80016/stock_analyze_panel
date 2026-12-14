@@ -52,7 +52,7 @@ export function SignalPicker({ signals, onChange, kind, variant = 'panel', built
   const customActive = isEntry
     ? 'border-accent/50 bg-accent/10 text-accent'
     : 'border-warning/50 bg-warning/10 text-warning'
-  const customIdle = 'border-amber-400/30 bg-amber-400/5 text-secondary hover:border-amber-400/50 hover:text-amber-400'
+  const customIdle = 'border-border bg-elevated text-secondary hover:border-accent/40 hover:text-foreground'
 
   const btnCls = variant === 'dialog'
     ? 'rounded px-1.5 py-0.5 text-[10px] font-medium border transition-colors cursor-pointer'

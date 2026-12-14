@@ -95,7 +95,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           className={cn(
-            'group relative flex flex-col rounded-xl border p-3 text-xs transition-all shadow-sm',
+            'group relative flex flex-col rounded-xl border p-3 text-xs transition-colors shadow-sm',
             r.enabled
               ? 'border-border/80 bg-surface/90 hover:border-accent/40'
               : 'border-border/40 bg-elevated/20 opacity-60'
@@ -113,13 +113,14 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
                 onClick={() => toggleMut.mutate(r)}
                 title={r.enabled ? '點擊停用' : '點擊啟用'}
                 className={cn(
-                  'p-1.5 rounded-lg border transition-all cursor-pointer',
+                  'relative p-1.5 rounded-lg border transition-colors cursor-pointer',
                   r.enabled
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    ? 'border-border bg-elevated text-foreground'
                     : 'border-border text-muted hover:bg-elevated'
                 )}
               >
                 <Power className="h-3 w-3" />
+                {r.enabled && <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent" />}
               </button>
               <button
                 onClick={() => onEdit(r)}
@@ -163,7 +164,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
             )}
           </div>
           {r.runtime_warning && (
-            <div className="mt-2 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-600 dark:text-amber-400">
+            <div className="mt-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-[11px] text-warning">
               {r.runtime_warning}
             </div>
           )}

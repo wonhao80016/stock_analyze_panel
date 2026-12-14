@@ -172,11 +172,11 @@ export function TaiwanStockCompare() {
   return (
     <div className="flex flex-col min-h-screen bg-base text-foreground pb-12">
       {/* 頂部導航列 */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/90 px-4 py-2.5 backdrop-blur-md">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5">
         <div className="flex items-center gap-3">
           <button
             onClick={goBack}
-            className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-base px-2.5 py-1 text-xs font-medium text-muted hover:border-accent/50 hover:text-foreground transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-base px-2.5 py-1 text-xs font-medium text-muted hover:border-accent/50 hover:text-foreground transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>返回</span>
@@ -203,12 +203,12 @@ export function TaiwanStockCompare() {
             {selected.map(sym => (
               <span
                 key={sym}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-mono font-bold text-accent"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-mono font-medium text-accent"
               >
                 {sym}
                 <button
                   onClick={() => removeSymbol(sym)}
-                  className="hover:text-red-400 transition-colors cursor-pointer"
+                  className="hover:text-danger transition-colors cursor-pointer"
                   aria-label={`移除 ${sym}`}
                 >
                   <X className="h-3 w-3" />
@@ -253,7 +253,7 @@ export function TaiwanStockCompare() {
                       className="flex w-full items-center justify-between rounded-lg p-2 text-left hover:bg-surface transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-accent">{item.symbol}</span>
+                        <span className="font-mono text-xs font-medium text-accent">{item.symbol}</span>
                         <span className="text-xs font-medium text-foreground">{item.name}</span>
                       </div>
                       <span className="text-[10px] text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
@@ -296,7 +296,7 @@ export function TaiwanStockCompare() {
               <div className="py-8 text-center text-xs text-muted">載入比較資料中...</div>
             )}
             {comparisonQuery.isError && (
-              <div className="p-3 bg-red-950/30 border border-red-900/50 rounded-lg text-xs text-red-400 flex items-center gap-2">
+              <div className="p-3 bg-danger/5 border border-danger/30 rounded-lg text-xs text-danger flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{comparisonErrorMessage}</span>
               </div>
@@ -305,7 +305,7 @@ export function TaiwanStockCompare() {
             {data && (
               <>
                 {data.unsupported_symbols.length > 0 && (
-                  <div className="p-2.5 bg-amber-950/30 border border-amber-900/50 rounded-lg text-[11px] text-amber-400">
+                  <div className="p-2.5 bg-warning/5 border border-warning/30 rounded-lg text-[11px] text-warning">
                     無法解析之代碼：{data.unsupported_symbols.join(', ')}
                   </div>
                 )}
@@ -317,7 +317,7 @@ export function TaiwanStockCompare() {
                           比較維度
                         </th>
                         {data.instruments.map(inst => (
-                          <th key={inst.symbol} className="text-left py-2 px-3 font-mono font-bold text-foreground min-w-[140px]">
+                          <th key={inst.symbol} className="text-left py-2 px-3 font-mono font-medium text-foreground min-w-[140px]">
                             <div>{inst.context.identity.name}</div>
                             <div className="text-[10px] text-muted font-normal">{inst.symbol}</div>
                           </th>
@@ -405,7 +405,7 @@ export function TaiwanStockCompare() {
                   <p
                     className={cn(
                       'text-[10px]',
-                      freshnessCaption.tone === 'amber' ? 'text-amber-400' : 'text-muted',
+                      freshnessCaption.tone === 'amber' ? 'text-warning' : 'text-muted',
                     )}
                   >
                     {freshnessCaption.text}（所有標的共用同一交易日資料，無前視偏誤）

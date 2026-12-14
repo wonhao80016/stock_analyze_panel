@@ -207,10 +207,10 @@ export function PriceAlertDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-4" {...backdrop}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-4" {...backdrop}>
       <div role="dialog" aria-modal="true" aria-labelledby="price-alert-title" className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-2xl" onClick={event => event.stopPropagation()}>
         <header className="flex items-center gap-3 border-b border-border/60 px-5 py-3.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-sky-400/25 bg-sky-400/10 text-sky-400">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border bg-elevated text-secondary">
             <Bell className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
@@ -233,9 +233,9 @@ export function PriceAlertDialog({
             { key: 'create', label: '新建提醒' },
             { key: 'existing', label: `已有提醒 ${pointRules.length}` },
           ] as const).map(item => (
-            <button key={item.key} onClick={() => setTab(item.key)} className={`relative px-4 text-xs font-medium transition-colors ${tab === item.key ? 'text-sky-400' : 'text-muted hover:text-foreground'}`}>
+            <button key={item.key} onClick={() => setTab(item.key)} className={`relative px-4 text-xs font-medium transition-colors ${tab === item.key ? 'text-accent' : 'text-muted hover:text-foreground'}`}>
               {item.label}
-              {tab === item.key && <span className="absolute inset-x-2 bottom-0 h-0.5 bg-sky-400" />}
+              {tab === item.key && <span className="absolute inset-x-2 bottom-0 h-0.5 bg-accent" />}
             </button>
           ))}
         </div>
@@ -257,7 +257,7 @@ export function PriceAlertDialog({
               <label className="space-y-1.5">
                 <span className="text-[11px] text-muted">目標價格</span>
                 <div className="relative">
-                  <input type="number" min="0" step="0.01" value={target} onChange={event => updateTarget(event.target.value)} className="h-9 w-full rounded-md border border-border bg-base px-3 pr-14 font-mono text-sm text-foreground focus:border-sky-400/50 focus:outline-none" />
+                  <input type="number" min="0" step="0.01" value={target} onChange={event => updateTarget(event.target.value)} className="h-9 w-full rounded-md border border-border bg-base px-3 pr-14 font-mono text-sm text-foreground focus:border-accent/50 focus:outline-none" />
                   {targetValid && currentPrice != null && (
                     <span className={`absolute right-3 top-2.5 font-mono text-[10px] ${targetValue >= currentPrice ? 'text-bull' : 'text-bear'}`}>
                       {((targetValue / currentPrice - 1) * 100).toFixed(2)}%
@@ -287,13 +287,13 @@ export function PriceAlertDialog({
                       ) : group.levels.map(level => {
                         const selected = Math.abs(Number(target) - level.value) < 0.005
                         return (
-                          <button key={`${level.type}-${level.value}`} onClick={() => selectLevel(level)} className={`flex h-10 w-full items-center gap-2 px-1.5 text-left transition-colors hover:bg-elevated/60 ${selected ? 'bg-sky-400/[0.08]' : ''}`}>
+                          <button key={`${level.type}-${level.value}`} onClick={() => selectLevel(level)} className={`flex h-10 w-full items-center gap-2 px-1.5 text-left transition-colors hover:bg-elevated/60 ${selected ? 'bg-accent/[0.08]' : ''}`}>
                             <span className="min-w-0 flex-1">
-                              <span className={`block truncate text-[11px] ${selected ? 'text-sky-300' : 'text-foreground'}`}>{level.label}</span>
+                              <span className={`block truncate text-[11px] ${selected ? 'text-accent' : 'text-foreground'}`}>{level.label}</span>
                               <span className="block truncate text-[9px] text-muted">{levelGroupLabel(level)}</span>
                             </span>
                             <span className="shrink-0 font-mono text-xs text-secondary">{level.value.toFixed(2)}</span>
-                            <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${selected ? 'border-sky-400 bg-sky-400 text-white' : 'border-border text-transparent'}`}>
+                            <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${selected ? 'border-accent bg-accent text-accent-fg' : 'border-border text-transparent'}`}>
                               <Check className="h-2.5 w-2.5" />
                             </span>
                           </button>
@@ -322,14 +322,14 @@ export function PriceAlertDialog({
               <span className="text-[11px] text-muted">通知渠道</span>
               <div className="mt-2 flex flex-wrap gap-4">
                 <label className="inline-flex items-center gap-2 text-xs text-foreground">
-                  <input type="checkbox" checked disabled className="h-3.5 w-3.5 accent-sky-500" />站內
+                  <input type="checkbox" checked disabled className="h-3.5 w-3.5 accent-accent" />站內
                 </label>
                 {([
                   { key: 'line', label: 'LINE', configured: !!prefs?.line_configured },
                   { key: 'telegram', label: 'Telegram', configured: !!prefs?.telegram_configured },
                 ]).map(channel => (
                   <label key={channel.key} className={`inline-flex items-center gap-2 text-xs ${channel.configured ? 'text-foreground' : 'text-muted/60'}`}>
-                    <input type="checkbox" checked={channels.includes(channel.key)} disabled={!channel.configured} onChange={() => toggleChannel(channel.key)} className="h-3.5 w-3.5 accent-sky-500" />
+                    <input type="checkbox" checked={channels.includes(channel.key)} disabled={!channel.configured} onChange={() => toggleChannel(channel.key)} className="h-3.5 w-3.5 accent-accent" />
                     {channel.label}
                     {!channel.configured && <span className="text-[9px]">未配置</span>}
                   </label>
@@ -351,7 +351,7 @@ export function PriceAlertDialog({
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <Bell className="h-6 w-6 text-muted/50" />
                 <span className="mt-2 text-xs text-muted">暫無點位提醒</span>
-                <button onClick={() => setTab('create')} className="mt-3 text-xs text-sky-400 hover:text-sky-300">新建提醒</button>
+                <button onClick={() => setTab('create')} className="mt-3 text-xs text-accent hover:text-accent/80">新建提醒</button>
               </div>
             ) : (
               <div className="divide-y divide-border/50 border-y border-border/50">
@@ -367,7 +367,7 @@ export function PriceAlertDialog({
                         <span className="block truncate text-xs text-foreground">{rule.name}</span>
                         <span className="mt-0.5 block font-mono text-[10px] text-muted">{isUp ? '漲至' : '跌至'} {alert.target.toFixed(2)} · {COOLDOWNS.find(item => item.value === rule.cooldown_seconds)?.label ?? `${rule.cooldown_seconds} 秒`}</span>
                       </span>
-                      <button role="switch" aria-checked={rule.enabled} onClick={() => toggle.mutate(rule)} disabled={toggle.isPending} className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${rule.enabled ? 'bg-sky-500' : 'bg-elevated'}`} title={rule.enabled ? '停用' : '啟用'}>
+                      <button role="switch" aria-checked={rule.enabled} onClick={() => toggle.mutate(rule)} disabled={toggle.isPending} className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${rule.enabled ? 'bg-accent' : 'bg-elevated'}`} title={rule.enabled ? '停用' : '啟用'}>
                         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${rule.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
                       </button>
                       {confirmDelete === rule.id ? (
@@ -386,13 +386,13 @@ export function PriceAlertDialog({
         )}
 
         <footer className="flex min-h-14 items-center justify-between gap-3 border-t border-border/60 bg-base/30 px-5 py-2.5">
-          <Link to="/monitor" onClick={onClose} className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-sky-400">
+          <Link to="/monitor" onClick={onClose} className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-accent">
             監控中心<ExternalLink className="h-3 w-3" />
           </Link>
           <div className="flex items-center gap-2">
             <button onClick={onClose} className="h-8 rounded-md border border-border px-3 text-xs text-secondary hover:text-foreground">取消</button>
             {tab === 'create' && (
-              <button onClick={() => save.mutate()} disabled={!targetValid || alreadyReached || duplicate || save.isPending} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-sky-500 px-4 text-xs font-medium text-white transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40">
+              <button onClick={() => save.mutate()} disabled={!targetValid || alreadyReached || duplicate || save.isPending} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40">
                 {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bell className="h-3.5 w-3.5" />}
                 創建提醒
               </button>

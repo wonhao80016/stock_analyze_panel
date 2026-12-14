@@ -96,7 +96,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
             key={key}
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="group relative flex overflow-hidden rounded-xl border border-border/70 bg-surface/80 shadow-sm hover:border-accent/40 transition-all p-3 text-xs"
+            className="group relative flex overflow-hidden rounded-xl border border-border/70 bg-surface/80 shadow-sm hover:border-accent/40 transition-colors p-3 text-xs"
           >
             {/* 左側彩色指示條 */}
             <div className={cn('absolute left-0 top-0 bottom-0 w-1', sevCfg.bar)} />
@@ -113,14 +113,14 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                     <button
                       type="button"
                       onClick={() => openPreview(alert.symbol!, alert.name ?? undefined)}
-                      className="font-mono font-bold text-accent hover:underline flex items-center gap-0.5 cursor-pointer"
+                      className="font-mono font-medium text-accent hover:underline flex items-center gap-0.5 cursor-pointer"
                     >
                       {alert.symbol}
                       {alert.name && <span className="text-foreground ml-1 font-sans font-medium">({alert.name})</span>}
                     </button>
                   )}
                   {isTaiwan && (
-                    <span className="rounded bg-sky-500/10 px-1 py-0.2 text-[9px] font-medium text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                    <span className="rounded bg-elevated px-1 py-0.2 text-[9px] font-medium text-secondary border border-border">
                       台股即時
                     </span>
                   )}
@@ -141,7 +141,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                       onClick={() => deleteMut.mutate(recordId)}
                       disabled={deleteMut.isPending}
                       title="刪除這筆記錄"
-                      className="inline-flex h-5 w-5 items-center justify-center rounded border border-transparent text-muted opacity-0 transition-all hover:border-danger/40 hover:text-danger group-hover:opacity-100 cursor-pointer disabled:cursor-not-allowed"
+                      className="inline-flex h-5 w-5 items-center justify-center rounded border border-transparent text-muted opacity-0 transition-[color,border-color,opacity] hover:border-danger/40 hover:text-danger group-hover:opacity-100 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -161,7 +161,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                     <span>價格: <strong className="text-foreground font-semibold">{alert.price.toFixed(2)}</strong></span>
                   )}
                   {alert.change_pct != null && (
-                    <span className={alert.change_pct > 0 ? 'text-rose-500 font-semibold' : 'text-emerald-500 font-semibold'}>
+                    <span className={alert.change_pct > 0 ? 'text-bull font-semibold' : 'text-bear font-semibold'}>
                       {fmtPct(alert.change_pct)}
                     </span>
                   )}

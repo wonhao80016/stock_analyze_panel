@@ -15,6 +15,7 @@ import { DatePicker } from '@/components/DatePicker'
 import { RuleEditor } from '@/components/monitor/RuleEditor'
 import { PriceAlertDialog } from '@/components/stock-analysis/PriceAlertDialog'
 import { buildMonitorPriceLines } from '@/lib/price-alerts'
+import { useChartTheme } from '@/lib/theme'
 import { usePreferences, useQuoteStatus } from '@/lib/useSharedQueries'
 import { setFocusSymbol, clearFocusSymbol } from '@/lib/useQuoteStream'
 import { useDialogBackdrop } from '@/lib/useDialogBackdrop'
@@ -103,9 +104,10 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
     queryFn: api.monitorRulesList,
     enabled: !!symbol,
   })
+  const ct = useChartTheme()
   const monitorPriceLines = useMemo(
-    () => symbol ? buildMonitorPriceLines(monitorRules.data?.rules ?? [], symbol) : [],
-    [monitorRules.data?.rules, symbol],
+    () => symbol ? buildMonitorPriceLines(monitorRules.data?.rules ?? [], symbol, ct) : [],
+    [monitorRules.data?.rules, symbol, ct],
   )
   const inWatchlist = (watchlist.data?.symbols ?? []).some((s: any) => s.symbol === symbol)
 
@@ -190,7 +192,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60"
             {...backdrop}
           />
 
@@ -201,7 +203,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              'relative rounded-card border border-border bg-base shadow-2xl overflow-hidden flex flex-col transition-all duration-200 ease-smooth',
+              'relative rounded-card border border-border bg-base shadow-2xl overflow-hidden flex flex-col transition-[width,height,max-width,max-height] duration-200 ease-smooth',
               maximized ? 'w-screen h-screen max-w-none max-h-none' : 'w-[92vw] max-w-[1100px] max-h-[95vh]',
             )}
           >
@@ -211,7 +213,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {(() => {
                   const board = symbol ? boardTag(symbol) : null
                   return board ? (
-                    <span className={`inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[9px] font-bold leading-none border ${board.color}`}>
+                    <span className={`inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
                       {board.label}
                     </span>
                   ) : null
@@ -314,7 +316,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     type="button"
                     onClick={() => toggleWatchlist.mutate({ action: 'remove' })}
                     disabled={toggleWatchlist.isPending}
-                    className="rounded-btn p-1.5 text-[#FACC15] transition-colors cursor-pointer hover:bg-elevated disabled:opacity-50"
+                    className="rounded-btn p-1.5 text-accent transition-colors cursor-pointer hover:bg-elevated disabled:opacity-50"
                     title="移出自選"
                     aria-label={`將 ${symbol} 移出自選`}
                   >
@@ -346,7 +348,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {/* 加監控 */}
                 <button
                   onClick={() => setShowMonitorEditor(true)}
-                  className="p-1.5 rounded-btn text-amber-400 hover:bg-amber-400/10 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-btn text-secondary hover:bg-elevated hover:text-foreground transition-colors cursor-pointer"
                   title="加監控"
                 >
                   <RadioTower className="h-4 w-4" />
@@ -398,10 +400,10 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
 
             {/* 觸發信息條 (來自監控觸發記錄) */}
             {triggerInfo && (
-              <div className="flex items-center gap-4 border-b border-amber-400/20 bg-amber-400/[0.06] px-5 py-2 shrink-0">
+              <div className="flex items-center gap-4 border-b border-border bg-elevated/60 px-5 py-2 shrink-0">
                 {/* 左: 觸發標記 + 時間 */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] font-semibold text-amber-400">⚡ 觸發</span>
+                  <span className="text-[10px] font-semibold text-accent">觸發</span>
                   {triggerInfo.ts && (
                     <span className="text-[11px] text-secondary font-mono">
                       {new Date(triggerInfo.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
@@ -415,7 +417,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     <span className="text-[11px] font-mono text-foreground/80">{triggerInfo.price.toFixed(2)}</span>
                   )}
                   {triggerInfo.changePct != null && (
-                    <span className={`text-[11px] font-mono font-medium ${triggerInfo.changePct >= 0 ? 'text-danger' : 'text-bear'}`}>
+                    <span className={`text-[11px] font-mono font-medium ${triggerInfo.changePct >= 0 ? 'text-bull' : 'text-bear'}`}>
                       {triggerInfo.changePct >= 0 ? '+' : ''}{(triggerInfo.changePct * 100).toFixed(2)}%
                     </span>
                   )}

@@ -276,7 +276,7 @@ export function DataSourceEditor({
             </Field>
 
             <div className="pt-2 border-t border-border/30 space-y-1.5">
-              <div className="text-[10px] uppercase tracking-widest text-muted">資料集</div>
+              <div className="text-[10px] text-muted">資料集</div>
               {DATASETS.map(key => {
                 const enabled = !!config.datasets[key]
                 return (
@@ -295,7 +295,7 @@ export function DataSourceEditor({
                       <span className="flex-1">{DATASET_LABEL[key]}</span>
                       {enabled
                         ? <span className="text-[9px] text-accent">已設定</span>
-                        : <span className="text-[9px] text-muted/50">回退內建</span>
+                        : <span className="text-[9px] text-muted">回退內建</span>
                       }
                     </button>
                     <Toggle
@@ -395,7 +395,7 @@ function DatasetDetail({
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-medium text-foreground">{DATASET_LABEL[datasetKey]}</h3>
-          <span className="text-[10px] text-muted/50 font-mono">{datasetKey}</span>
+          <span className="text-[10px] text-muted font-mono">{datasetKey}</span>
         </div>
         <Toggle checked={enabled} onChange={() => onToggle(!enabled)} />
       </div>
@@ -478,10 +478,10 @@ function DatasetDetail({
                 onClick={() => setShowParams(v => !v)}
                 className="w-full flex items-center gap-1.5 mb-2"
               >
-                <span className="text-[10px] uppercase tracking-widest text-muted">請求參數欄位對應</span>
+                <span className="text-[10px] text-muted">請求參數欄位對應</span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${showParams ? 'rotate-180' : ''}`} />
               </button>
-              <div className="text-[10px] text-muted/50 mb-1.5">
+              <div className="text-[10px] text-muted mb-1.5">
                 改外部介面的參數名(留空用預設)
               </div>
               <AnimatePresence initial={false}>
@@ -543,7 +543,7 @@ function DatasetDetail({
                         </>
                       )}
                       {datasetKey === 'realtime' && (
-                        <div className="col-span-full text-[10px] text-muted/50">
+                        <div className="col-span-full text-[10px] text-muted">
                           即時行情為全市場快照介面,不逐標的拉取,無需設定請求參數名。
                         </div>
                       )}
@@ -555,7 +555,7 @@ function DatasetDetail({
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <div className="text-[10px] uppercase tracking-widest text-muted">回應參數欄位對應</div>
+                <div className="text-[10px] text-muted">回應參數欄位對應</div>
                 <a
                   href="https://github.com/Itoy1212/TWstockfor_tick-stock-panel/blob/main/docs/custom-data-source.md#用-ai-生成映射配置"
                   target="_blank"
@@ -565,7 +565,7 @@ function DatasetDetail({
                   AI 幫你整理對應 →
                 </a>
               </div>
-              <div className="text-[10px] text-muted/50 mb-1.5">
+              <div className="text-[10px] text-muted mb-1.5">
                 外部欄位 → 內部欄位 · 不知道怎麼填?點上方連結用 AI 整理
               </div>
               <FieldMapEditor
@@ -628,7 +628,7 @@ function DatasetDetail({
             className="py-12 text-center"
           >
             <div className="text-sm text-muted mb-1">{DATASET_LABEL[datasetKey]} 未啟用</div>
-            <div className="text-[11px] text-muted/60">啟用後此資料集將由該自訂來源提供,未啟用則回退內建資料來源</div>
+            <div className="text-[11px] text-muted">啟用後此資料集將由該自訂來源提供,未啟用則回退內建資料來源</div>
             <button
               onClick={() => onToggle(true)}
               className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-btn bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors"
@@ -658,7 +658,7 @@ function RatioUnitsEditor({ cfg, onUpdate }: {
   }
   return (
     <div className="mt-3 space-y-1.5">
-      <div className="text-[10px] uppercase tracking-widest text-muted">比例欄位單位</div>
+      <div className="text-[10px] text-muted">比例欄位單位</div>
       {mapped.map(field => (
         <label key={field} className="flex items-center gap-2 text-xs">
           <span className="w-28 font-mono text-secondary">{field}</span>
@@ -749,7 +749,7 @@ function FieldMapEditor({
   return (
     <div className="space-y-1.5">
       {!hasValid && (
-        <div className="text-[11px] text-muted/60 py-1">填寫外部欄位名後自動生效,不需要的欄位可刪除</div>
+        <div className="text-[11px] text-muted py-1">填寫外部欄位名後自動生效,不需要的欄位可刪除</div>
       )}
       {rows.map((row) => (
         <div key={row.id} className="grid grid-cols-[1fr_auto_1.2fr_auto] gap-1.5 items-center">
@@ -794,8 +794,8 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-widest text-muted">{label}</span>
-        {hint && <span className="text-[9px] text-muted/50 normal-case">{hint}</span>}
+        <span className="text-[10px] text-muted">{label}</span>
+        {hint && <span className="text-[9px] text-muted normal-case">{hint}</span>}
       </div>
       {children}
     </div>

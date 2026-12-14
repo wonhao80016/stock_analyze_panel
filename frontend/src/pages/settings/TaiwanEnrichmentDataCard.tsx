@@ -52,11 +52,11 @@ function DatasetStatusTile({
           <span>{label}</span>
         </div>
         {status.has_data ? (
-          <span className="inline-flex items-center gap-1 text-[9px] text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded font-medium">
+          <span className="inline-flex items-center gap-1 text-[9px] text-secondary bg-elevated px-1.5 py-0.5 rounded font-medium">
             <CheckCircle2 className="h-2.5 w-2.5" /> 有資料
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[9px] text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded font-medium">
+          <span className="inline-flex items-center gap-1 text-[9px] text-warning bg-warning/10 px-1.5 py-0.5 rounded font-medium">
             <AlertCircle className="h-2.5 w-2.5" /> 缺資料
           </span>
         )}
@@ -172,11 +172,11 @@ export function TaiwanEnrichmentDataCard() {
                 三大法人與融資融券資料
               </h3>
               {isStatusLoading ? null : bothReady ? (
-                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-[10px] text-secondary bg-elevated px-2 py-0.5 rounded font-medium">
                   <CheckCircle2 className="h-3 w-3" /> 資料已就緒
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[10px] text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-[10px] text-warning bg-warning/10 px-2 py-0.5 rounded font-medium">
                   <AlertCircle className="h-3 w-3" /> 需回補
                 </span>
               )}
@@ -247,7 +247,7 @@ export function TaiwanEnrichmentDataCard() {
               </div>
               <div className="w-full bg-border rounded-full h-2 overflow-hidden">
                 <div
-                  className="bg-accent h-2 rounded-full transition-all duration-300 ease-out"
+                  className="bg-accent h-2 rounded-full transition-[width] duration-300 ease-out"
                   style={{ width: `${Math.max(5, activeJob.progress)}%` }}
                 />
               </div>

@@ -157,7 +157,7 @@ function StatsBody({ response }: { response: TaiwanSignalStatsResponse }) {
   return (
     <div className="space-y-2">
       {response.adjustment_status != null && response.adjustment_status !== 'ok' && (
-        <p className="text-[11px] text-amber-500">除權息資料不可用，報酬暫不計算。</p>
+        <p className="text-[11px] text-warning">除權息資料不可用，報酬暫不計算。</p>
       )}
       {current.length > 0 ? (
         <StatsTable signals={current} testId="signal-stats-current" />
@@ -188,7 +188,7 @@ export function TaiwanSignalStats({ symbol, query }: { symbol: string; query: Si
       </div>
       {query.isError ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span className="flex items-center gap-1.5 text-rose-500">
+          <span className="flex items-center gap-1.5 text-danger">
             <AlertTriangle className="h-3.5 w-3.5" />
             訊號統計暫時讀取失敗
           </span>

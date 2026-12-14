@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, Lock, ShieldCheck, ShieldAlert, Sparkles } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, ShieldCheck, ShieldAlert } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/cn'
@@ -138,7 +138,7 @@ export function Auth() {
           </div>
 
           {passwordChanged && !isSetup && (
-            <div className="mb-3 flex items-start gap-1.5 rounded-btn bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-600 dark:text-emerald-400">
+            <div className="mb-3 flex items-start gap-1.5 rounded-btn bg-elevated px-3 py-2 text-[11px] text-secondary">
               <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0" />
               <span>密碼已更新, 請使用新密碼重新登入</span>
             </div>
@@ -219,7 +219,6 @@ export function Auth() {
         </div>
 
         <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-muted/60">
-          <Sparkles className="h-3 w-3" />
           自託管量化工作台 · 數據完全掌握在自己手裡
         </div>
       </motion.div>

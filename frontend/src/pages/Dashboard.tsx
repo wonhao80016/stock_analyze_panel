@@ -42,11 +42,11 @@ function SectionTitle({ icon: Icon, title, hint }: { icon: typeof Activity; titl
 
 // 看板監控中心小組件 — 顯示前 10 條觸發記錄 + 更多按鈕
 const _SOURCE_BADGE: Record<string, string> = {
-  strategy: 'bg-amber-400/10 text-amber-400',
+  strategy: 'bg-elevated text-secondary',
   signal: 'bg-accent/10 text-accent',
-  price: 'bg-emerald-400/10 text-emerald-400',
-  market: 'bg-purple-500/10 text-purple-400',
-  sector: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
+  price: 'bg-elevated text-secondary',
+  market: 'bg-elevated text-secondary',
+  sector: 'bg-elevated text-secondary',
 }
 const _SOURCE_LABEL: Record<string, string> = {
   strategy: '策略', signal: '訊號', price: '價格', market: '異動', sector: '板塊',
@@ -102,7 +102,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                   {ev.symbol && (() => {
                     const board = boardTag(ev.symbol)
                     return board && (
-                      <span className={`inline-flex items-center justify-center h-3 w-3 rounded text-[7px] font-bold leading-none border ${board.color}`}>
+                      <span className={`inline-flex items-center justify-center h-3 whitespace-nowrap px-0.5 rounded text-[7px] font-medium leading-none border ${board.color}`}>
                         {board.label}
                       </span>
                     )
@@ -128,7 +128,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                         {eventMeta.action}
                       </span>
                       {sname
-                        ? <span className="truncate text-[9px] font-medium text-amber-400">「{sname}」</span>
+                        ? <span className="truncate text-[9px] font-medium text-foreground">「{sname}」</span>
                         : ev.message && <span className="truncate text-[9px] text-muted">{ev.message}</span>}
                       <span className="flex-1" />
                       <span className="text-[8px] text-muted/50 shrink-0 font-mono">
@@ -237,7 +237,7 @@ function MarketStrengthCard() {
   const label = dataIncomplete ? null : taiwanStrengthLabel(advanceRatio)
 
   return (
-    <section className="mb-1.5 rounded-card border border-border bg-surface/80 p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm">
+    <section className="mb-1.5 rounded-card border border-border bg-surface p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)]">
       <SectionTitle icon={TrendingUp} title="今日市場強弱" hint={intel.data ? `交易日 ${intel.data.trade_date}` : undefined} />
       {intel.isLoading ? (
         <div className="flex items-center gap-2 py-4 text-xs text-muted">
@@ -329,7 +329,7 @@ function IndustryStrengthCard() {
   const qualityStatus = ind.data?.data_quality?.overall_status
 
   return (
-    <section className="rounded-card border border-border bg-surface/80 p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm">
+    <section className="rounded-card border border-border bg-surface p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)]">
       <SectionTitle icon={Layers} title="產業強弱" hint={ind.data ? `${ind.data.industries.length} 大類股` : undefined} />
       {ind.isLoading ? (
         <div className="flex items-center gap-2 py-4 text-xs text-muted">
@@ -375,7 +375,7 @@ function WatchlistQuickGlance({ onStockClick }: { onStockClick: (symbol: string,
     .slice(0, 5)
 
   return (
-    <section className="rounded-card border border-border bg-surface/80 p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm">
+    <section className="rounded-card border border-border bg-surface p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)]">
       <SectionTitle icon={Eye} title="自選股動態" hint={rows.length ? `${rows.length} 檔` : undefined} />
       {enriched.isLoading ? (
         <div className="flex items-center gap-2 py-4 text-xs text-muted">
@@ -448,7 +448,7 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
   const failedNames = Object.keys(cached.data?.failures ?? {}).map(sid => nameById.get(sid) ?? sid)
 
   return (
-    <section className="mb-1.5 rounded-card border border-border bg-surface/80 p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm">
+    <section className="mb-1.5 rounded-card border border-border bg-surface p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)]">
       <SectionTitle
         icon={Target}
         title="策略當日推薦"
@@ -471,7 +471,7 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
         <p className="py-4 text-xs text-muted">目前無法讀取策略選股結果,不影響其他功能使用。</p>
       ) : hits.length === 0 && failedNames.length > 0 ? (
         <div className="py-4 text-center">
-          <p className="text-xs text-red-400">{failedNames.length} 支策略本次計算失敗，沒有選股結果</p>
+          <p className="text-xs text-danger">{failedNames.length} 支策略本次計算失敗，沒有選股結果</p>
           <p className="mt-1 break-words text-[10px] text-muted">
             {failedNames.join('、')}。失敗原因見策略庫。
           </p>
@@ -703,7 +703,7 @@ export function Dashboard() {
 
       <StrategyPicksCard onStockClick={(symbol, name) => openPreview({ symbol, name })} />
 
-      <section className="mb-1.5 rounded-card border border-border bg-surface/80 p-1.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm transition-shadow hover:shadow-[0_2px_8px_hsl(var(--border)/0.5)]">
+      <section className="mb-1.5 rounded-card border border-border bg-surface p-1.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] transition-shadow hover:shadow-[0_2px_8px_hsl(var(--border)/0.5)]">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <BellRing className="h-3.5 w-3.5 text-accent" />

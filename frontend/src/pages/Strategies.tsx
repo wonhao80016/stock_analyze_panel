@@ -35,7 +35,7 @@ function fmtPct(v: number | null | undefined) {
 function pctClass(v: number | null | undefined) {
   const x = n(v)
   if (x == null) return 'text-muted'
-  return x > 0 ? 'text-red-400' : x < 0 ? 'text-emerald-400' : 'text-secondary'
+  return x > 0 ? 'text-bull' : x < 0 ? 'text-bear' : 'text-secondary'
 }
 
 type RunState = 'hits' | 'empty' | 'failed' | 'unrun'
@@ -319,7 +319,7 @@ export function Strategies() {
             {cappedNames.length > 0 && (
               <>
                 {' '}
-                <span className="text-amber-400/90">
+                <span className="text-warning">
                   {cappedNames.join('、')} 已達各自的選股上限
                 </span>
                 ，排在上限之外的標的不會計入。
@@ -342,7 +342,7 @@ export function Strategies() {
                 aria-label={`查看 ${row.name || row.symbol} 走勢`}
                 className="flex w-full items-center gap-3 rounded-md border border-transparent bg-elevated/40 px-2 py-1.5 text-left transition-colors hover:border-border/60 hover:bg-elevated"
               >
-                <span className="w-7 shrink-0 text-center font-mono text-[13px] font-bold text-accent">
+                <span className="w-7 shrink-0 text-center font-mono text-[13px] font-medium text-accent">
                   {names.length}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -425,14 +425,14 @@ export function Strategies() {
                   </div>
                   <span className="shrink-0 font-mono text-[11px]">
                     {failure != null ? (
-                      <span className="text-red-400">計算失敗</span>
+                      <span className="text-danger">計算失敗</span>
                     ) : !ran ? (
-                      <span className="text-amber-400/90">未執行</span>
+                      <span className="text-warning">未執行</span>
                     ) : total > 0 ? (
                       <>
                         <span className="text-accent">{total} 檔</span>
                         {total === effectiveLimit(detail) && (
-                          <span className="ml-1 text-amber-400/90">已達上限</span>
+                          <span className="ml-1 text-warning">已達上限</span>
                         )}
                       </>
                     ) : (
@@ -443,11 +443,11 @@ export function Strategies() {
                 </button>
 
                 {failure != null ? (
-                  <p className="mt-1.5 break-words rounded border border-red-900/40 bg-red-950/20 px-2 py-1 text-[11px] leading-5 text-red-200/80">
+                  <p className="mt-1.5 break-words rounded border border-danger/30 bg-danger/5 px-2 py-1 text-[11px] leading-5 text-danger">
                     此策略本次計算失敗：{failure}
                   </p>
                 ) : !ran && (
-                  <p className="mt-1.5 rounded border border-amber-900/40 bg-amber-950/20 px-2 py-1 text-[11px] leading-5 text-amber-200/80">
+                  <p className="mt-1.5 rounded border border-warning/30 bg-warning/5 px-2 py-1 text-[11px] leading-5 text-warning">
                     這支策略本輪沒有執行，因此沒有結果可看 — 通常是它需要的欄位在台股沒有資料
                     （例如換手率需要流通股數，台灣官方不公布）。詳情記在後端日誌。
                   </p>

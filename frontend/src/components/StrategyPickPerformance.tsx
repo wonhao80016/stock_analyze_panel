@@ -137,7 +137,7 @@ export function StrategyPickPerformance({ nameById, onPreview }: Props) {
       {data.adjustment.status !== 'ok' && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded border border-amber-900/40 bg-amber-950/20 px-2 py-1.5 text-[11px] leading-5 text-amber-200/80"
+          className="flex items-start gap-2 rounded border border-warning/30 bg-warning/10 px-2 py-1.5 text-[11px] leading-5 text-warning"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
@@ -352,7 +352,7 @@ function HistoricalBackfill() {
         </p>
       )}
       {!!job?.failures.length && (
-        <details className="text-amber-400">
+        <details className="text-warning">
           <summary>部分尚未補算：有 {job.failures.length} 個策略日未能計算</summary>
           <ul className="max-h-40 overflow-auto">
             {job.failures.map((failure, i) => <li key={i}>
@@ -363,7 +363,7 @@ function HistoricalBackfill() {
         </details>
       )}
       {(mutation.isError || status.isError || job?.status === 'failed') && (
-        <p role="alert" className="text-amber-400">歷史回算暫時無法完成，已寫入的歷史會保留。請確認行情資料後重試。</p>
+        <p role="alert" className="text-danger">歷史回算暫時無法完成，已寫入的歷史會保留。請確認行情資料後重試。</p>
       )}
     </section>
   )
@@ -436,7 +436,7 @@ function StrategyRow({ stats: s, name, horizon, version, open, onToggle, onPrevi
             </div>
           )}
           {s.history_degraded_count > 0 && (
-            <div className="mt-0.5 text-[10px] text-amber-400/90">
+            <div className="mt-0.5 text-[10px] text-warning">
               其中 {s.history_degraded_count} 筆選股產生時歷史資料讀取不完整，結果可能與資料完整時不同
             </div>
           )}
@@ -444,12 +444,12 @@ function StrategyRow({ stats: s, name, horizon, version, open, onToggle, onPrevi
             <div className="mt-0.5 text-[10px] text-muted">依目前策略重建歷史 {s.reconstructed_count} 筆</div>
           )}
           {!!s.scoring_unavailable_count && (
-            <div className="mt-0.5 text-[10px] text-amber-400/90">
+            <div className="mt-0.5 text-[10px] text-warning">
               {s.scoring_unavailable_count} 筆缺評分資料；保留完整候選與報酬，列序不代表有效評分排名
             </div>
           )}
           {!!s.input_unavailable_days && (
-            <div className="mt-0.5 text-[10px] text-amber-400/90">{s.input_unavailable_days} 日缺必要篩選資料，未能計算歷史訊號</div>
+            <div className="mt-0.5 text-[10px] text-warning">{s.input_unavailable_days} 日缺必要篩選資料，未能計算歷史訊號</div>
           )}
         </td>
         <td className="py-1.5 pr-2 text-right font-mono">
@@ -595,7 +595,7 @@ function PickRecords({ strategyId, horizon, version, onPreview }: {
   return (
     <div>
       {calculation_issues.filter(issue => issue.status === 'input_unavailable').map(issue => (
-        <p key={issue.date} className="mb-1 text-[10px] text-amber-400">{issue.date} 缺必要篩選資料（{fieldLabels(issue.missing_fields)}），未能計算，並非零訊號。</p>
+        <p key={issue.date} className="mb-1 text-[10px] text-warning">{issue.date} 缺必要篩選資料（{fieldLabels(issue.missing_fields)}），未能計算，並非零訊號。</p>
       ))}
       <p className="mb-1 text-[10px] text-muted">
         最近 {rows.length} 筆，共 {total} 筆、{signal_days} 個訊號日。

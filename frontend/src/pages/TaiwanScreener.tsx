@@ -14,7 +14,7 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
-  Sparkles,
+  Cpu,
   Loader2,
   BarChart3,
   TrendingUp,
@@ -735,9 +735,9 @@ export function TaiwanScreener() {
             <div className="bg-base border border-border rounded-lg p-2.5 flex flex-col justify-between">
               <span className="text-muted text-[11px]">漲跌停家數</span>
               <div className="flex items-center gap-2 mt-1 font-mono font-medium">
-                <span className="text-bull font-bold">{intelData.market_totals.upper_limit_count} 漲停</span>
+                <span className="text-bull font-medium">{intelData.market_totals.upper_limit_count} 漲停</span>
                 <span className="text-muted/60">|</span>
-                <span className="text-bear font-bold">{intelData.market_totals.lower_limit_count} 跌停</span>
+                <span className="text-bear font-medium">{intelData.market_totals.lower_limit_count} 跌停</span>
               </div>
               <span className="text-[10px] text-muted mt-1">法定價格限制 (排除無限制)</span>
             </div>
@@ -1093,7 +1093,7 @@ export function TaiwanScreener() {
                         </span>
                       ) : '—'}
                     </td>
-                    <td className="py-1.5 px-2 text-right font-bold text-foreground">
+                    <td className="py-1.5 px-2 text-right font-medium text-foreground">
                       {item.signal_count}
                     </td>
                     <td className="py-1.5 px-2 font-sans">
@@ -1139,7 +1139,7 @@ export function TaiwanScreener() {
       {/* Natural Language Translation Panel (Phase 6D) */}
       <Card
         title="AI 自然語言條件解析 (選股條件轉換層)"
-        icon={Sparkles}
+        icon={Cpu}
         description="純翻譯層：解析結果將映射至下方篩選表單，不直接出股"
         bodyClassName="space-y-3"
       >
@@ -1165,7 +1165,7 @@ export function TaiwanScreener() {
               </>
             ) : (
               <>
-                <Sparkles className="w-3.5 h-3.5" />
+                <Cpu className="w-3.5 h-3.5" />
                 解析條件
               </>
             )}
@@ -1357,7 +1357,7 @@ export function TaiwanScreener() {
           <div id="screener-advanced-filters" className="space-y-4">
             {/* 技術面 */}
             <div>
-              <h3 className="text-[11px] font-semibold text-muted uppercase tracking-wide mb-2">技術面</h3>
+              <h3 className="text-[11px] font-semibold text-muted mb-2">技術面</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {rangeField('RSI (14) 區間', 'RSI', '', 'rsiMin', 'rsiMax')}
 
@@ -1489,7 +1489,7 @@ export function TaiwanScreener() {
 
             {/* 法人 */}
             <div>
-              <h3 className="text-[11px] font-semibold text-muted uppercase tracking-wide mb-2">法人</h3>
+              <h3 className="text-[11px] font-semibold text-muted mb-2">法人</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {rangeField('外資買賣超區間 (張)', '外資買賣超', '張', 'foreignNetMinLots', 'foreignNetMaxLots')}
 
@@ -1500,7 +1500,7 @@ export function TaiwanScreener() {
 
             {/* 籌碼與融資券 */}
             <div>
-              <h3 className="text-[11px] font-semibold text-muted uppercase tracking-wide mb-2">籌碼與融資券</h3>
+              <h3 className="text-[11px] font-semibold text-muted mb-2">籌碼與融資券</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {rangeField('融資餘額增減區間 (張)', '融資餘額增減', '張', 'marginBalanceChangeMinLots', 'marginBalanceChangeMaxLots')}
                 {rangeField('融券餘額區間 (張)', '融券餘額', '張', 'shortBalanceMinLots', 'shortBalanceMaxLots')}

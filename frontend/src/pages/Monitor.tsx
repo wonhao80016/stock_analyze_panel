@@ -67,7 +67,7 @@ export function Monitor() {
     <div className="flex flex-col h-full">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-3 pb-1 border-b border-border/40 bg-surface/50">
         <div>
-          <h1 className="text-lg font-bold text-foreground flex items-center gap-2">
+          <h1 className="text-lg font-semibold text-foreground flex items-center gap-2">
             <BellRing className="h-5 w-5 text-accent" />
             即時監控中心
           </h1>
@@ -117,7 +117,7 @@ export function Monitor() {
                     }}
                     disabled={total === 0 || alertsQuery.isPending || clearAlertsMut.isPending}
                     title={total === 0 ? '目前沒有觸發記錄' : '清空全部觸發記錄'}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-border/60 bg-surface text-muted transition-all hover:border-danger/40 hover:text-danger hover:shadow-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border/60 disabled:hover:text-muted"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-border/60 bg-surface text-muted transition-[color,border-color,box-shadow] hover:border-danger/40 hover:text-danger hover:shadow-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border/60 disabled:hover:text-muted"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -159,7 +159,7 @@ export function Monitor() {
                 <button
                   onClick={() => openNewRule()}
                   title="新建監控規則"
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-border/60 bg-surface text-muted transition-all hover:border-accent/40 hover:text-accent hover:shadow-sm cursor-pointer"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-border/60 bg-surface text-muted transition-[color,border-color,box-shadow] hover:border-accent/40 hover:text-accent hover:shadow-sm cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>

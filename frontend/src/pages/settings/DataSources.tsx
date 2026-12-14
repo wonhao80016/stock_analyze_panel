@@ -43,7 +43,7 @@ function DatasetChipRow({ datasets }: { datasets: string[] }) {
     <div className="flex flex-wrap items-center gap-1 ml-3.5 mt-1">
       <span className="text-[9px] font-medium text-accent bg-accent/10 px-1 py-0.5 rounded">已適配</span>
       {datasets.map(ds => (
-        <span key={ds} className="text-[9px] text-muted/60 bg-elevated/60 px-1 py-0.5 rounded">
+        <span key={ds} className="text-[9px] text-muted bg-elevated/60 px-1 py-0.5 rounded">
           {DATASET_LABEL[ds] || ds}
         </span>
       ))}
@@ -81,7 +81,7 @@ function SourceCapabilityGrid({ sourceName, sourceDisplay, datasets, candidatesO
           <button
             onClick={onReset}
             disabled={pending}
-            className="text-[11px] text-muted/60 hover:text-accent transition-colors disabled:opacity-50"
+            className="text-[11px] text-muted hover:text-accent transition-colors disabled:opacity-50"
           >
             恢復預設
           </button>
@@ -103,7 +103,7 @@ function SourceCapabilityGrid({ sourceName, sourceDisplay, datasets, candidatesO
                     <div className="text-xs font-medium text-foreground truncate">{label}</div>
                     {desc && <div className="text-[10px] text-muted mt-0.5">{desc}</div>}
                   </div>
-                  <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] text-muted/50 bg-elevated/60">固定</span>
+                  <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] text-muted bg-elevated/60">固定</span>
                 </div>
                 {fixedTaiwan && (
                   <div className="mt-2 pt-2 border-t border-border/50 text-[10px] text-muted">台灣官方資料源</div>
@@ -141,7 +141,7 @@ function SourceCapabilityGrid({ sourceName, sourceDisplay, datasets, candidatesO
         })}
       </div>
       {datasets.some(ds => FIXED_TAIWAN_DATASETS.has(ds)) && (
-        <p className="text-[10px] text-muted/70 leading-relaxed">{FIXED_TAIWAN_NOTE}</p>
+        <p className="text-[10px] text-muted leading-relaxed">{FIXED_TAIWAN_NOTE}</p>
       )}
     </div>
   )
@@ -152,7 +152,7 @@ function tagCls(active: boolean) {
   return `px-1.5 py-0.5 rounded text-[10px] transition-colors select-none disabled:opacity-50 cursor-pointer ${
     active
       ? 'bg-accent/15 text-accent font-medium'
-      : 'bg-elevated/60 text-muted/70 hover:bg-accent/15 hover:text-accent'
+      : 'bg-elevated/60 text-muted hover:bg-accent/15 hover:text-accent'
   }`
 }
 
@@ -216,7 +216,7 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
       <div className="flex items-center gap-2.5 mb-3">
         <KeyRound className="h-4 w-4 text-secondary" />
         <h3 className="text-sm font-medium text-foreground">API Key</h3>
-        <span className="text-[10px] text-muted/50 uppercase tracking-wider">{plugin.api_key_env}</span>
+        <span className="text-[10px] text-muted">{plugin.api_key_env}</span>
       </div>
       <p className="text-xs text-secondary leading-relaxed mb-4">
         Key 儲存為本機檔案(secrets.json,優先順序高於 .env),不會上傳任何第三方。儲存前會先用該 Key
@@ -226,7 +226,7 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
       {/* 當前狀態 */}
       <div className="flex items-center justify-between mb-4">
         <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-widest text-muted">狀態</div>
+          <div className="text-[10px] text-muted">狀態</div>
           <div className="mt-1 flex items-center gap-2 min-w-0">
             {plugin.available ? (
               <>
@@ -240,7 +240,7 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
               <>
                 <AlertCircle className="h-4 w-4 text-muted shrink-0" />
                 <span className="text-sm font-medium text-muted shrink-0">未設定</span>
-                <span className="text-xs text-muted/70 truncate" title={plugin.status}>{plugin.status}</span>
+                <span className="text-xs text-muted truncate" title={plugin.status}>{plugin.status}</span>
               </>
             )}
           </div>
@@ -284,7 +284,7 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
         <button
           type="submit"
           disabled={save.isPending || (!keyInput.trim() && !saved)}
-          className="w-full h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold flex items-center justify-center gap-2 hover:bg-accent/90 disabled:opacity-40 transition-all"
+          className="w-full h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold flex items-center justify-center gap-2 hover:bg-accent/90 disabled:opacity-40 transition-colors"
         >
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
           {save.isPending ? '驗證中…' : saved ? '已儲存' : '儲存並檢測'}
@@ -542,7 +542,7 @@ export function SettingsDataSourcesPanel() {
             <Database className="h-4 w-4 text-secondary" />
             <h2 className="text-sm font-medium text-foreground">資料來源</h2>
             <span
-              className="text-[10px] text-muted/40 font-mono truncate hidden lg:inline max-w-[480px]"
+              className="text-[10px] text-muted font-mono truncate hidden lg:inline max-w-[480px]"
               title={sources.data?.config_dir}
             >
               {sources.data?.config_dir}
@@ -588,7 +588,7 @@ export function SettingsDataSourcesPanel() {
                   if (pluginUnavailable && !plugin?.api_key_env) return
                   setSelected(item.name)
                 }}
-                className={`relative text-left rounded-lg border px-3.5 py-3 transition-all ${
+                className={`relative text-left rounded-lg border px-3.5 py-3 transition-colors ${
                   pluginUnavailable && !plugin?.api_key_env
                     ? 'border-border/40 bg-elevated/10 opacity-70'
                     : isSelected
@@ -623,7 +623,7 @@ export function SettingsDataSourcesPanel() {
                   {pluginUnavailable ? (
                     plugin?.runtime === 'none' ? (
                       <span
-                        className="text-[10px] text-muted/50 shrink-0 cursor-help"
+                        className="text-[10px] text-muted shrink-0 cursor-help"
                         title={plugin?.status || '未設定憑證'}
                       >
                         點擊設定 Key
@@ -658,7 +658,7 @@ export function SettingsDataSourcesPanel() {
                         <button
                           onClick={(e) => { e.stopPropagation(); uninstallMut.mutate(item.name) }}
                           disabled={uninstallMut.isPending}
-                          className="text-[10px] text-muted/50 hover:text-danger transition-colors disabled:opacity-40"
+                          className="text-[10px] text-muted hover:text-danger transition-colors disabled:opacity-40"
                           title="解除安裝依賴"
                         >
                           解除安裝
@@ -680,7 +680,7 @@ export function SettingsDataSourcesPanel() {
                 <DatasetChipRow datasets={item.name === 'taiwan' ? item.datasets.filter(ds => ds !== 'financial') : item.datasets} />
                 {/* 未安裝插件顯示安裝命令提示 */}
                 {pluginUnavailable && plugin?.install_hint && (
-                  <div className="ml-3.5 mt-1 text-[10px] text-muted/40 font-mono truncate">{plugin.install_hint}</div>
+                  <div className="ml-3.5 mt-1 text-[10px] text-muted font-mono truncate">{plugin.install_hint}</div>
                 )}
               </div>
             )
@@ -689,7 +689,7 @@ export function SettingsDataSourcesPanel() {
           {/* 新增數據源卡片 */}
           <button
             onClick={() => setSelected('__new__')}
-            className={`rounded-lg border border-dashed px-3.5 py-3 transition-all flex items-center justify-center gap-1.5 text-sm ${
+            className={`rounded-lg border border-dashed px-3.5 py-3 transition-colors flex items-center justify-center gap-1.5 text-sm ${
               selected === '__new__'
                 ? 'border-accent/50 bg-accent/5 text-accent'
                 : 'border-border/50 text-muted hover:text-foreground hover:border-border hover:bg-elevated/30'
@@ -703,7 +703,7 @@ export function SettingsDataSourcesPanel() {
         {/* 錯誤提示 */}
         <LoadErrorList errors={errors} onEdit={setSelected} />
 
-        <div className="mt-3 flex items-center gap-3 text-[10px] text-muted/50">
+        <div className="mt-3 flex items-center gap-3 text-[10px] text-muted">
           <span>點擊查看各來源能力</span>
           <span className="text-muted/30">·</span>
           <span>能力卡片上點擊標籤,個別選擇每個資料集的提供者</span>
@@ -802,7 +802,7 @@ export function SettingsDataSourcesPanel() {
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60"
             onClick={() => setConfirmDelete(null)}
           />
           <div className="relative w-[90vw] max-w-[380px] rounded-card border border-border bg-base shadow-2xl p-6">
@@ -849,7 +849,7 @@ function PluginDetail({ plugin, isActive, onSwitch, switching, route }: {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="text-base font-semibold text-foreground">{plugin.display_name}</h3>
-              <span className="text-[10px] text-muted/50 uppercase tracking-wider">插件 · {plugin.runtime}</span>
+              <span className="text-[10px] text-muted">插件 · {plugin.runtime}</span>
             </div>
             {plugin.description && <p className="text-xs text-secondary leading-relaxed">{plugin.description}</p>}
           </div>
@@ -955,7 +955,7 @@ function TaiwanOfficialDetail({ active, onSwitch, switching, route }: {
 
       <section className="rounded-card border border-border bg-surface p-6">
         <div className="flex items-center gap-2 mb-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+          <CheckCircle2 className="h-4 w-4 text-secondary" />
           <h3 className="text-sm font-medium text-foreground">公開免費，免 API Key</h3>
         </div>
         <p className="text-xs text-secondary leading-relaxed">

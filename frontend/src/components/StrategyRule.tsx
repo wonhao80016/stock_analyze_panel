@@ -78,7 +78,7 @@ export function StrategyRule({ detail, className }: { detail: StrategyDetail; cl
         </p>
       )}
       {params.length > 0 && (
-        <p className="font-mono text-[10px] leading-4 text-amber-400/90">{params.join('　')}</p>
+        <p className="font-mono text-[10px] leading-4 text-secondary">{params.join('　')}</p>
       )}
       {(detail.tags ?? []).length > 0 && (
         <div className="flex flex-wrap gap-1 pt-0.5">

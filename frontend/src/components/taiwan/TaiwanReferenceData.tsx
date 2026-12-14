@@ -134,12 +134,12 @@ function SectionCard({
   return (
     <article className="rounded-2xl border border-border bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-bold text-foreground">{title}</h4>
+        <h4 className="text-sm font-medium text-foreground">{title}</h4>
         <div className="flex flex-wrap items-center justify-end gap-1.5 text-[10px]">
           {status && (
             <span className={cn(
               'rounded-full px-2 py-0.5 font-medium',
-              failed ? 'bg-rose-500/10 text-rose-500' : 'bg-accent/10 text-accent',
+              failed ? 'bg-danger/10 text-danger' : 'bg-accent/10 text-accent',
             )}>
               {status}
             </span>
@@ -153,7 +153,7 @@ function SectionCard({
         </div>
       </div>
       {failed ? (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 text-xs text-muted">
+        <div className="rounded-xl border border-danger/20 bg-danger/5 p-3 text-xs text-muted">
           此項官方資料暫時無法讀取，其他區塊不受影響。
         </div>
       ) : children}
@@ -261,7 +261,7 @@ export function TaiwanReferenceData({ response, securityClass, isLoading, isErro
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 id="taiwan-reference-heading" className="text-sm font-bold text-foreground">官方基本面資料</h3>
+            <h3 id="taiwan-reference-heading" className="text-sm font-medium text-foreground">官方基本面資料</h3>
             <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">目前參考</span>
           </div>
           <p className="mt-1 max-w-3xl text-[11px] leading-5 text-muted">
@@ -286,8 +286,8 @@ export function TaiwanReferenceData({ response, securityClass, isLoading, isErro
         </div>
       )}
       {isError && (
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-rose-500">
+        <div className="rounded-2xl border border-danger/30 bg-danger/5 p-4 text-xs text-muted">
+          <div className="flex items-center gap-2 font-medium text-danger">
             <AlertTriangle className="h-4 w-4" />
             官方基本面資料暫時讀取失敗
           </div>

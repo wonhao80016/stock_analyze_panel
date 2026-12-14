@@ -113,7 +113,7 @@ function SortableActiveCol({ col, onRemove, onConfig, configOpen, extTableLabel,
         {hasConfig && (
           <button
             onClick={() => onConfig(configOpen ? null : col.id)}
-            className={`transition-all ${configOpen ? 'text-accent' : 'opacity-0 group-hover:opacity-100 text-muted hover:text-accent'}`}
+            className={`transition-[color,opacity] ${configOpen ? 'text-accent' : 'opacity-0 group-hover:opacity-100 text-muted hover:text-accent'}`}
             title="配置"
           >
             <Settings2 className="h-3 w-3" />
@@ -121,7 +121,7 @@ function SortableActiveCol({ col, onRemove, onConfig, configOpen, extTableLabel,
         )}
         <button
           onClick={() => onRemove(col.id)}
-          className="opacity-0 group-hover:opacity-100 text-muted hover:text-danger transition-all shrink-0"
+          className="opacity-0 group-hover:opacity-100 text-muted hover:text-danger transition-[color,opacity] shrink-0"
           title="隱藏"
         >
           <EyeOff className="h-3 w-3" />
@@ -630,7 +630,7 @@ export function ListColumnCustomizer({
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/50"
             {...backdrop}
           />
           <motion.div
@@ -663,7 +663,7 @@ export function ListColumnCustomizer({
                 <div>
                   <div className="flex items-center gap-1.5 px-1 py-1.5">
                     <Eye className="h-3 w-3 text-accent/70" />
-                    <span className="text-[10px] font-semibold text-accent/80 uppercase tracking-wider">已啟用</span>
+                    <span className="text-[10px] font-semibold text-accent/80">已啟用</span>
                     <span className="text-[10px] text-muted">{activeCols.length} 列 · 拖拽排序</span>
                   </div>
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -693,7 +693,7 @@ export function ListColumnCustomizer({
               <div>
                 <div className="flex items-center gap-1.5 px-1 py-1.5">
                   <Plus className="h-3 w-3 text-muted" />
-                  <span className="text-[10px] font-semibold text-muted uppercase tracking-wider">{builtinSectionLabel}</span>
+                  <span className="text-[10px] font-semibold text-muted">{builtinSectionLabel}</span>
                 </div>
 
                 {filteredGroups.map(group => {
@@ -739,7 +739,7 @@ export function ListColumnCustomizer({
                 <div className="pt-1 border-t border-border mt-1">
                   <div className="flex items-center gap-1.5 px-1 py-1.5">
                     <Database className="h-3 w-3 text-accent/70" />
-                    <span className="text-[10px] font-semibold text-accent/80 uppercase tracking-wider">擴展資料列</span>
+                    <span className="text-[10px] font-semibold text-accent/80">擴展資料列</span>
                   </div>
                   <div className="space-y-0.5">
                     {extTables.map(table => {

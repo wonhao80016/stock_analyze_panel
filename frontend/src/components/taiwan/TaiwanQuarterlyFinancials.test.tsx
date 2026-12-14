@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { TaiwanQuarterlyFigures, TaiwanQuarterlyFinancialsResponse, TaiwanQuarterlyPeriod } from '@/lib/api'
+import { chartTheme } from '@/lib/theme'
 import { TaiwanQuarterlyFinancials } from './TaiwanQuarterlyFinancials'
 import { buildQuarterlyMarginOption } from './TaiwanQuarterlyMarginChart'
 
@@ -185,11 +186,7 @@ describe('TaiwanQuarterlyFinancials', () => {
 
 describe('buildQuarterlyMarginOption', () => {
   it('keeps missing margins as gaps rather than zero', () => {
-    const theme = {
-      text: '#aaa', textStrong: '#fff', grid: '#333', border: '#444', crosshair: '#555',
-      crosshairLabelBg: '#111', tooltipBg: '#111', tooltipBorder: '#444', tooltipText: '#fff',
-      infoBarBg: '#111', zoomFill: '#222', fillSubtle: '#222',
-    }
+    const theme = chartTheme('dark')
     const option = buildQuarterlyMarginOption(
       [
         { label: '2026 Q1', figures: figures({ gross_margin_pct: 50, net_margin_pct: 20 }) },

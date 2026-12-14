@@ -1,5 +1,6 @@
 /** 迷你蠟燭圖（自選/策略列表共享）。 */
 import type { KlineRow } from '@/lib/api'
+import { useChartTheme } from '@/lib/theme'
 
 /** The backend's prev_close (the exchange reference on an ex-rights or split session), else the previous close. */
 export function flatBarBase(rows: KlineRow[], i: number): number {
@@ -8,13 +9,14 @@ export function flatBarBase(rows: KlineRow[], i: number): number {
 }
 
 export function MiniCandlestick({ rows, width = 100, height = 80 }: { rows: KlineRow[]; width?: number; height?: number }) {
+  const ct = useChartTheme()
   // 空數據：返回等尺寸佔位（不畫內容），保證 kline 加載前後單元格尺寸一致、不閃爍
   if (!rows || rows.length === 0) {
     return <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block" aria-label="載入中" />
   }
 
-  const BULL = '#C74040'
-  const BEAR = '#2D9B65'
+  const BULL = ct.up
+  const BEAR = ct.down
   const NEUTRAL = '#A1A1AA'
 
   const W = width

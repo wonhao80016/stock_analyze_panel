@@ -96,7 +96,7 @@ export function PickGradeBadge({
       {row.limit_up_locked && (
         <span
           title={LIMIT_UP_LOCKED_TITLE}
-          className="shrink-0 rounded bg-amber-400/15 px-1 py-px text-[9px] font-medium leading-tight text-amber-400"
+          className="shrink-0 rounded bg-warning/15 px-1 py-px text-[9px] font-medium leading-tight text-warning"
         >
           漲停鎖死
         </span>
@@ -130,7 +130,7 @@ export function MarketFilterNote({
     <p className={cn('text-[10px] leading-4 text-muted', className)}>
       <span
         title={title}
-        className={grading.market_filter === 'applied' ? 'text-amber-400/90' : undefined}
+        className={grading.market_filter === 'applied' ? 'text-warning' : undefined}
       >
         {MARKET_FILTER_TEXT[grading.market_filter]}
       </span>
