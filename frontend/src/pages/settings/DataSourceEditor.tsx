@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { KeyRound, Play, Plus, Save, Trash2, X, Zap, Check, ChevronDown } from 'lucide-react'
 import { api, type CustomSourceConfig, type DatasetConfig } from '@/lib/api'
 import { toast } from '@/components/Toast'
+import { Button } from '@/components/Button'
 import { NOT_ROUTABLE_HINT, hasRoutableDataset } from './taiwanRouting'
 
 // 暗色適配的標準輸入框樣式 (與 AI 頁統一, bg-base 在暗色下為深色, 不會白底白字)
@@ -209,22 +210,20 @@ export function DataSourceEditor({
             </span>
           )}
           {!isNew && !isActive && config.name.trim() && (
-            <button
+            <Button
+              variant="soft"
+              size="sm"
               onClick={() => onActivate(config.name.toLowerCase().trim())}
               disabled={!!switchBlockedReason}
               title={switchBlockedReason}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors disabled:opacity-50"
             >
               <Zap className="h-3.5 w-3.5" /> 切換為目前資料來源
-            </button>
+            </Button>
           )}
           {!isNew && onDelete && (
-            <button
-              onClick={onDelete}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-btn text-xs text-muted hover:text-danger hover:bg-danger/10 transition-colors"
-            >
+            <Button variant="ghost" size="sm" onClick={onDelete} className="hover:text-danger">
               <Trash2 className="h-3 w-3" /> 刪除
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -340,17 +339,17 @@ export function DataSourceEditor({
           {Object.keys(config.datasets).length} 個資料集已設定
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={onCancel} className="px-3 py-1.5 rounded-btn text-sm text-secondary hover:text-foreground transition-colors">
+          <Button variant="ghost" onClick={onCancel}>
             取消
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             onClick={() => save.mutate()}
             disabled={!canSave}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-btn bg-accent text-accent-fg text-sm font-medium hover:bg-accent/90 disabled:opacity-50 transition-colors"
           >
             <Save className="h-3.5 w-3.5" />
             {save.isPending ? '儲存中…' : '儲存'}
-          </button>
+          </Button>
         </div>
       </div>
     </section>
@@ -589,13 +588,14 @@ function DatasetDetail({
                   className={`${INPUT_CLS} flex-1 text-xs`}
                   placeholder="測試標的,逗號分隔"
                 />
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => test.mutate()}
                   disabled={test.isPending || !cfg.url}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-btn bg-elevated text-secondary hover:text-foreground text-xs disabled:opacity-40 transition-colors"
                 >
                   {test.isPending ? '測試中…' : '測試'}
-                </button>
+                </Button>
               </div>
               {test.data && (
                 <div className="mt-2 rounded-lg border border-accent/20 bg-accent/5 px-3 py-2 text-xs">
@@ -629,12 +629,9 @@ function DatasetDetail({
           >
             <div className="text-sm text-muted mb-1">{DATASET_LABEL[datasetKey]} 未啟用</div>
             <div className="text-[11px] text-muted">啟用後此資料集將由該自訂來源提供,未啟用則回退內建資料來源</div>
-            <button
-              onClick={() => onToggle(true)}
-              className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-btn bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors"
-            >
+            <Button variant="soft" size="sm" onClick={() => onToggle(true)} className="mt-3">
               <Plus className="h-3 w-3" /> 啟用{DATASET_LABEL[datasetKey]}
-            </button>
+            </Button>
           </motion.div>
         )}
       </AnimatePresence>

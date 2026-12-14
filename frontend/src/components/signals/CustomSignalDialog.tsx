@@ -6,6 +6,7 @@ import { ArrowRight, Cpu, Loader2, Plus, Save, Search, X } from 'lucide-react'
 import { api, type CustomSignal, type CustomSignalCondition, type CustomSignalField, type CustomSignalFieldGroup, type CustomSignalFieldUnit } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { useDialogBackdrop } from '@/lib/useDialogBackdrop'
+import { Button } from '@/components/Button'
 
 interface Props {
   open: boolean
@@ -223,14 +224,15 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
                         />
                         {aiError && <div className="text-xs text-danger">{aiError}</div>}
                         <div className="flex justify-end">
-                          <button
+                          <Button
+                            variant="primary"
+                            size="sm"
                             onClick={generateByAI}
                             disabled={aiLoading}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent text-accent-fg text-xs font-medium disabled:opacity-50 cursor-pointer"
                           >
                             {aiLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Cpu className="h-3.5 w-3.5" />}
                             {aiLoading ? '生成中…' : '生成條件'}
-                          </button>
+                          </Button>
                         </div>
                       </>
                     )}
@@ -245,10 +247,10 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
             </div>
 
             <div className="flex justify-end gap-2 border-t border-border/50 px-5 py-4">
-              <button onClick={onClose} className="px-4 py-1.5 rounded-btn bg-elevated text-secondary text-xs">取消</button>
-              <button onClick={() => save.mutate()} disabled={save.isPending} className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-btn bg-accent text-accent-fg text-xs font-medium disabled:opacity-50">
+              <Button variant="secondary" size="sm" onClick={onClose}>取消</Button>
+              <Button variant="primary" size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
                 <Save className="h-3.5 w-3.5" />儲存
-              </button>
+              </Button>
             </div>
           </motion.div>
         </motion.div>

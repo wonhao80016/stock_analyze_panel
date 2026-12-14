@@ -18,6 +18,7 @@ import {
 } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { toast } from '@/components/Toast'
+import { Button } from '@/components/Button'
 import { JOB_POLL_INTERVAL_MS, JOB_POLL_MAX_FAILURES, JOB_POLL_RETRY_MS, isMissingJobError } from './jobPolling'
 
 // The mutation cache outlives this card, so a remounted card still sees an update in flight.
@@ -174,11 +175,11 @@ export function TaiwanHistoryDataCard() {
         {/* 右上角操作按鈕 */}
         <div className="flex items-center gap-2">
           {historyStatus?.has_data && (
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
               disabled={isUpdatingLatest || isJobRunning}
               onClick={() => updateLatestMutation.mutate()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent text-accent-fg text-xs font-medium hover:bg-accent/90 transition-colors disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${
@@ -186,7 +187,7 @@ export function TaiwanHistoryDataCard() {
                 }`}
               />
               {isUpdatingLatest ? '正在更新行情...' : '更新到最新'}
-            </button>
+            </Button>
           )}
 
           <button
@@ -327,11 +328,10 @@ export function TaiwanHistoryDataCard() {
             </div>
           ) : (
             <div className="flex items-center gap-3 pt-1">
-              <button
-                type="button"
+              <Button
+                variant="primary"
                 disabled={bootstrapMutation.isPending}
                 onClick={() => bootstrapMutation.mutate()}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-btn bg-accent text-accent-fg text-xs font-medium hover:bg-accent/90 transition-colors shadow-sm disabled:opacity-50"
               >
                 {bootstrapMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -343,7 +343,7 @@ export function TaiwanHistoryDataCard() {
                     ? '正在啟動下載...'
                     : `一鍵下載歷史資料包 (約 ${approxSize} MiB)`}
                 </span>
-              </button>
+              </Button>
 
               <span className="text-[11px] text-muted">
                 全程採原子式寫入，嚴格隔離 user_data，安全無風險。

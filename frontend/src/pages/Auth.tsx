@@ -16,6 +16,7 @@ import { motion } from 'framer-motion'
 import { Eye, EyeOff, Loader2, Lock, ShieldCheck, ShieldAlert } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Logo } from '@/components/Logo'
+import { Button } from '@/components/Button'
 import { cn } from '@/lib/cn'
 
 export function Auth() {
@@ -84,13 +85,9 @@ export function Auth() {
           <ShieldAlert className="mx-auto h-6 w-6 text-danger" />
           <div className="mt-2 text-sm font-medium text-foreground">無法取得登入狀態</div>
           <p className="mt-1 break-words text-[11px] text-muted">{statusError}</p>
-          <button
-            type="button"
-            onClick={loadStatus}
-            className="mt-4 inline-flex h-9 items-center justify-center rounded-btn bg-accent px-4 text-sm font-medium text-accent-fg transition-colors hover:bg-accent/90"
-          >
+          <Button variant="primary" size="lg" onClick={loadStatus} className="mt-4">
             重試
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -184,17 +181,19 @@ export function Auth() {
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="lg"
               disabled={submitMut.isPending || !password}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-btn bg-accent text-sm font-medium text-accent-fg transition-colors hover:bg-accent/90 disabled:opacity-50"
+              className="w-full"
             >
               {submitMut.isPending ? (
                 <><Loader2 className="h-4 w-4 animate-spin" />處理中…</>
               ) : (
                 <>{isSetup ? '設置並進入' : '登錄'}</>
               )}
-            </button>
+            </Button>
           </form>
 
           {/* 提示: 設密碼模式告知本機限制 */}

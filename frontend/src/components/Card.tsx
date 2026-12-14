@@ -13,7 +13,8 @@ interface CardProps {
 }
 
 export function Card({ title, icon: Icon, description, actions, className, bodyClassName, children }: CardProps) {
-  const hasHeader = title != null || actions != null
+  const hasActions = actions != null && actions !== false
+  const hasHeader = title != null || hasActions
   return (
     <section className={cn('rounded-card border border-border bg-surface', className)}>
       {hasHeader && (
@@ -23,7 +24,7 @@ export function Card({ title, icon: Icon, description, actions, className, bodyC
             {title != null && <h2 className="text-sm font-semibold text-foreground">{title}</h2>}
             {description != null && <span className="min-w-0 text-xs text-muted">{description}</span>}
           </div>
-          {actions != null && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {hasActions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </header>
       )}
       <div className={cn('p-5', hasHeader && 'pt-4', bodyClassName)}>{children}</div>

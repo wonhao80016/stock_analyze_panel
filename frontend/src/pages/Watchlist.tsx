@@ -12,6 +12,7 @@ import { computeGroupPcts, loadGroupStatsConfig, type GroupStatsConfigPatch } fr
 import { patchLiveCandles } from '@/lib/liveCandles'
 import { turnoverDisplay } from '@/lib/watchlistTurnover'
 import { PageHeader } from '@/components/PageHeader'
+import { Button } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { StockPreviewDialog } from '@/components/StockPreviewDialog'
 import {
@@ -1433,16 +1434,16 @@ export function Watchlist() {
           <span className="text-secondary">
             已選 <span className="font-mono font-semibold text-foreground">{selectedForCompare.size}</span> / {MAX_COMPARE_SYMBOLS} 檔
           </span>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleCompareSelected}
             disabled={selectedForCompare.size < MIN_COMPARE_SYMBOLS}
             title={selectedForCompare.size < MIN_COMPARE_SYMBOLS ? `至少選 ${MIN_COMPARE_SYMBOLS} 檔才能比較` : '比較已選股票'}
-            className="inline-flex items-center gap-1.5 rounded-btn bg-accent px-2.5 py-1 text-accent-fg font-medium hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <Scale className="h-3.5 w-3.5" />
             比較已選股票
-          </button>
+          </Button>
           {selectedForCompare.size < MIN_COMPARE_SYMBOLS && (
             <span className="text-muted">再選 {MIN_COMPARE_SYMBOLS - selectedForCompare.size} 檔即可比較</span>
           )}
@@ -1901,19 +1902,16 @@ export function Watchlist() {
                 將移除全部 {allSymbols.length} 檔自選股,此操作無法復原。
               </p>
               <div className="flex items-center justify-end gap-2">
-                <button
-                  onClick={() => setConfirmClear(false)}
-                  className="px-3 py-1.5 rounded-btn bg-elevated text-secondary hover:bg-elevated/80 text-sm transition-colors"
-                >
+                <Button onClick={() => setConfirmClear(false)}>
                   取消
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="danger"
                   onClick={() => clearAll.mutate()}
                   disabled={clearAll.isPending}
-                  className="px-3 py-1.5 rounded-btn bg-danger/15 text-danger hover:bg-danger/25 text-sm font-medium transition-colors disabled:opacity-50"
                 >
                   {clearAll.isPending ? '清除中…' : '確認清空'}
-                </button>
+                </Button>
               </div>
             </motion.div>
           </div>

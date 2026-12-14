@@ -6,6 +6,8 @@ import { api, type DataSourceItem, type DataSourceLoadError, type PluginDataSour
 import { QK } from '@/lib/queryKeys'
 import { usePreferences } from '@/lib/useSharedQueries'
 import { toast } from '@/components/Toast'
+import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
 import { DataSourceEditor } from './DataSourceEditor'
 import { TaiwanHistoryDataCard } from './TaiwanHistoryDataCard'
 import { TaiwanEnrichmentDataCard } from './TaiwanEnrichmentDataCard'
@@ -246,14 +248,16 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
           </div>
         </div>
         {plugin.available && (
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => clear.mutate()}
             disabled={clear.isPending}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-btn bg-elevated text-secondary hover:text-danger text-xs transition-colors duration-150 ease-smooth disabled:opacity-50 shrink-0"
+            className="hover:text-danger"
           >
             <Trash2 className="h-3 w-3" />
             清除
-          </button>
+          </Button>
         )}
       </div>
 
@@ -281,14 +285,16 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
             {revealing ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
-        <button
+        <Button
           type="submit"
+          variant="primary"
+          size="lg"
           disabled={save.isPending || (!keyInput.trim() && !saved)}
-          className="w-full h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold flex items-center justify-center gap-2 hover:bg-accent/90 disabled:opacity-40 transition-colors"
+          className="w-full"
         >
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
           {save.isPending ? '驗證中…' : saved ? '已儲存' : '儲存並檢測'}
-        </button>
+        </Button>
       </form>
 
       {/* 無效 Key —— 先探後存: 探測失敗時不存儲 */}
@@ -536,28 +542,24 @@ export function SettingsDataSourcesPanel() {
   return (
     <div className="space-y-5 max-w-5xl">
       {/* ===== 頂部: 當前數據源 + 數據源選擇 (一個大卡片) ===== */}
-      <section className="rounded-card border border-border bg-surface p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <Database className="h-4 w-4 text-secondary" />
-            <h2 className="text-sm font-medium text-foreground">資料來源</h2>
-            <span
-              className="text-[10px] text-muted font-mono truncate hidden lg:inline max-w-[480px]"
-              title={sources.data?.config_dir}
-            >
-              {sources.data?.config_dir}
-            </span>
-          </div>
-          <button
-            onClick={() => reload.mutate()}
-            disabled={reload.isPending}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-btn text-xs text-muted hover:text-foreground hover:bg-elevated transition-colors disabled:opacity-50"
+      <Card
+        icon={Database}
+        title="資料來源"
+        description={
+          <span
+            className="text-[10px] text-muted font-mono truncate hidden lg:inline max-w-[480px]"
+            title={sources.data?.config_dir}
           >
+            {sources.data?.config_dir}
+          </span>
+        }
+        actions={
+          <Button variant="ghost" size="sm" onClick={() => reload.mutate()} disabled={reload.isPending}>
             <RefreshCw className={`h-3 w-3 ${reload.isPending ? 'animate-spin' : ''}`} />
             重新載入
-          </button>
-        </div>
-
+          </Button>
+        }
+      >
         {/* 插件化說明 (置頂黃色提示條): 接入自有行情 → 把文檔交給 AI */}
         <div className="mb-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5">
           <Puzzle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
@@ -713,7 +715,7 @@ export function SettingsDataSourcesPanel() {
           <span>未個別設定的由台灣官方資料源提供</span>
         </div>
 
-      </section>
+      </Card>
 
       {/* ===== 下方: 編輯區 ===== */}
       <AnimatePresence mode="wait">
@@ -811,19 +813,16 @@ export function SettingsDataSourcesPanel() {
               確認刪除「{customList.find(s => s.name === confirmDelete)?.display_name || confirmDelete}」? 該資料來源的設定檔將被移除,此操作無法復原。
             </p>
             <div className="flex items-center justify-end gap-2">
-              <button
-                onClick={() => setConfirmDelete(null)}
-                className="px-3 py-1.5 rounded-btn bg-elevated text-secondary hover:bg-elevated/80 text-sm transition-colors"
-              >
+              <Button variant="secondary" onClick={() => setConfirmDelete(null)}>
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="danger"
                 onClick={() => remove.mutate(confirmDelete)}
                 disabled={remove.isPending}
-                className="px-3 py-1.5 rounded-btn bg-danger/15 text-danger hover:bg-danger/25 text-sm font-medium transition-colors disabled:opacity-50"
               >
                 {remove.isPending ? '刪除中…' : '確認刪除'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -872,15 +871,16 @@ function PluginDetail({ plugin, isActive, onSwitch, switching, route }: {
               <Check className="h-2.5 w-2.5" /> 服務中
             </span>
           ) : plugin.available ? (
-            <button
+            <Button
+              variant="soft"
+              size="sm"
               onClick={onSwitch}
               disabled={switching || !hasRoutableDataset(plugin.datasets)}
               title={hasRoutableDataset(plugin.datasets) ? undefined : NOT_ROUTABLE_HINT}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors disabled:opacity-50"
             >
               <Zap className="h-3.5 w-3.5" />
               整體切換為該來源
-            </button>
+            </Button>
           ) : (
             <span className="text-xs text-muted">{plugin.status}</span>
           )}
@@ -936,14 +936,16 @@ function TaiwanOfficialDetail({ active, onSwitch, switching, route }: {
         />
 
         {!active && (
-          <button
+          <Button
+            variant="soft"
+            size="sm"
             onClick={onSwitch}
             disabled={switching}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors disabled:opacity-50 mt-3"
+            className="mt-3"
           >
             <Zap className="h-3.5 w-3.5" />
             切換為目前資料來源
-          </button>
+          </Button>
         )}
       </section>
 

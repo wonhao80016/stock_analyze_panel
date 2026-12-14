@@ -17,6 +17,8 @@ import { useUpdateQuoteInterval, useToggleRealtimeQuotes } from '@/lib/useShared
 import { api, type Preferences } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { toast } from '@/components/Toast'
+import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
 
 const DEFAULT_CHANNELS_MUTATION_KEY = ['webhook-default-channels'] as const
 
@@ -354,31 +356,35 @@ export function SettingsMonitoringPanel() {
                   </label>
                   <p className="mt-1.5 text-[10px] text-muted">Token 留空會保留目前已儲存的值。</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <button
+                    <Button
+                      variant="primary"
+                      size="sm"
                       onClick={() => saveLine.mutate({
                         recipient: lineTargetDraft.trim(),
                         token: lineTokenDraft.trim() || undefined,
                       })}
                       disabled={saveLine.isPending || (lineTargetDraft.trim() === lineTargetId && !lineTokenDraft.trim())}
-                      className="px-3 py-1.5 rounded-btn bg-accent text-base text-xs font-medium disabled:opacity-50 cursor-pointer hover:bg-accent/90 transition-colors"
                     >
                       {saveLine.isPending ? '儲存中…' : '儲存'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => testLine.mutate()}
                       disabled={!lineConfigured || testLine.isPending}
-                      className="px-3 py-1.5 rounded-btn bg-elevated text-xs text-secondary disabled:opacity-50"
                     >
                       {testLine.isPending ? '測試中…' : '測試通知'}
-                    </button>
+                    </Button>
                     {lineConfigured && (
-                      <button
+                      <Button
+                        variant="danger"
+                        size="sm"
                         onClick={() => saveLine.mutate({ recipient: '', clearToken: true })}
                         disabled={saveLine.isPending}
-                        className="ml-auto px-2 py-1 text-[10px] text-danger disabled:opacity-50"
+                        className="ml-auto"
                       >
                         清除設定
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -487,31 +493,35 @@ export function SettingsMonitoringPanel() {
                   </label>
                   <p className="mt-1.5 text-[10px] text-muted">Token 留空會保留目前已儲存的值。</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <button
+                    <Button
+                      variant="primary"
+                      size="sm"
                       onClick={() => saveTelegram.mutate({
                         recipient: telegramChatDraft.trim(),
                         token: telegramTokenDraft.trim() || undefined,
                       })}
                       disabled={saveTelegram.isPending || (telegramChatDraft.trim() === telegramChatId && !telegramTokenDraft.trim())}
-                      className="px-3 py-1.5 rounded-btn bg-accent text-base text-xs font-medium disabled:opacity-50 cursor-pointer hover:bg-accent/90 transition-colors"
                     >
                       {saveTelegram.isPending ? '儲存中…' : '儲存'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => testTelegram.mutate()}
                       disabled={!telegramConfigured || testTelegram.isPending}
-                      className="px-3 py-1.5 rounded-btn bg-elevated text-xs text-secondary disabled:opacity-50"
                     >
                       {testTelegram.isPending ? '測試中…' : '測試通知'}
-                    </button>
+                    </Button>
                     {telegramConfigured && (
-                      <button
+                      <Button
+                        variant="danger"
+                        size="sm"
                         onClick={() => saveTelegram.mutate({ recipient: '', clearToken: true })}
                         disabled={saveTelegram.isPending}
-                        className="ml-auto px-2 py-1 text-[10px] text-danger disabled:opacity-50"
+                        className="ml-auto"
                       >
                         清除設定
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -620,28 +630,5 @@ function ToggleRow({
         />
       </button>
     </div>
-  )
-}
-
-
-// ===== 通用卡片 =====
-
-interface CardProps {
-  icon: React.ComponentType<{ className?: string }>
-  title: string
-  children: React.ReactNode
-}
-
-function Card({ icon: Icon, title, children }: CardProps) {
-  return (
-    <section className="rounded-card border border-border bg-surface p-5">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2.5">
-          <Icon className="h-4 w-4 text-secondary" />
-          <h2 className="text-sm font-medium text-foreground">{title}</h2>
-        </div>
-      </div>
-      {children}
-    </section>
   )
 }

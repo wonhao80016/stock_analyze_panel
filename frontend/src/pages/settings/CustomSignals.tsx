@@ -6,6 +6,7 @@ import { QK } from '@/lib/queryKeys'
 import { ABNORMAL_SIGNAL_DEFINITIONS, BUILTIN_SIGNAL_DEFINITIONS, type SignalKind } from '@/lib/signals'
 import { CustomSignalDialog } from '@/components/signals/CustomSignalDialog'
 import { Skeleton } from '@/components/data/Skeleton'
+import { Button } from '@/components/Button'
 
 type SignalSection = 'builtin' | 'abnormal' | 'custom'
 
@@ -139,13 +140,10 @@ export function SettingsCustomSignalsPanel() {
               內建訊號由系統預先計算,作為唯讀訊號庫展示;自訂訊號可用「欄位 + 運算子 + 值」組合條件建立,儲存後可在策略、回測與監控中選擇使用。
             </p>
           </div>
-          <button
-            onClick={openNew}
-            className="inline-flex items-center justify-center gap-1.5 rounded-btn bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent/90 transition-colors"
-          >
+          <Button variant="primary" size="sm" onClick={openNew}>
             <Plus className="h-3.5 w-3.5" />
             新建自訂訊號
-          </button>
+          </Button>
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-4">
@@ -262,13 +260,10 @@ export function SettingsCustomSignalsPanel() {
               </div>
               <p className="mt-1 text-xs text-muted">這些訊號由你定義,可啟用/停用,並在策略、回測與監控中作為 csg_* 訊號使用。</p>
             </div>
-            <button
-              onClick={openNew}
-              className="inline-flex items-center justify-center gap-1.5 rounded-btn border border-border bg-base px-3 py-1.5 text-xs font-medium text-secondary hover:bg-elevated hover:text-foreground transition-colors"
-            >
+            <Button variant="secondary" size="sm" onClick={openNew}>
               <Plus className="h-3.5 w-3.5" />
               新建自訂訊號
-            </button>
+            </Button>
           </div>
 
           {actionError && (
@@ -292,10 +287,10 @@ export function SettingsCustomSignalsPanel() {
                 ))}
               </ul>
               <div className="flex justify-end gap-2">
-                <button onClick={() => setReferenced(null)} className="px-3 py-1 rounded-btn bg-elevated text-secondary text-xs">取消</button>
-                <button onClick={confirmReferenced} disabled={del.isPending} className="px-3 py-1 rounded-btn bg-danger/80 text-white text-xs disabled:opacity-50">
+                <Button variant="secondary" size="sm" onClick={() => setReferenced(null)}>取消</Button>
+                <Button variant="danger" size="sm" onClick={confirmReferenced} disabled={del.isPending}>
                   {referenced.action === 'delete' ? '仍要刪除' : '仍要停用'}
-                </button>
+                </Button>
               </div>
             </div>
           )}

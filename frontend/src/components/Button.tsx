@@ -2,18 +2,22 @@ import { forwardRef } from 'react'
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
-type Variant = 'primary' | 'secondary' | 'ghost'
-type Size = 'sm' | 'md'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'warning' | 'danger'
+type Size = 'sm' | 'md' | 'lg'
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent/90',
   secondary: 'border border-border bg-elevated text-foreground hover:bg-border/60',
   ghost: 'text-secondary hover:bg-elevated hover:text-foreground',
+  soft: 'bg-accent/10 text-accent hover:bg-accent/20',
+  warning: 'bg-warning/15 text-warning hover:bg-warning/25',
+  danger: 'bg-danger/15 text-danger hover:bg-danger/25',
 }
 
 const SIZES: Record<Size, string> = {
   sm: 'h-7 gap-1.5 px-2.5 text-xs',
   md: 'h-8 gap-2 px-3 text-sm',
+  lg: 'h-10 gap-2 px-4 text-sm',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

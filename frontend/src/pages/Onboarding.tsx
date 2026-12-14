@@ -19,6 +19,7 @@ import { api } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { INVESTMENT_DISCLAIMER } from '@/lib/disclaimer'
 import { Logo } from '@/components/Logo'
+import { Button } from '@/components/Button'
 import { toast } from '@/components/Toast'
 
 // ===== 引導頁：4 步流程 =====
@@ -174,13 +175,10 @@ function DisclaimerStep({ onNext }: { onNext: () => void }) {
       </div>
 
       <div className="mt-6 flex items-center justify-center">
-        <button
-          onClick={onNext}
-          className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors"
-        >
+        <Button variant="primary" size="lg" onClick={onNext}>
           我已了解,繼續
           <ArrowRight className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -232,19 +230,13 @@ function WelcomeStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => voi
       </div>
 
       <div className="mt-8 flex items-center justify-center gap-3">
-        <button
-          onClick={onNext}
-          className="inline-flex items-center gap-2 px-6 h-11 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors"
-        >
+        <Button variant="primary" size="lg" onClick={onNext}>
           開始使用
           <ArrowRight className="h-4 w-4" />
-        </button>
-        <button
-          onClick={onSkip}
-          className="px-4 h-11 rounded-xl text-sm text-secondary hover:text-foreground hover:bg-elevated transition-colors"
-        >
+        </Button>
+        <Button variant="ghost" size="lg" onClick={onSkip}>
           稍後再說
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -331,20 +323,14 @@ function TaiwanDataStatusStep({ onNext, onBack }: { onNext: () => void; onBack: 
 
       {/* 底部操作 */}
       <div className="mt-6 flex items-center justify-between">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 h-9 rounded-btn text-sm text-secondary hover:text-foreground transition-colors"
-        >
+        <Button variant="ghost" size="lg" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" />
           上一步
-        </button>
-        <button
-          onClick={onNext}
-          className="inline-flex items-center gap-2 px-5 h-9 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors"
-        >
+        </Button>
+        <Button variant="primary" size="lg" onClick={onNext}>
           下一步
           <ArrowRight className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -399,21 +385,14 @@ function FinishStep({ onNext, onBack, pending }: { onNext: () => void; onBack: (
 
       {/* 底部操作 */}
       <div className="mt-8 flex items-center justify-between">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 h-10 rounded-btn text-sm text-secondary hover:text-foreground transition-colors"
-        >
+        <Button variant="ghost" size="lg" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" />
           上一步
-        </button>
-        <button
-          onClick={onNext}
-          disabled={pending}
-          className="inline-flex items-center gap-2 px-6 h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 disabled:opacity-60 transition-colors"
-        >
+        </Button>
+        <Button variant="primary" size="lg" onClick={onNext} disabled={pending}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
           {pending ? '正在進入…' : '進入面板'}
-        </button>
+        </Button>
       </div>
     </div>
   )

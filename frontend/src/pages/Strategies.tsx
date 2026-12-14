@@ -9,6 +9,7 @@ import { StockPreviewDialog } from '@/components/StockPreviewDialog'
 import { StrategyPickPerformance } from '@/components/StrategyPickPerformance'
 import { MarketFilterNote, PickGradeBadge } from '@/components/PickGrade'
 import { cn } from '@/lib/cn'
+import { Button } from '@/components/Button'
 
 const TABS = [
   { key: 'list', label: '策略清單' },
@@ -266,14 +267,9 @@ export function Strategies() {
                   {required.size === 0 ? '未指定，列出所有重複命中' : `已指定 ${required.size} 支，需全部命中`}
                 </span>
               </span>
-              <button
-                type="button"
-                onClick={() => setRequired(new Set())}
-                disabled={required.size === 0}
-                className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted enabled:cursor-pointer enabled:hover:text-foreground disabled:opacity-40"
-              >
+              <Button size="sm" onClick={() => setRequired(new Set())} disabled={required.size === 0}>
                 清除
-              </button>
+              </Button>
             </div>
             <div className="flex flex-wrap gap-1">
               {contributors.map(sid => {
@@ -392,14 +388,9 @@ export function Strategies() {
       ) : !resultsKnown ? (
         <div role="alert" className="flex items-center gap-2 py-6 text-xs text-muted">
           <span>目前無法讀取策略選股結果。</span>
-          <button
-            type="button"
-            onClick={() => cached.refetch()}
-            disabled={cached.isFetching}
-            className="rounded border border-border px-2 py-0.5 text-[11px] text-secondary transition-colors hover:text-foreground enabled:cursor-pointer disabled:opacity-50"
-          >
+          <Button size="sm" onClick={() => cached.refetch()} disabled={cached.isFetching}>
             重試
-          </button>
+          </Button>
         </div>
       ) : shown.length === 0 ? (
         <p className="py-6 text-center text-xs text-muted">此分類沒有策略。</p>
