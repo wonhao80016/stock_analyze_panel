@@ -135,7 +135,7 @@ function Header({ mode, onMode, response }: {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 id="taiwan-quarterly-heading" className="text-sm font-bold text-foreground">季度財報</h3>
+          <h3 id="taiwan-quarterly-heading" className="text-sm font-medium text-foreground">季度財報</h3>
           <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">歷史參考・僅供顯示</span>
           {response?.applicable && response.accumulating && (
             <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600">

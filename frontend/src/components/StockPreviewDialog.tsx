@@ -192,7 +192,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60"
             {...backdrop}
           />
 
@@ -203,7 +203,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              'relative rounded-card border border-border bg-base shadow-2xl overflow-hidden flex flex-col transition-all duration-200 ease-smooth',
+              'relative rounded-card border border-border bg-base shadow-2xl overflow-hidden flex flex-col transition-[width,height,max-width,max-height] duration-200 ease-smooth',
               maximized ? 'w-screen h-screen max-w-none max-h-none' : 'w-[92vw] max-w-[1100px] max-h-[95vh]',
             )}
           >
@@ -213,7 +213,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {(() => {
                   const board = symbol ? boardTag(symbol) : null
                   return board ? (
-                    <span className={`inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[9px] font-bold leading-none border ${board.color}`}>
+                    <span className={`inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
                       {board.label}
                     </span>
                   ) : null

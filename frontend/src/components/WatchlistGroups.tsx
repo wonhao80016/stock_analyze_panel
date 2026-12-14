@@ -199,7 +199,7 @@ export function WatchlistGroupBar({
       {confirmClear && selected !== 'all' && selected !== 'ungrouped' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60"
             onClick={() => setConfirmClear(false)}
           />
           <div className="relative w-[90vw] max-w-[380px] rounded-card border border-border bg-base shadow-2xl p-6">
@@ -260,7 +260,7 @@ function GroupColorPicker({
             aria-label={option.label}
             title={option.label}
             onClick={() => onChange(option.id)}
-            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform hover:scale-110 ${
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${
               selected
                 ? `${option.border} ${option.background} ring-2 ${option.ring}`
                 : 'border-transparent hover:bg-elevated'

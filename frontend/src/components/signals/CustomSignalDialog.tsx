@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Loader2, Plus, Save, Search, Sparkles, X } from 'lucide-react'
+import { ArrowRight, Cpu, Loader2, Plus, Save, Search, X } from 'lucide-react'
 import { api, type CustomSignal, type CustomSignalCondition, type CustomSignalField, type CustomSignalFieldGroup, type CustomSignalFieldUnit } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { useDialogBackdrop } from '@/lib/useDialogBackdrop'
@@ -110,7 +110,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4"
           {...backdrop}
         >
           <motion.div
@@ -120,7 +120,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-3xl max-h-[88vh] bg-surface/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-3xl max-h-[88vh] bg-surface border border-border/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 border-b border-border/50 px-5 py-4">
@@ -167,7 +167,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
                       onClick={() => setAiOpen(o => !o)}
                       className={`inline-flex items-center gap-1 text-[11px] cursor-pointer transition-colors ${aiOpen ? 'text-amber-400' : 'text-amber-400/80 hover:text-amber-400'}`}
                     >
-                      <Sparkles className="h-3 w-3" />AI 生成條件
+                      <Cpu className="h-3 w-3" />AI 生成條件
                     </button>
                     <button onClick={addCond} className="inline-flex items-center gap-1 text-[11px] text-accent hover:text-accent/80 cursor-pointer">
                       <Plus className="h-3 w-3" />新增條件
@@ -204,7 +204,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
                 {aiOpen && (
                   <div className="rounded-card border border-amber-400/30 bg-amber-400/5 p-3 space-y-2">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <Cpu className="h-3.5 w-3.5 text-muted shrink-0" />
                       <span className="text-[11px] text-amber-300">描述訊號思路，AI 將生成條件組合</span>
                     </div>
                     {aiConfigured === false ? (
@@ -228,7 +228,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
                             disabled={aiLoading}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-amber-500/90 text-base text-xs font-medium disabled:opacity-50 cursor-pointer"
                           >
-                            {aiLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                            {aiLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Cpu className="h-3.5 w-3.5" />}
                             {aiLoading ? '生成中…' : '生成條件'}
                           </button>
                         </div>
@@ -294,7 +294,7 @@ function FieldPicker({ value, fields, groups, onChange }: {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+              className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
               {...backdrop}
             >
               <motion.div

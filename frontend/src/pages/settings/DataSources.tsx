@@ -216,7 +216,7 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
       <div className="flex items-center gap-2.5 mb-3">
         <KeyRound className="h-4 w-4 text-secondary" />
         <h3 className="text-sm font-medium text-foreground">API Key</h3>
-        <span className="text-[10px] text-muted/50 uppercase tracking-wider">{plugin.api_key_env}</span>
+        <span className="text-[10px] text-muted/50">{plugin.api_key_env}</span>
       </div>
       <p className="text-xs text-secondary leading-relaxed mb-4">
         Key 儲存為本機檔案(secrets.json,優先順序高於 .env),不會上傳任何第三方。儲存前會先用該 Key
@@ -226,7 +226,7 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
       {/* 當前狀態 */}
       <div className="flex items-center justify-between mb-4">
         <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-widest text-muted">狀態</div>
+          <div className="text-[10px] text-muted">狀態</div>
           <div className="mt-1 flex items-center gap-2 min-w-0">
             {plugin.available ? (
               <>
@@ -284,7 +284,7 @@ function PluginKeyConfig({ plugin }: { plugin: PluginDataSourceItem }) {
         <button
           type="submit"
           disabled={save.isPending || (!keyInput.trim() && !saved)}
-          className="w-full h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold flex items-center justify-center gap-2 hover:bg-accent/90 disabled:opacity-40 transition-all"
+          className="w-full h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold flex items-center justify-center gap-2 hover:bg-accent/90 disabled:opacity-40 transition-colors"
         >
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
           {save.isPending ? '驗證中…' : saved ? '已儲存' : '儲存並檢測'}
@@ -588,7 +588,7 @@ export function SettingsDataSourcesPanel() {
                   if (pluginUnavailable && !plugin?.api_key_env) return
                   setSelected(item.name)
                 }}
-                className={`relative text-left rounded-lg border px-3.5 py-3 transition-all ${
+                className={`relative text-left rounded-lg border px-3.5 py-3 transition-colors ${
                   pluginUnavailable && !plugin?.api_key_env
                     ? 'border-border/40 bg-elevated/10 opacity-70'
                     : isSelected
@@ -689,7 +689,7 @@ export function SettingsDataSourcesPanel() {
           {/* 新增數據源卡片 */}
           <button
             onClick={() => setSelected('__new__')}
-            className={`rounded-lg border border-dashed px-3.5 py-3 transition-all flex items-center justify-center gap-1.5 text-sm ${
+            className={`rounded-lg border border-dashed px-3.5 py-3 transition-colors flex items-center justify-center gap-1.5 text-sm ${
               selected === '__new__'
                 ? 'border-accent/50 bg-accent/5 text-accent'
                 : 'border-border/50 text-muted hover:text-foreground hover:border-border hover:bg-elevated/30'
@@ -802,7 +802,7 @@ export function SettingsDataSourcesPanel() {
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60"
             onClick={() => setConfirmDelete(null)}
           />
           <div className="relative w-[90vw] max-w-[380px] rounded-card border border-border bg-base shadow-2xl p-6">
@@ -849,7 +849,7 @@ function PluginDetail({ plugin, isActive, onSwitch, switching, route }: {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="text-base font-semibold text-foreground">{plugin.display_name}</h3>
-              <span className="text-[10px] text-muted/50 uppercase tracking-wider">插件 · {plugin.runtime}</span>
+              <span className="text-[10px] text-muted/50">插件 · {plugin.runtime}</span>
             </div>
             {plugin.description && <p className="text-xs text-secondary leading-relaxed">{plugin.description}</p>}
           </div>

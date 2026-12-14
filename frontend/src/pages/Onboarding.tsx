@@ -8,7 +8,7 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowLeft,
-  Sparkles,
+  Cpu,
   ScanSearch,
   TrendingUp,
   Scale,
@@ -43,11 +43,11 @@ function skipOnboardingForSession() {
 
 // 僅列出目前已有可靠 backend + frontend 支援的台股功能,避免宣傳尚未完成的項目。
 const HIGHLIGHTS = [
-  { icon: ScanSearch,  title: '台股選股',   desc: '內建篩選策略與異常訊號診斷,一鍵掃描上市櫃標的', tint: 'text-bull' },
-  { icon: TrendingUp,  title: '個股分析',   desc: '個股資料含三大法人買賣超、融資融券、ETF 資訊', tint: 'text-warning' },
-  { icon: Scale,       title: '多股比較',   desc: '多檔台股並列比較,快速掌握相對表現', tint: 'text-accent' },
-  { icon: Database,    title: '本機資料優先', desc: '台股資料存於本機,離線仍可查閱,隱私可控', tint: 'text-bull' },
-  { icon: Sparkles,    title: 'AI 研究(選配)', desc: '選配功能,可於「設定 → AI」自行開啟,不影響核心功能使用', tint: 'text-bear' },
+  { icon: ScanSearch,  title: '台股選股',   desc: '內建篩選策略與異常訊號診斷,一鍵掃描上市櫃標的', tint: 'text-secondary' },
+  { icon: TrendingUp,  title: '個股分析',   desc: '個股資料含三大法人買賣超、融資融券、ETF 資訊', tint: 'text-secondary' },
+  { icon: Scale,       title: '多股比較',   desc: '多檔台股並列比較,快速掌握相對表現', tint: 'text-secondary' },
+  { icon: Database,    title: '本機資料優先', desc: '台股資料存於本機,離線仍可查閱,隱私可控', tint: 'text-secondary' },
+  { icon: Cpu,         title: 'AI 研究(選配)', desc: '選配功能,可於「設定 → AI」自行開啟,不影響核心功能使用', tint: 'text-secondary' },
 ]
 
 export function Onboarding() {
@@ -154,9 +154,9 @@ function DisclaimerStep({ onNext }: { onNext: () => void }) {
         <AlertCircle className="h-8 w-8 text-warning" />
       </motion.div>
 
-      <h1 className="mt-6 text-2xl font-bold text-foreground tracking-tight">使用前請詳閱</h1>
+      <h1 className="mt-6 text-2xl font-semibold text-foreground tracking-tight">使用前請詳閱</h1>
 
-      <div className="mt-5 rounded-card border border-border bg-surface/80 backdrop-blur-sm p-5 text-left">
+      <div className="mt-5 rounded-card border border-border bg-surface p-5 text-left">
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="h-4 w-4 text-accent shrink-0 mt-0.5" />
           <div className="space-y-2.5 text-sm text-secondary leading-relaxed">
@@ -202,7 +202,7 @@ function WelcomeStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => voi
         <Logo size={48} className="text-accent" />
       </motion.div>
 
-      <h1 className="mt-6 text-3xl font-bold text-foreground tracking-tight">
+      <h1 className="mt-6 text-3xl font-semibold text-foreground tracking-tight">
         歡迎使用台股分析工具
       </h1>
       <p className="mt-3 text-sm text-secondary leading-relaxed max-w-md mx-auto">
@@ -219,10 +219,10 @@ function WelcomeStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => voi
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.04 * i + 0.1 }}
             whileHover={{ y: -2 }}
-            className="group flex items-start gap-2.5 rounded-card border border-border bg-surface/80 backdrop-blur-sm p-2.5 transition-colors hover:border-accent/30"
+            className="group flex items-start gap-2.5 rounded-card border border-border bg-surface p-2.5 transition-colors hover:border-accent/30"
           >
             <div className="rounded-lg bg-elevated/50 p-1.5 shrink-0">
-              <h.icon className={`h-4 w-4 ${h.tint} transition-transform group-hover:scale-110`} />
+              <h.icon className={`h-4 w-4 ${h.tint}`} />
             </div>
             <div className="min-w-0">
               <div className="text-xs font-medium text-foreground">{h.title}</div>
@@ -290,13 +290,13 @@ function TaiwanDataStatusStep({ onNext, onBack }: { onNext: () => void; onBack: 
         <div className="rounded-lg bg-accent/10 p-2">
           <Database className="h-4 w-4 text-accent" />
         </div>
-        <h2 className="text-xl font-bold text-foreground">台股資料狀態</h2>
+        <h2 className="text-xl font-semibold text-foreground">台股資料狀態</h2>
       </div>
       <p className="mt-2.5 text-sm text-secondary leading-relaxed">
         以下是目前本機的台股資料狀態,僅供參考,不影響是否能繼續使用。
       </p>
 
-      <div className="mt-5 rounded-card border border-border bg-surface/80 backdrop-blur-sm p-5">
+      <div className="mt-5 rounded-card border border-border bg-surface p-5">
         {status.isLoading ? (
           <div className="flex items-center gap-2 text-xs text-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -375,7 +375,7 @@ function FinishStep({ onNext, onBack, pending }: { onNext: () => void; onBack: (
         </div>
       </motion.div>
 
-      <h1 className="mt-6 text-2xl font-bold text-foreground">一切就緒</h1>
+      <h1 className="mt-6 text-2xl font-semibold text-foreground">一切就緒</h1>
       <p className="mt-2.5 text-sm text-secondary leading-relaxed max-w-md mx-auto">
         即可開始使用台股核心功能。資料來源與 AI 皆為選配,可隨時到「設定」調整。
       </p>
@@ -388,7 +388,7 @@ function FinishStep({ onNext, onBack, pending }: { onNext: () => void; onBack: (
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3, delay: 0.1 * i + 0.2 }}
-            className="flex items-center gap-3 rounded-card border border-border bg-surface/80 backdrop-blur-sm px-3.5 py-2.5"
+            className="flex items-center gap-3 rounded-card border border-border bg-surface px-3.5 py-2.5"
           >
             <div className="rounded-lg bg-accent/10 p-1.5 shrink-0">
               <t.icon className="h-3.5 w-3.5 text-accent" />
@@ -412,7 +412,7 @@ function FinishStep({ onNext, onBack, pending }: { onNext: () => void; onBack: (
           disabled={pending}
           className="inline-flex items-center gap-2 px-6 h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 disabled:opacity-60 transition-colors"
         >
-          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
           {pending ? '正在進入…' : '進入面板'}
         </button>
       </div>

@@ -96,7 +96,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
             key={key}
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="group relative flex overflow-hidden rounded-xl border border-border/70 bg-surface/80 shadow-sm hover:border-accent/40 transition-all p-3 text-xs"
+            className="group relative flex overflow-hidden rounded-xl border border-border/70 bg-surface/80 shadow-sm hover:border-accent/40 transition-colors p-3 text-xs"
           >
             {/* 左側彩色指示條 */}
             <div className={cn('absolute left-0 top-0 bottom-0 w-1', sevCfg.bar)} />
@@ -113,7 +113,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                     <button
                       type="button"
                       onClick={() => openPreview(alert.symbol!, alert.name ?? undefined)}
-                      className="font-mono font-bold text-accent hover:underline flex items-center gap-0.5 cursor-pointer"
+                      className="font-mono font-medium text-accent hover:underline flex items-center gap-0.5 cursor-pointer"
                     >
                       {alert.symbol}
                       {alert.name && <span className="text-foreground ml-1 font-sans font-medium">({alert.name})</span>}
@@ -141,7 +141,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                       onClick={() => deleteMut.mutate(recordId)}
                       disabled={deleteMut.isPending}
                       title="刪除這筆記錄"
-                      className="inline-flex h-5 w-5 items-center justify-center rounded border border-transparent text-muted opacity-0 transition-all hover:border-danger/40 hover:text-danger group-hover:opacity-100 cursor-pointer disabled:cursor-not-allowed"
+                      className="inline-flex h-5 w-5 items-center justify-center rounded border border-transparent text-muted opacity-0 transition-[color,border-color,opacity] hover:border-danger/40 hover:text-danger group-hover:opacity-100 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <X className="h-3 w-3" />
                     </button>

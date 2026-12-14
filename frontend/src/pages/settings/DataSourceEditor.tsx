@@ -276,7 +276,7 @@ export function DataSourceEditor({
             </Field>
 
             <div className="pt-2 border-t border-border/30 space-y-1.5">
-              <div className="text-[10px] uppercase tracking-widest text-muted">資料集</div>
+              <div className="text-[10px] text-muted">資料集</div>
               {DATASETS.map(key => {
                 const enabled = !!config.datasets[key]
                 return (
@@ -478,7 +478,7 @@ function DatasetDetail({
                 onClick={() => setShowParams(v => !v)}
                 className="w-full flex items-center gap-1.5 mb-2"
               >
-                <span className="text-[10px] uppercase tracking-widest text-muted">請求參數欄位對應</span>
+                <span className="text-[10px] text-muted">請求參數欄位對應</span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${showParams ? 'rotate-180' : ''}`} />
               </button>
               <div className="text-[10px] text-muted/50 mb-1.5">
@@ -555,7 +555,7 @@ function DatasetDetail({
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <div className="text-[10px] uppercase tracking-widest text-muted">回應參數欄位對應</div>
+                <div className="text-[10px] text-muted">回應參數欄位對應</div>
                 <a
                   href="https://github.com/Itoy1212/TWstockfor_tick-stock-panel/blob/main/docs/custom-data-source.md#用-ai-生成映射配置"
                   target="_blank"
@@ -658,7 +658,7 @@ function RatioUnitsEditor({ cfg, onUpdate }: {
   }
   return (
     <div className="mt-3 space-y-1.5">
-      <div className="text-[10px] uppercase tracking-widest text-muted">比例欄位單位</div>
+      <div className="text-[10px] text-muted">比例欄位單位</div>
       {mapped.map(field => (
         <label key={field} className="flex items-center gap-2 text-xs">
           <span className="w-28 font-mono text-secondary">{field}</span>
@@ -794,7 +794,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-widest text-muted">{label}</span>
+        <span className="text-[10px] text-muted">{label}</span>
         {hint && <span className="text-[9px] text-muted/50 normal-case">{hint}</span>}
       </div>
       {children}

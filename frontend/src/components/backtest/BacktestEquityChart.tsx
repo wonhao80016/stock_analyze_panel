@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import * as echarts from 'echarts'
 import type { ECharts, EChartsOption } from 'echarts'
 import type { StrategyBacktestBenchmarkEntry, StrategyBacktestResult } from '@/lib/api'
-import { useChartTheme, type ChartTheme } from '@/lib/theme'
+import { useChartTheme, withAlpha, type ChartTheme } from '@/lib/theme'
 
 type EquityPoint = StrategyBacktestResult['equity_curve'][number]
 type DrawdownPoint = StrategyBacktestResult['drawdown_curve'][number]
@@ -22,7 +22,10 @@ interface Props {
   height?: number
 }
 
-const BENCHMARK_COLORS: Record<string, string> = { taiex: '#94A3B8', '0050_tr': '#F59E0B' }
+const BENCHMARK_STYLES: Record<string, { color: (theme: ChartTheme) => string; type: 'dashed' | 'dotted' }> = {
+  taiex: { color: theme => withAlpha(theme.textStrong, 0.6), type: 'dashed' },
+  '0050_tr': { color: theme => theme.text, type: 'dotted' },
+}
 
 export function benchmarkLines(
   entries: StrategyBacktestBenchmarkEntry[] | undefined,
@@ -82,14 +85,15 @@ export function buildBacktestEquityOption(
   const benchmarkSeries = capital == null || capital <= 0 ? [] : benchmarks.flatMap(line => {
     const values = benchmarkSeriesValues(line, equityCurve, capital)
     if (!values) return []
-    const color = BENCHMARK_COLORS[line.id]
+    const style = BENCHMARK_STYLES[line.id]
+    const color = style?.color(theme)
     return [{
       name: line.name,
       type: 'line' as const,
       symbol: 'none',
       connectNulls: true,
       data: dates.map(date => values.get(date) ?? null),
-      lineStyle: { width: 1.5, type: 'dashed' as const, ...(color ? { color } : {}) },
+      lineStyle: { width: 1.5, type: style?.type ?? 'dashed', ...(color ? { color } : {}) },
       ...(color ? { itemStyle: { color } } : {}),
     }]
   })
@@ -97,7 +101,7 @@ export function buildBacktestEquityOption(
   return {
     animation: false,
     backgroundColor: 'transparent',
-    color: ['#3B82F6', theme.text],
+    color: [theme.accent, withAlpha(theme.text, 0.45)],
     tooltip: {
       trigger: 'axis',
       backgroundColor: theme.tooltipBg,

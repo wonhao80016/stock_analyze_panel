@@ -152,7 +152,7 @@ export function TaiwanCurrentSignals({ symbol, response, isLoading, isError, isF
   return (
     <section aria-labelledby="taiwan-current-signals-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
       <div>
-        <h3 id="taiwan-current-signals-heading" className="text-sm font-bold text-foreground">目前觸發的訊號</h3>
+        <h3 id="taiwan-current-signals-heading" className="text-sm font-medium text-foreground">目前觸發的訊號</h3>
         <p className="mt-1 text-[11px] leading-5 text-muted">取自盤後發佈的指標與策略結果，只含價量訊號，不含基本面。</p>
       </div>
       {isError ? (

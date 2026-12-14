@@ -95,7 +95,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           className={cn(
-            'group relative flex flex-col rounded-xl border p-3 text-xs transition-all shadow-sm',
+            'group relative flex flex-col rounded-xl border p-3 text-xs transition-colors shadow-sm',
             r.enabled
               ? 'border-border/80 bg-surface/90 hover:border-accent/40'
               : 'border-border/40 bg-elevated/20 opacity-60'
@@ -113,7 +113,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
                 onClick={() => toggleMut.mutate(r)}
                 title={r.enabled ? '點擊停用' : '點擊啟用'}
                 className={cn(
-                  'p-1.5 rounded-lg border transition-all cursor-pointer',
+                  'p-1.5 rounded-lg border transition-colors cursor-pointer',
                   r.enabled
                     ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                     : 'border-border text-muted hover:bg-elevated'

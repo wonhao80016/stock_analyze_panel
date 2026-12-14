@@ -138,7 +138,7 @@ const GroupCard = React.memo(function GroupCard({
                 <span className="flex min-w-0 flex-1 items-center gap-1">
                   <span className="min-w-0 truncate text-xs text-secondary">{r.name}</span>
                   {board && (
-                    <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-[9px] font-bold leading-none ${board.color}`}>
+                    <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-[9px] font-medium leading-none ${board.color}`}>
                       {board.label}
                     </span>
                   )}
@@ -257,7 +257,7 @@ export function WatchlistGroupCards({
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <div className="text-[10px] uppercase tracking-wider text-muted">分組卡片 · {metricLabel}</div>
+        <div className="text-[10px] text-muted">分組卡片 · {metricLabel}</div>
         <GroupStatsSettings config={config} onChange={onConfigChange} ariaLabel="分組卡片設定" showCardLimit />
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

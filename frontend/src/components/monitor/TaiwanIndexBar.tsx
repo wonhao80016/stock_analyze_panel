@@ -44,10 +44,10 @@ function IndexCard({ symbol, quote }: { symbol: string; quote?: TaiwanRealtimeQu
         bgCls,
       )}
     >
-      <span className="shrink-0 text-xs font-bold text-foreground">
+      <span className="shrink-0 text-xs font-medium text-foreground">
         {quote?.name || FALLBACK_NAMES[symbol] || symbol}
       </span>
-      <span className={cn('font-mono text-base font-bold tabular-nums', colorCls)}>
+      <span className={cn('font-mono text-base font-semibold tabular-nums', colorCls)}>
         {formatPoints(quote?.last_price)}
       </span>
       <span className={cn('font-mono text-[11px]', colorCls)}>

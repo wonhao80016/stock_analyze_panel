@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, Lock, ShieldCheck, ShieldAlert, Sparkles } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, ShieldCheck, ShieldAlert } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/cn'
@@ -219,7 +219,6 @@ export function Auth() {
         </div>
 
         <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-muted/60">
-          <Sparkles className="h-3 w-3" />
           自託管量化工作台 · 數據完全掌握在自己手裡
         </div>
       </motion.div>

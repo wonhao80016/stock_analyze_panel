@@ -329,7 +329,7 @@ function StockSearchBox({
           onChange={(e) => { setQuery(e.target.value); setOpen(true); setActiveIdx(-1) }}
           onFocus={() => { if (query.trim()) setOpen(true) }}
           onKeyDown={handleKeyDown}
-          className="w-44 h-8 pl-8 pr-2.5 rounded-btn bg-elevated border border-border text-xs text-foreground placeholder:text-muted focus:outline-none focus:border-accent/50 focus:w-56 transition-all duration-200"
+          className="w-44 h-8 pl-8 pr-2.5 rounded-btn bg-elevated border border-border text-xs text-foreground placeholder:text-muted focus:outline-none focus:border-accent/50 focus:w-56 transition-[width,border-color] duration-200"
         />
       </div>
 
@@ -498,12 +498,6 @@ const StockCard = React.memo(function StockCard({
   const isUp = (pct ?? 0) > 0
   const isDown = (pct ?? 0) < 0
 
-  // 動態背景漸變: 漲=紅底, 跌=綠底, 平=無色
-  const bgGlow = isUp
-    ? 'bg-gradient-to-br from-bull/[0.06] via-transparent to-bull/[0.02]'
-    : isDown
-      ? 'bg-gradient-to-br from-bear/[0.06] via-transparent to-bear/[0.02]'
-      : ''
   // 左側指示條顏色
   const barColor = isUp ? 'bg-bull/70' : isDown ? 'bg-bear/70' : 'bg-muted/30'
   // 漲跌幅標籤背景
@@ -511,7 +505,7 @@ const StockCard = React.memo(function StockCard({
 
   return (
     <div
-      className={`relative rounded-lg border border-border bg-surface hover:border-border/80 transition-all duration-200 group cursor-pointer overflow-hidden ${bgGlow}`}
+      className="relative rounded-lg border border-border bg-surface hover:border-border/80 transition-colors duration-200 group cursor-pointer overflow-hidden"
       onClick={() => onPreview(r.symbol, name ?? '')}
     >
       {/* 左側彩色指示條 */}
@@ -542,7 +536,7 @@ const StockCard = React.memo(function StockCard({
             />
             <button
               onClick={() => onRequestRemove(r.symbol)}
-              className="opacity-0 group-hover:opacity-100 text-muted hover:text-danger transition-all duration-150 p-0.5 rounded hover:bg-elevated"
+              className="opacity-0 group-hover:opacity-100 text-muted hover:text-danger transition-[color,background-color,opacity] duration-150 p-0.5 rounded hover:bg-elevated"
               aria-label="移除"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -562,12 +556,12 @@ const StockCard = React.memo(function StockCard({
             <span className="text-xs text-secondary truncate">{name}</span>
           )}
           {board && (
-            <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-[9px] font-bold leading-none ${board.color}`}>
+            <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-[9px] font-medium leading-none ${board.color}`}>
               {board.label}
             </span>
           )}
           {r.consecutive_limit_ups > 0 && (
-            <span className="shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded bg-danger/15 text-danger text-[9px] font-bold tabular-nums">
+            <span className="shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded bg-danger/15 text-danger text-[9px] font-medium tabular-nums">
               {r.consecutive_limit_ups === 1 ? '首板' : `${r.consecutive_limit_ups}連`}
             </span>
           )}
@@ -1467,7 +1461,7 @@ export function Watchlist() {
         <div className="px-5 py-2 border-b border-border bg-surface/50 max-h-[184px] overflow-y-auto">
           {/* 板塊篩選 */}
           <div className="mb-2">
-            <div className="text-[10px] text-muted uppercase tracking-wider mb-0.5">板塊</div>
+            <div className="text-[10px] text-muted mb-0.5">板塊</div>
             <div className="flex flex-wrap gap-1">
               {BOARDS.map(board => {
                 const active = boardFilter.has(board)
@@ -1492,7 +1486,7 @@ export function Watchlist() {
             if (!items?.length) return null
             return (
               <div key={cat.label} className="mb-1.5 last:mb-0">
-                <div className="text-[10px] text-muted uppercase tracking-wider mb-0.5">{cat.label}</div>
+                <div className="text-[10px] text-muted mb-0.5">{cat.label}</div>
                 <div className="flex flex-wrap gap-x-2 gap-y-1">
                   {items.map(item => {
                     const f = filters[item.id] || {}
@@ -1697,7 +1691,7 @@ export function Watchlist() {
                             </span>
                           )}
                           {board ? (
-                            <span className={`shrink-0 inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[9px] font-bold leading-none border ${board.color}`}>
+                            <span className={`shrink-0 inline-flex items-center justify-center w-[18px] h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
                               {board.label}
                             </span>
                           ) : null}
@@ -1892,7 +1886,7 @@ export function Watchlist() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/60"
               onClick={() => setConfirmClear(false)}
             />
             <motion.div

@@ -247,7 +247,7 @@ export function TaiwanEnrichmentDataCard() {
               </div>
               <div className="w-full bg-border rounded-full h-2 overflow-hidden">
                 <div
-                  className="bg-accent h-2 rounded-full transition-all duration-300 ease-out"
+                  className="bg-accent h-2 rounded-full transition-[width] duration-300 ease-out"
                   style={{ width: `${Math.max(5, activeJob.progress)}%` }}
                 />
               </div>

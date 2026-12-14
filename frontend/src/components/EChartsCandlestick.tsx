@@ -461,7 +461,7 @@ function buildSubInfoGraphics(
       id: `sub-sep-${key}`,
       type: 'line',
       shape: { x1: 0, y1: curTop, x2: 2000, y2: curTop },
-      style: { stroke: 'rgba(255,255,255,0.08)', lineWidth: 1 },
+      style: { stroke: CT().grid, lineWidth: 1 },
       silent: true, z: 0,
     })
     graphics.push({
@@ -470,7 +470,7 @@ function buildSubInfoGraphics(
       style: {
         text: def.key === 'vol' ? volumePanelTitle(volumeUnit) : def.label,
         x: 4, y: curTop + 4,
-        fill: '#8E8E96',
+        fill: CT().text,
         fontSize: 10, fontFamily: 'JetBrains Mono, monospace',
         fontWeight: 'bold',
       },

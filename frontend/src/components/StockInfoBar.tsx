@@ -193,9 +193,9 @@ export function StockInfoBar({
     <div className="px-2 pb-3 font-mono text-[12px] select-none space-y-1">
       {/* Row 1: code, name, price, change, change% */}
       <div className="flex items-baseline gap-x-3 flex-wrap">
-        <span className="text-foreground font-bold text-sm tracking-wide">{symbol}</span>
+        <span className="text-foreground font-medium text-sm tracking-wide">{symbol}</span>
         <span className="text-secondary font-medium">{displayName}</span>
-        <span style={{ color: clr }} className="text-lg font-bold tabular-nums">
+        <span style={{ color: clr }} className="text-lg font-semibold tabular-nums">
           {fmtPrice(close)}
         </span>
         <span style={{ color: clr }} className="tabular-nums">

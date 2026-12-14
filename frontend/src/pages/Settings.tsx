@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Database, Radio, SlidersHorizontal, Sparkles, Settings2, Zap, PanelLeftClose, PanelLeftOpen, KeyRound } from 'lucide-react'
+import { Database, Radio, SlidersHorizontal, Cpu, Settings2, Zap, PanelLeftClose, PanelLeftOpen, KeyRound } from 'lucide-react'
 import { SettingsAIPanel } from './settings/AI'
 import { SettingsMonitoringPanel } from './settings/Monitoring'
 import { SettingsMenuSettingsPanel } from './settings/MenuSettings'
@@ -30,7 +30,7 @@ type TabDef = {
 
 const TABS: readonly TabDef[] = [
   { key: 'data-sources', label: '資料來源',     icon: Database,  panel: SettingsDataSourcesPanel },
-  { key: 'ai',         label: 'AI 設定',    icon: Sparkles,  panel: SettingsAIPanel },
+  { key: 'ai',         label: 'AI 設定',    icon: Cpu,       panel: SettingsAIPanel },
   { key: 'monitoring', label: '即時監控',   icon: Radio,     panel: SettingsMonitoringPanel },
   { key: 'signals',    label: '訊號庫',     icon: Zap,       panel: SettingsCustomSignalsPanel },
   { key: 'menus',      label: '選單設定',   icon: SlidersHorizontal, panel: SettingsMenuSettingsPanel },
@@ -67,7 +67,7 @@ export function Settings() {
       <div className="px-8 py-6">
         <div className="flex gap-6 items-stretch">
           {/* ===== 豎向 Tab 側欄 ===== */}
-          <nav className={cn('shrink-0 transition-all duration-200 ease-smooth', collapsed ? 'w-10' : 'w-36')}>
+          <nav className={cn('shrink-0 transition-[width] duration-200 ease-smooth', collapsed ? 'w-10' : 'w-36')}>
             <div className="flex flex-col gap-0.5 justify-center min-h-[60vh] sticky top-6">
               {/* 收起/展開 按鈕 */}
               <button

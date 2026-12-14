@@ -671,9 +671,9 @@ export function Layout() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-4 left-1/2 z-[9998] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] font-medium text-warning shadow-lg backdrop-blur-md"
+            className="fixed bottom-4 left-1/2 z-[9998] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/30 bg-surface px-2.5 py-1 text-[11px] font-medium text-warning shadow-lg"
           >
-            <WifiOff className="h-3 w-3 shrink-0 animate-pulse" />
+            <WifiOff className="h-3 w-3 shrink-0" />
             與服務連線已中斷 · 正在重連
           </div>
         )}

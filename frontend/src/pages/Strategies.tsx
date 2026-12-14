@@ -342,7 +342,7 @@ export function Strategies() {
                 aria-label={`查看 ${row.name || row.symbol} 走勢`}
                 className="flex w-full items-center gap-3 rounded-md border border-transparent bg-elevated/40 px-2 py-1.5 text-left transition-colors hover:border-border/60 hover:bg-elevated"
               >
-                <span className="w-7 shrink-0 text-center font-mono text-[13px] font-bold text-accent">
+                <span className="w-7 shrink-0 text-center font-mono text-[13px] font-medium text-accent">
                   {names.length}
                 </span>
                 <div className="min-w-0 flex-1">

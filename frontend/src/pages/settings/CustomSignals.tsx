@@ -133,7 +133,7 @@ export function SettingsCustomSignalsPanel() {
       <section className="rounded-2xl border border-border bg-surface p-6 bg-[radial-gradient(circle_at_top_right,rgba(234,179,8,0.12),transparent_38%)]">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.2em] text-amber-400/80">訊號庫</div>
+            <div className="text-[11px] text-amber-400/80">訊號庫</div>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">統一查看策略、回測與監控可用訊號</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-secondary">
               內建訊號由系統預先計算,作為唯讀訊號庫展示;自訂訊號可用「欄位 + 運算子 + 值」組合條件建立,儲存後可在策略、回測與監控中選擇使用。
@@ -326,7 +326,7 @@ export function SettingsCustomSignalsPanel() {
                         onClick={() => handleDeleteClick(sig)}
                         disabled={del.isPending}
                         title="再次點擊確認刪除"
-                        className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[10px] font-medium text-danger border border-danger/30 animate-pulse cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[10px] font-medium text-danger border border-danger/30 cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="h-2.5 w-2.5" />確認
                       </button>

@@ -134,7 +134,7 @@ function SectionCard({
   return (
     <article className="rounded-2xl border border-border bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-bold text-foreground">{title}</h4>
+        <h4 className="text-sm font-medium text-foreground">{title}</h4>
         <div className="flex flex-wrap items-center justify-end gap-1.5 text-[10px]">
           {status && (
             <span className={cn(
@@ -261,7 +261,7 @@ export function TaiwanReferenceData({ response, securityClass, isLoading, isErro
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 id="taiwan-reference-heading" className="text-sm font-bold text-foreground">官方基本面資料</h3>
+            <h3 id="taiwan-reference-heading" className="text-sm font-medium text-foreground">官方基本面資料</h3>
             <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">目前參考</span>
           </div>
           <p className="mt-1 max-w-3xl text-[11px] leading-5 text-muted">

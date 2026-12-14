@@ -45,7 +45,7 @@ const _SOURCE_BADGE: Record<string, string> = {
   strategy: 'bg-amber-400/10 text-amber-400',
   signal: 'bg-accent/10 text-accent',
   price: 'bg-emerald-400/10 text-emerald-400',
-  market: 'bg-purple-500/10 text-purple-400',
+  market: 'bg-elevated text-secondary',
   sector: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
 }
 const _SOURCE_LABEL: Record<string, string> = {
@@ -102,7 +102,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                   {ev.symbol && (() => {
                     const board = boardTag(ev.symbol)
                     return board && (
-                      <span className={`inline-flex items-center justify-center h-3 w-3 rounded text-[7px] font-bold leading-none border ${board.color}`}>
+                      <span className={`inline-flex items-center justify-center h-3 w-3 rounded text-[7px] font-medium leading-none border ${board.color}`}>
                         {board.label}
                       </span>
                     )
@@ -237,7 +237,7 @@ function MarketStrengthCard() {
   const label = dataIncomplete ? null : taiwanStrengthLabel(advanceRatio)
 
   return (
-    <section className="mb-1.5 rounded-card border border-border bg-surface/80 p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm">
+    <section className="mb-1.5 rounded-card border border-border bg-surface p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)]">
       <SectionTitle icon={TrendingUp} title="今日市場強弱" hint={intel.data ? `交易日 ${intel.data.trade_date}` : undefined} />
       {intel.isLoading ? (
         <div className="flex items-center gap-2 py-4 text-xs text-muted">
@@ -329,7 +329,7 @@ function IndustryStrengthCard() {
   const qualityStatus = ind.data?.data_quality?.overall_status
 
   return (
-    <section className="rounded-card border border-border bg-surface/80 p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm">
+    <section className="rounded-card border border-border bg-surface p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)]">
       <SectionTitle icon={Layers} title="產業強弱" hint={ind.data ? `${ind.data.industries.length} 大類股` : undefined} />
       {ind.isLoading ? (
         <div className="flex items-center gap-2 py-4 text-xs text-muted">
@@ -375,7 +375,7 @@ function WatchlistQuickGlance({ onStockClick }: { onStockClick: (symbol: string,
     .slice(0, 5)
 
   return (
-    <section className="rounded-card border border-border bg-surface/80 p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm">
+    <section className="rounded-card border border-border bg-surface p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)]">
       <SectionTitle icon={Eye} title="自選股動態" hint={rows.length ? `${rows.length} 檔` : undefined} />
       {enriched.isLoading ? (
         <div className="flex items-center gap-2 py-4 text-xs text-muted">
@@ -448,7 +448,7 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
   const failedNames = Object.keys(cached.data?.failures ?? {}).map(sid => nameById.get(sid) ?? sid)
 
   return (
-    <section className="mb-1.5 rounded-card border border-border bg-surface/80 p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm">
+    <section className="mb-1.5 rounded-card border border-border bg-surface p-2.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)]">
       <SectionTitle
         icon={Target}
         title="策略當日推薦"
@@ -703,7 +703,7 @@ export function Dashboard() {
 
       <StrategyPicksCard onStockClick={(symbol, name) => openPreview({ symbol, name })} />
 
-      <section className="mb-1.5 rounded-card border border-border bg-surface/80 p-1.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] backdrop-blur-sm transition-shadow hover:shadow-[0_2px_8px_hsl(var(--border)/0.5)]">
+      <section className="mb-1.5 rounded-card border border-border bg-surface p-1.5 shadow-[0_1px_2px_hsl(var(--border)/0.4)] transition-shadow hover:shadow-[0_2px_8px_hsl(var(--border)/0.5)]">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <BellRing className="h-3.5 w-3.5 text-accent" />

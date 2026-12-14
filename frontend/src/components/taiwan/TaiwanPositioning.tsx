@@ -400,7 +400,7 @@ export function TaiwanPositioning({ symbol, response, isLoading, isError, isFetc
     <section aria-labelledby="taiwan-positioning-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 id="taiwan-positioning-heading" className="text-sm font-bold text-foreground">體質與估值定位</h3>
+          <h3 id="taiwan-positioning-heading" className="text-sm font-medium text-foreground">體質與估值定位</h3>
           <span className="text-[11px] text-muted">目前參考</span>
         </div>
         <p className="mt-1 max-w-3xl text-[11px] leading-5 text-muted">

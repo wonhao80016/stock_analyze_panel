@@ -1154,7 +1154,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       {symbolSearch.data.results.map(r => (
                         <button key={r.symbol} onClick={() => addSymbol(r.symbol)} className="block w-full px-2 py-1 text-left text-[11px] hover:bg-elevated cursor-pointer">
                           <span className="font-mono text-foreground/80">{r.symbol}</span>
-                          {(() => { const b = boardTag(r.symbol); return b && <span className={`ml-1 inline-flex items-center justify-center rounded px-0.5 text-[9px] font-bold leading-tight border ${b.color}`}>{b.label}</span> })()}
+                          {(() => { const b = boardTag(r.symbol); return b && <span className={`ml-1 inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span> })()}
                           <span className="ml-1 text-muted">{r.name}</span>
                         </button>
                       ))}
@@ -1203,7 +1203,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       return (
                         <span key={sym} className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-1.5 py-0.5 text-[10px] text-secondary">
                           <span className="max-w-24 truncate text-foreground/90" title={name ? `${name} ${sym}` : sym}>{name ?? sym}</span>
-                          {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-bold leading-tight border ${b.color}`}>{b.label}</span>}
+                          {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span>}
                           <span className="font-mono text-[9px] tabular-nums text-muted">{sym}</span>
                           <button
                             onClick={() => setDraft(d => ({ ...d, symbols: d.symbols.filter(s => s !== sym) }))}
@@ -1283,7 +1283,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                             <span className="max-w-24 truncate text-foreground/90" title={groupNameBySymbol[sym] ? `${groupNameBySymbol[sym]} ${sym}` : sym}>
                               {groupNameBySymbol[sym] ?? sym}
                             </span>
-                            {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-bold leading-tight border ${b.color}`}>{b.label}</span>}
+                            {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span>}
                             <span className="font-mono text-[9px] tabular-nums text-muted">{sym}</span>
                           </span>
                         )

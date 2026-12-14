@@ -57,7 +57,7 @@ describe('BacktestEquityChart 基準虛線', () => {
     expect(etf.data[0]).toBe(100)
     expect(etf.data[1]).toBeNull()
     expect(etf.data[2]).toBeCloseTo(120)
-    expect(etf.lineStyle.type).toBe('dashed')
+    expect(etf.lineStyle.type).toBe('dotted')
   })
 
   it('首筆淨值不等於初始資金時, 基準仍以初始資金換算到同一尺度', () => {

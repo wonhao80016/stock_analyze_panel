@@ -124,7 +124,7 @@ export function MarketStatusBadge({ status }: { status: string | undefined }) {
 
   return (
     <span className={cn('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium border', cls)}>
-      <span className={cn('h-1.5 w-1.5 rounded-full', s === 'open' ? 'bg-emerald-500 animate-pulse' : 'bg-current opacity-60')} />
+      <span className={cn('h-1.5 w-1.5 rounded-full', s === 'open' ? 'bg-accent animate-pulse' : 'bg-current opacity-60')} />
       {text}
     </span>
   )
@@ -175,7 +175,7 @@ function FiveLevelBook({
           return (
             <div key={`ask-${depthIdx}`} className="relative flex items-center justify-between px-1 py-0.5 rounded overflow-hidden">
               <div
-                className="absolute right-0 top-0 bottom-0 bg-bear/10 dark:bg-bear/15 pointer-events-none transition-all duration-300"
+                className="absolute right-0 top-0 bottom-0 bg-bear/10 dark:bg-bear/15 pointer-events-none transition-[width] duration-300"
                 style={{ width: `${widthPct}%` }}
               />
               <span className="text-[10px] text-muted z-10">賣{depthIdx}</span>
@@ -198,7 +198,7 @@ function FiveLevelBook({
           return (
             <div key={`bid-${depthIdx}`} className="relative flex items-center justify-between px-1 py-0.5 rounded overflow-hidden">
               <div
-                className="absolute right-0 top-0 bottom-0 bg-bull/10 dark:bg-bull/15 pointer-events-none transition-all duration-300"
+                className="absolute right-0 top-0 bottom-0 bg-bull/10 dark:bg-bull/15 pointer-events-none transition-[width] duration-300"
                 style={{ width: `${widthPct}%` }}
               />
               <span className="text-[10px] text-muted z-10">買{depthIdx}</span>
@@ -271,7 +271,7 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
                 key={sym}
                 onClick={() => setSelectedSymbol(sym)}
                 className={cn(
-                  'rounded-lg px-2.5 py-1 text-xs font-medium transition-all border cursor-pointer',
+                  'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors border cursor-pointer',
                   active
                     ? 'border-accent bg-accent/15 text-accent shadow-sm'
                     : 'border-border/60 bg-surface text-muted hover:border-accent/40 hover:text-foreground'
@@ -317,7 +317,7 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
               {/* 股票名稱、市場、代號、狀態徽章 */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold text-foreground">{currentQuote.name}</span>
+                  <span className="text-lg font-medium text-foreground">{currentQuote.name}</span>
                   <button
                     type="button"
                     onClick={() => openPreview(currentQuote.symbol, currentQuote.name)}
@@ -343,7 +343,7 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
 
               {/* 現價與漲跌幅 Banner */}
               <div className="my-3 flex flex-wrap items-baseline gap-4">
-                <span className={cn('text-3xl font-bold font-mono tracking-tight', colorCls)}>
+                <span className={cn('text-3xl font-semibold font-mono tracking-tight', colorCls)}>
                   {currentQuote.last_price != null ? currentQuote.last_price.toFixed(2) : '--'}
                 </span>
                 <div className="flex items-center gap-2">
@@ -357,7 +357,7 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
                   </span>
                 </div>
                 {currentQuote.is_no_limit && (
-                  <span className="rounded bg-purple-500/10 px-1.5 py-0.5 text-[10px] font-medium text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                  <span className="rounded bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-secondary border border-border">
                     無漲跌幅限制 (NO LIMIT)
                   </span>
                 )}
@@ -439,7 +439,7 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
             <div className="mb-2 flex items-center justify-between px-1">
               <div className="flex items-center gap-1.5">
                 <Layers className="h-4 w-4 text-accent" />
-                <span className="text-xs font-bold text-foreground">五檔即時盤口</span>
+                <span className="text-xs font-medium text-foreground">五檔即時盤口</span>
               </div>
               <span className="text-[10px] text-muted font-mono">
                 買 {formatVolume(currentQuote.bid_volume, volUnit)} / 賣 {formatVolume(currentQuote.ask_volume, volUnit)}

@@ -17,8 +17,8 @@ import { formatVolume, useVolumeUnit } from '@/lib/volumeUnit'
 // ===== 板塊標識（自選/策略頁統一口徑） =====
 
 export function boardTag(symbol: string): { label: string; color: string } | null {
-  if (symbol.endsWith('.TWSE')) return { label: '上市', color: 'text-cyan-400 bg-cyan-400/12 border-cyan-400/25' }
-  if (symbol.endsWith('.TPEX')) return { label: '上櫃', color: 'text-purple-400 bg-purple-400/12 border-purple-400/25' }
+  if (symbol.endsWith('.TWSE')) return { label: '上市', color: 'text-secondary bg-elevated border-border' }
+  if (symbol.endsWith('.TPEX')) return { label: '上櫃', color: 'text-secondary bg-elevated border-border' }
   return null
 }
 
@@ -145,7 +145,7 @@ function renderBuiltinCell(r: any, col: ColumnConfig): ReactNode | null {
       return (
         <td key={col.id} className="px-3 py-2 text-center">
           {r.consecutive_limit_ups > 0 ? (
-            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-danger/15 text-danger text-xs font-bold tabular-nums">
+            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-danger/15 text-danger text-xs font-medium tabular-nums">
               {r.consecutive_limit_ups}
             </span>
           ) : (
@@ -157,7 +157,7 @@ function renderBuiltinCell(r: any, col: ColumnConfig): ReactNode | null {
       return (
         <td key={col.id} className="px-3 py-2 text-center">
           {r.consecutive_limit_downs > 0 ? (
-            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-bear/15 text-bear text-xs font-bold tabular-nums">
+            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-bear/15 text-bear text-xs font-medium tabular-nums">
               {r.consecutive_limit_downs}
             </span>
           ) : (
