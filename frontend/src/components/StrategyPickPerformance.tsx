@@ -15,6 +15,7 @@ import { QK } from '@/lib/queryKeys'
 import { cn } from '@/lib/cn'
 import { INVESTMENT_DISCLAIMER } from '@/lib/disclaimer'
 import { fmtPct, fmtPrice, priceColorClass } from '@/lib/format'
+import { Button } from '@/components/Button'
 
 const HORIZONS: readonly PickHorizon[] = ['1', '5', '10', '20']
 const DETAIL_LIMIT = 200
@@ -332,10 +333,9 @@ function HistoricalBackfill() {
         <input id="pick-backfill-days" type="number" min={1} max={250} value={days}
           disabled={active} onChange={event => setDays(event.target.value)}
           className="w-20 rounded border border-border bg-base px-2 py-1" />
-        <button type="button" disabled={active || !valid} onClick={() => mutation.mutate()}
-          className="rounded border border-border px-2 py-1 disabled:opacity-50">
+        <Button variant="secondary" size="sm" disabled={active || !valid} onClick={() => mutation.mutate()}>
           {active ? '正在補算…' : '補算歷史訊號'}
-        </button>
+        </Button>
         {active && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
       </div>
       <p className="text-[10px] text-muted">

@@ -343,13 +343,10 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
       {!embedded && (
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5">
         <div className="flex items-center gap-3">
-          <button
-            onClick={goBack}
-            className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-base px-2.5 py-1 text-xs font-medium text-muted hover:border-accent/50 hover:text-foreground transition-colors cursor-pointer"
-          >
+          <Button size="sm" onClick={goBack}>
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>返回</span>
-          </button>
+          </Button>
           <div className="h-4 w-px bg-border" />
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono font-medium text-accent">{symbol}</span>
@@ -527,12 +524,9 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               ? '請確認標的代碼是否為標準台股規範 (如 2330.TWSE, 8069.TPEX)。'
               : detailError?.message || '後端暫時無法提供個股資料，請稍後重試。'}
           </p>
-          <button
-            onClick={() => detailQuery.refetch()}
-            className="mt-4 rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-accent-fg cursor-pointer"
-          >
+          <Button variant="primary" size="sm" onClick={() => detailQuery.refetch()} className="mt-4">
             重試連線
-          </button>
+          </Button>
         </div>
       )}
 
@@ -642,13 +636,10 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
 
                 {/* Embedded mode delegates to the host so no modal opens inside the dialog. */}
                 <div className="flex flex-col gap-1.5">
-                  <button
-                    onClick={() => (embedded ? onCreateRule?.() : setIsRuleEditorOpen(true))}
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg shadow-sm hover:bg-accent/90 transition-colors cursor-pointer"
-                  >
+                  <Button variant="primary" size="sm" onClick={() => (embedded ? onCreateRule?.() : setIsRuleEditorOpen(true))}>
                     <RadioTower className="h-3.5 w-3.5" />
                     <span>建立監控規則</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -696,17 +687,16 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
           <div className={cn(embedded ? 'contents' : 'grid gap-4 grid-cols-1 lg:grid-cols-3')}>
             {/* 左側 2 欄: K 線圖表 — the dialog keeps its own chart, so it is dropped here */}
             {!embedded && (
-            <div className="lg:col-span-2 rounded-2xl border border-border bg-surface p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-medium text-foreground">{isIndex ? '歷史日 K 線' : '歷史日 K 線與成交量'}</h3>
-                  {data.daily_history.meta?.trade_date && (
-                    <span className="text-[10px] text-muted font-mono">
-                      資料截至 {data.daily_history.meta.trade_date}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
+            <Card
+              className="lg:col-span-2"
+              title={isIndex ? '歷史日 K 線' : '歷史日 K 線與成交量'}
+              description={data.daily_history.meta?.trade_date ? (
+                <span className="text-[10px] text-muted font-mono">
+                  資料截至 {data.daily_history.meta.trade_date}
+                </span>
+              ) : undefined}
+              actions={
+                <>
                   {!isIndex && ohlcRows.length > 0 && <VolumeUnitToggle />}
                   {/* 範圍按鈕 */}
                   <div className="flex items-center gap-1 rounded-lg bg-base p-1 border border-border">
@@ -725,9 +715,9 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                       </button>
                     ))}
                   </div>
-                </div>
-              </div>
-
+                </>
+              }
+            >
               {/* K 線圖表主體 */}
               {ohlcRows.length > 0 ? (
                 <div className="w-full" style={{ height: isIndex ? INDEX_CHART_HEIGHT : DAILY_CHART_HEIGHT }}>
@@ -743,7 +733,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   暫無歷史 K 線資料
                 </div>
               )}
-            </div>
+            </Card>
             )}
 
             {/* 右側 1 欄: 五檔即時盤口 */}
@@ -804,9 +794,9 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
           {data.identity.instrument_type !== 'index' && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* 1. 三大法人 */}
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-foreground">三大法人買賣超</h3>
+            <Card
+              title="三大法人買賣超"
+              actions={
                 <div className="flex items-center gap-1.5">
                   {data.institutional.meta?.trade_date && (
                     <span className="text-[10px] text-muted font-mono">{data.institutional.meta.trade_date}</span>
@@ -821,7 +811,8 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                     <History className="h-3.5 w-3.5" />
                   </button>
                 </div>
-              </div>
+              }
+            >
               {data.institutional.status === 'available' ? (
                 <div className="space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
@@ -856,12 +847,12 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               ) : (
                 <div className="py-8 text-center text-xs text-muted">目前暫無法人買賣超資料</div>
               )}
-            </div>
+            </Card>
 
             {/* 2. 融資融券 */}
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-foreground">融資融券餘額與變化</h3>
+            <Card
+              title="融資融券餘額與變化"
+              actions={
                 <div className="flex items-center gap-1.5">
                   {data.margin.meta?.trade_date && (
                     <span className="text-[10px] text-muted font-mono">{data.margin.meta.trade_date}</span>
@@ -876,7 +867,8 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                     <History className="h-3.5 w-3.5" />
                   </button>
                 </div>
-              </div>
+              }
+            >
               {data.margin.status === 'available' ? (
                 <div className="space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
@@ -911,14 +903,13 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               ) : (
                 <div className="py-8 text-center text-xs text-muted">目前暫無資券籌碼資料</div>
               )}
-            </div>
+            </Card>
 
             {/* 3. 核心量化因子 */}
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-foreground">核心籌碼滾動因子</h3>
-                <span className="text-[10px] text-muted">法人為 5 日累計</span>
-              </div>
+            <Card
+              title="核心籌碼滾動因子"
+              actions={<span className="text-[10px] text-muted">法人為 5 日累計</span>}
+            >
               {data.factors.status === 'available' ? (
                 <div className="space-y-2 text-xs">
                   <div className="rounded-lg bg-base p-2 border border-border/60">
@@ -961,7 +952,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               ) : (
                 <div className="py-8 text-center text-xs text-muted">目前暫無計算完成之因子</div>
               )}
-            </div>
+            </Card>
           </div>
           )}
 
@@ -1030,24 +1021,22 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
           {/* 區塊 4: 監控規則與最近警報 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 監控規則列表 */}
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-medium text-foreground">標的監控規則</h3>
-                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium text-accent">
-                    {data.monitor_summary.rule_count} 條
-                  </span>
-                </div>
-                {!embedded && (
+            <Card
+              title="標的監控規則"
+              description={
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium text-accent">
+                  {data.monitor_summary.rule_count} 條
+                </span>
+              }
+              actions={embedded ? undefined : (
                 <button
                   onClick={() => setIsRuleEditorOpen(true)}
                   className="text-xs text-accent hover:underline cursor-pointer"
                 >
                   + 新增規則
                 </button>
-                )}
-              </div>
-
+              )}
+            >
               {data.monitor_summary.rules.length > 0 ? (
                 <div className="space-y-2">
                   {data.monitor_summary.rules.map(r => (
@@ -1073,15 +1062,13 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   此標的尚未建立任何監控規則，點擊右上角新增。
                 </div>
               )}
-            </div>
+            </Card>
 
             {/* 最近警報觸發紀錄 */}
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-foreground">最近警報事件</h3>
-                <span className="text-[10px] text-muted font-mono">近 7 日觸發記錄</span>
-              </div>
-
+            <Card
+              title="最近警報事件"
+              actions={<span className="text-[10px] text-muted font-mono">近 7 日觸發記錄</span>}
+            >
               {data.recent_alerts.length > 0 ? (
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {data.recent_alerts.map(a => (
@@ -1102,7 +1089,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   近期無任何警報觸發記錄。
                 </div>
               )}
-            </div>
+            </Card>
 
             {/* 結構化個股研究證據上下文 (Phase 7C) */}
             {researchQuery.data && (

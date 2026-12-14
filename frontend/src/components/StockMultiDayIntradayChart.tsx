@@ -4,6 +4,7 @@ import { Download, Loader2, RefreshCw } from 'lucide-react'
 import { api, type MinuteKlineSession } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { toast } from '@/components/Toast'
+import { Button } from '@/components/Button'
 import { EChartsMultiDayIntraday } from '@/components/EChartsMultiDayIntraday'
 
 interface Props {
@@ -115,14 +116,14 @@ export function StockMultiDayIntradayChart({
     return (
       <div className="flex flex-col items-center justify-center gap-3 text-xs" style={{ height }}>
         <span className="text-danger">{errorMessage(queryError)}</span>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => { void history.refetch(); void latest.refetch() }}
-          className="inline-flex items-center gap-1.5 rounded-btn border border-border bg-elevated px-3 py-1.5 text-secondary hover:text-foreground"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           重新加載
-        </button>
+        </Button>
       </div>
     )
   }
@@ -139,14 +140,14 @@ export function StockMultiDayIntradayChart({
           <>
             <span className="text-muted">{isIndex ? '指數暫無分鐘數據' : '本地暫無可展示的分鐘數據'}</span>
             {!isIndex && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => syncMinute.mutate()}
-                className="inline-flex items-center gap-1.5 rounded-btn bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent/90"
               >
                 <Download className="h-3.5 w-3.5" />
                 獲取近 {days} 日
-              </button>
+              </Button>
             )}
           </>
         )}

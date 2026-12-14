@@ -18,6 +18,7 @@ import {
 } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { toast } from '@/components/Toast'
+import { Button } from '@/components/Button'
 import { JOB_POLL_INTERVAL_MS, JOB_POLL_MAX_FAILURES, JOB_POLL_RETRY_MS, isMissingJobError } from './jobPolling'
 
 const RANGE_OPTIONS = [
@@ -276,11 +277,11 @@ export function TaiwanEnrichmentDataCard() {
                 ))}
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 disabled={backfillMutation.isPending}
                 onClick={() => backfillMutation.mutate(selectedDays)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent text-accent-fg text-xs font-medium hover:bg-accent/90 transition-colors disabled:opacity-50"
               >
                 {backfillMutation.isPending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -288,7 +289,7 @@ export function TaiwanEnrichmentDataCard() {
                   <RefreshCw className="h-3.5 w-3.5" />
                 )}
                 {backfillMutation.isPending ? '正在啟動回補...' : '開始回補'}
-              </button>
+              </Button>
             </div>
           )}
 

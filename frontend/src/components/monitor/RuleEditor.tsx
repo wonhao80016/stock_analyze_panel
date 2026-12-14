@@ -8,6 +8,7 @@ import { QK } from '@/lib/queryKeys'
 import { boardTag } from '@/components/stock-table/primitives'
 import { resolveWatchlistGroupColor } from '@/lib/watchlist-group-colors'
 import { SignalPicker } from '@/components/screener/SignalPicker'
+import { Button } from '@/components/Button'
 import { MONITOR_INTRADAY_SIGNAL_OPTIONS, SIGNAL_OPTIONS, cnSignal } from '@/lib/signals'
 import { usePreferences } from '@/lib/useSharedQueries'
 
@@ -636,10 +637,10 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
         {error && <div className="rounded-btn border border-danger/30 bg-danger/5 px-3 py-2 text-xs text-danger">{error}</div>}
 
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-4 py-1.5 rounded-btn bg-elevated text-secondary text-xs cursor-pointer">取消</button>
-          <button onClick={() => save.mutate()} disabled={save.isPending} className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-btn bg-accent text-base text-xs font-medium disabled:opacity-50 cursor-pointer">
+          <Button variant="secondary" size="sm" onClick={onClose}>取消</Button>
+          <Button variant="primary" size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
             <Save className="h-3.5 w-3.5" />加入監控
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -1494,13 +1495,14 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 <div className="mt-1">
                   分數是當天候選之間的相對分數，不同天不能比較。此條件仍照舊生效；移除後才能設定排名門檻。
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="warning"
+                  size="sm"
                   onClick={() => setDraft(d => ({ ...d, score_min: null, score_max: null }))}
-                  className="mt-2 rounded-btn border border-warning/40 px-2 py-1 text-[10px] hover:bg-warning/15 cursor-pointer"
+                  className="mt-2"
                 >
                   移除評分範圍
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -1646,10 +1648,10 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
       {error && <div className="rounded-btn border border-danger/30 bg-danger/5 px-3 py-2 text-xs text-danger">{error}</div>}
 
       <div className="flex justify-end gap-2">
-        <button onClick={onClose} className="px-4 py-1.5 rounded-btn bg-elevated text-secondary text-xs cursor-pointer">取消</button>
-        <button onClick={() => save.mutate()} disabled={save.isPending} className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-btn bg-accent text-base text-xs font-medium disabled:opacity-50 cursor-pointer">
+        <Button variant="secondary" size="sm" onClick={onClose}>取消</Button>
+        <Button variant="primary" size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
           <Save className="h-3.5 w-3.5" />儲存
-        </button>
+        </Button>
       </div>
     </div>
   )

@@ -12,6 +12,7 @@ import { api, BOARD_LOT_VOLUME_NOTE, type TaiwanRealtimeQuote } from '@/lib/api'
 
 import { QK } from '@/lib/queryKeys'
 import { cn } from '@/lib/cn'
+import { Button } from '@/components/Button'
 import { useStockPreview } from '@/components/StockPreviewProvider'
 import { usePreferences } from '@/lib/useSharedQueries'
 import { useQuoteStreamStatus } from '@/lib/useQuoteStream'
@@ -427,12 +428,13 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
                         ? '即時串流未連線，每 10 秒更新一次'
                         : '即時行情未開啟，每 10 秒更新一次'}
               </span>
-              <button
+              <Button
+                variant="soft"
+                size="sm"
                 onClick={() => onAddRuleForSymbol?.(currentQuote)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent/25 transition-colors cursor-pointer"
               >
                 針對此標的建立監控規則
-              </button>
+              </Button>
             </div>
           </div>
 

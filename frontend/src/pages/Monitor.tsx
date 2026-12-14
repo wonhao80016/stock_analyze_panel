@@ -10,6 +10,7 @@ import { TaiwanAlertsList } from '@/components/monitor/TaiwanAlertsList'
 import { GenericRulesList } from '@/components/monitor/GenericRulesList'
 import { RuleEditor } from '@/components/monitor/RuleEditor'
 import { Modal } from '@/components/Modal'
+import { Button } from '@/components/Button'
 
 const MONITOR_ALERTS_PARAMS = { days: 7, limit: 500 }
 
@@ -127,13 +128,13 @@ export function Monitor() {
                 {alertsQuery.isError && (
                   <div role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
                     <span>{alertsQuery.data ? '觸發記錄讀取失敗，以下為上次讀到的內容。' : '觸發記錄讀取失敗，目前無法確認是否有新的觸發。'}</span>
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => alertsQuery.refetch()}
-                      className="shrink-0 rounded border border-danger/40 px-2 py-0.5 text-[11px] font-medium hover:bg-danger/10 cursor-pointer"
                     >
                       重試
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {alertsQuery.data ? (

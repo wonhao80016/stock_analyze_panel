@@ -8,6 +8,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Trash2, RefreshCw, Bell, Volume2, Info } from 'lucide-react'
 import { useVersion } from '@/lib/useSharedQueries'
 import { PageHeader } from '@/components/PageHeader'
+import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
 import { refreshAlertToastConfig } from '@/components/AlertToast'
 import { SOUND_OPTIONS, previewSound } from '@/lib/notificationSound'
 import {
@@ -79,12 +81,7 @@ export function SettingsSystemPanel() {
         subtitle="全域行為開關"
       />
 
-      <section className="rounded-card border border-border bg-surface p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <Bell className="h-4 w-4 text-accent" />
-          <h3 className="text-sm font-medium text-foreground">通知彈窗</h3>
-        </div>
-
+      <Card icon={Bell} title="通知彈窗">
         <ToggleRow
           label="開啟監控通知彈窗"
           desc="收到監控告警時在右下角彈出通知卡片"
@@ -150,23 +147,18 @@ export function SettingsSystemPanel() {
             >
               {SOUND_OPTIONS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
-            <button
+            <Button
+              variant="secondary"
               onClick={() => previewSound(soundType)}
               disabled={!toastEnabled || !soundEnabled || soundType === 'none'}
-              className="px-2 h-8 rounded-btn border border-border bg-base text-xs text-secondary hover:text-foreground hover:border-accent/30 disabled:opacity-50 transition-colors cursor-pointer"
             >
               試聽
-            </button>
+            </Button>
           </div>
         </div>
-      </section>
+      </Card>
 
-      <section className="rounded-card border border-border bg-surface p-5 mt-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Volume2 className="h-4 w-4 text-accent" />
-          <h3 className="text-sm font-medium text-foreground">語音播報</h3>
-        </div>
-
+      <Card icon={Volume2} title="語音播報" className="mt-6">
         <ToggleRow
           label="監控告警語音播報"
           desc="收到告警時用中文語音播報內容 (需瀏覽器支援,預設關閉)"
@@ -206,13 +198,13 @@ export function SettingsSystemPanel() {
               <option value="">預設偏好</option>
               {voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
             </select>
-            <button
+            <Button
+              variant="secondary"
               onClick={() => previewVoice()}
               disabled={!toastEnabled || !voiceEnabled}
-              className="px-2 h-8 rounded-btn border border-border bg-base text-xs text-secondary hover:text-foreground hover:border-accent/30 disabled:opacity-50 transition-colors cursor-pointer"
             >
               試聽
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -235,14 +227,9 @@ export function SettingsSystemPanel() {
             <span className="text-xs text-muted w-8 text-right">{voiceRate.toFixed(1)}</span>
           </div>
         </div>
-      </section>
+      </Card>
 
-      <section className="rounded-card border border-border bg-surface p-5 mt-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Trash2 className="h-4 w-4 text-accent" />
-          <h3 className="text-sm font-medium text-foreground">快取</h3>
-        </div>
-
+      <Card icon={Trash2} title="快取" className="mt-6">
         <div className="flex items-center justify-between gap-4 py-2">
           <div className="min-w-0">
             <div className="text-sm text-foreground">重新整理前端快取</div>
@@ -250,12 +237,11 @@ export function SettingsSystemPanel() {
               清除頁面快取並強制重新載入 (不影響個人設定與本機股票資料)
             </div>
           </div>
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={handleClearCache}
             disabled={clearing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn text-xs
-                       bg-elevated text-secondary hover:text-foreground transition-colors
-                       disabled:opacity-50 shrink-0"
           >
             {clearing ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -263,16 +249,11 @@ export function SettingsSystemPanel() {
               <RefreshCw className="h-3.5 w-3.5" />
             )}
             {clearing ? '清理中…' : '清理並重新整理'}
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
 
-      <section className="rounded-card border border-border bg-surface p-5 mt-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Info className="h-4 w-4 text-accent" />
-          <h3 className="text-sm font-medium text-foreground">關於</h3>
-        </div>
-
+      <Card icon={Info} title="關於" className="mt-6">
         <div className="flex items-center justify-between gap-4 py-2">
           <div className="min-w-0">
             <div className="text-sm text-foreground">版本</div>
@@ -299,7 +280,7 @@ export function SettingsSystemPanel() {
             檢查更新
           </a>
         </div>
-      </section>
+      </Card>
     </>
   )
 }

@@ -5,6 +5,7 @@ import { isOnboardingSkippedForSession, Onboarding } from './pages/Onboarding'
 import { Auth } from './pages/Auth'
 import { useSettings } from './lib/useSharedQueries'
 import { Logo } from './components/Logo'
+import { Button } from './components/Button'
 import { ExtensionBoundary } from './extensions/ExtensionBoundary'
 import {
   finalizeFrontendExtensions,
@@ -100,13 +101,9 @@ function RouteErrorPage() {
         <h1 className="text-base font-semibold text-foreground">{title}</h1>
         <p className="text-xs text-muted break-words">{detail}</p>
         <div className="flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="rounded-btn bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent/90"
-          >
+          <Button variant="primary" size="sm" onClick={() => window.location.reload()}>
             重新整理
-          </button>
+          </Button>
           <a href="/" className="rounded-btn border border-border px-3 py-1.5 text-xs text-secondary hover:text-foreground">
             回到看板
           </a>

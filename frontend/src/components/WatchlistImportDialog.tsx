@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ImagePlus, Loader2, Upload, X } from 'lucide-react'
 import { Modal } from '@/components/Modal'
+import { Button } from '@/components/Button'
 import { toast } from '@/components/Toast'
 import { api, type WatchlistGroupColor, type WatchlistImportCandidate } from '@/lib/api'
 import { useWatchlistBatchAdd } from '@/lib/useSharedMutations'
@@ -408,18 +409,18 @@ export function WatchlistImportDialog({ open, onClose, groupId, groupName, group
       </div>
 
       <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border shrink-0">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="md"
           onClick={onClose}
-          className="h-8 px-3 rounded-btn text-xs text-secondary hover:bg-elevated"
         >
           取消
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="primary"
+          size="md"
           disabled={ocrBlocked || selected.size === 0 || batchAdd.isPending || busy}
           onClick={() => void confirmAdd()}
-          className="h-8 px-3 rounded-btn text-xs inline-flex items-center gap-1.5 bg-accent text-accent-fg hover:bg-accent/90 disabled:opacity-40"
         >
           {batchAdd.isPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -427,7 +428,7 @@ export function WatchlistImportDialog({ open, onClose, groupId, groupName, group
             <Upload className="h-3.5 w-3.5" />
           )}
           新增所選 ({selected.size})
-        </button>
+        </Button>
       </div>
     </Modal>
   )

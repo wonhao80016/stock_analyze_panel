@@ -3,11 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, LogOut, ShieldAlert, ShieldOff } from 'lucide-react'
 import { api } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
+import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
 
 const INPUT_CLASS =
   'h-9 w-full rounded-btn border border-border bg-base px-3 text-xs font-mono text-foreground focus:outline-none focus:border-accent/50'
-const BUTTON_CLASS =
-  'shrink-0 px-3 py-1.5 rounded-btn bg-accent text-accent-fg text-xs font-medium hover:bg-accent/90 disabled:opacity-40 transition-colors'
 // Mirrors the max_length of the backend password models.
 const PASSWORD_MAX_LENGTH = 128
 
@@ -73,12 +73,7 @@ export function SettingsAccountPanel() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-card border border-border bg-surface p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <KeyRound className="h-4 w-4 text-accent" />
-          <h3 className="text-sm font-medium text-foreground">修改存取密碼</h3>
-        </div>
-
+      <Card icon={KeyRound} title="修改存取密碼">
         {authStatus.isLoading ? (
           <p className="text-[11px] text-muted">讀取帳戶狀態中…</p>
         ) : configured ? (
@@ -125,9 +120,9 @@ export function SettingsAccountPanel() {
             )}
 
             <div className="mt-3">
-              <button type="submit" disabled={changePassword.isPending} className={BUTTON_CLASS}>
+              <Button type="submit" variant="primary" size="sm" disabled={changePassword.isPending}>
                 {changePassword.isPending ? '儲存中…' : '更新密碼'}
-              </button>
+              </Button>
             </div>
 
             <p className="mt-2 text-[10px] text-muted leading-relaxed">
@@ -148,23 +143,19 @@ export function SettingsAccountPanel() {
             </div>
           </div>
         )}
-      </section>
+      </Card>
 
       {configured && (
-        <section className="rounded-card border border-border bg-surface p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <LogOut className="h-4 w-4 text-accent" />
-            <h3 className="text-sm font-medium text-foreground">登出</h3>
-          </div>
+        <Card icon={LogOut} title="登出">
           <div className="flex items-start justify-between gap-4">
             <p className="text-[11px] text-muted leading-relaxed">
               只結束目前這個瀏覽器的登入狀態,其他裝置的登入不受影響。
             </p>
-            <button onClick={handleLogout} disabled={loggingOut} className={BUTTON_CLASS}>
+            <Button variant="primary" size="sm" onClick={handleLogout} disabled={loggingOut}>
               {loggingOut ? '登出中…' : '登出'}
-            </button>
+            </Button>
           </div>
-        </section>
+        </Card>
       )}
     </div>
   )

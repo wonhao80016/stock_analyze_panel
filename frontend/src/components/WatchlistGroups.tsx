@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, ChevronUp, FolderCog, FolderInput, Pencil, Plus, Trash2, X, Eraser } from 'lucide-react'
 import { Modal } from '@/components/Modal'
+import { Button } from '@/components/Button'
 import { api } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { usePreferences } from '@/lib/useSharedQueries'
@@ -208,18 +209,20 @@ export function WatchlistGroupBar({
               確認清空「{tabs.find(t => t.id === selected)?.name}」分組? 分組內所有股票將轉為未分組(不從自選中刪除)。
             </p>
             <div className="flex items-center justify-end gap-2">
-              <button
+              <Button
+                variant="secondary"
+                size="md"
                 onClick={() => setConfirmClear(false)}
-                className="px-3 py-1.5 rounded-btn bg-elevated text-secondary hover:bg-elevated/80 text-sm transition-colors"
               >
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="warning"
+                size="md"
                 onClick={() => { setConfirmClear(false); void onClearGroup?.(selected) }}
-                className="px-3 py-1.5 rounded-btn bg-warning/15 text-warning hover:bg-warning/25 text-sm font-medium transition-colors"
               >
                 確認清空
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -424,15 +427,15 @@ function GroupManagerDialog({
             placeholder="新分組名稱"
             className="h-8 min-w-0 flex-1 rounded-btn border border-border bg-elevated px-3 text-xs text-foreground outline-none focus:border-accent/50"
           />
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
             onClick={() => void create()}
             disabled={pending}
-            className="inline-flex h-8 items-center gap-1.5 rounded-btn bg-accent px-3 text-xs text-accent-fg disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             新建
-          </button>
+          </Button>
         </div>
         <div className="mt-2 flex items-start gap-2">
           <span className="mt-1 shrink-0 text-[11px] text-muted">分組顏色</span>
@@ -479,18 +482,18 @@ function GroupManagerDialog({
                   {rulesQuery.isError ? ' 無法確認是否有監控規則綁定此分組。' : ''}
                   {boundRuleNames.length > 0 ? ` 監控規則${boundRuleNames.join('、')}綁定此分組，刪除後將停止觸發，需改綁其他分組。` : ''}
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="sm"
                   disabled={pending || rulesQuery.isLoading}
                   onClick={() => void run(async () => {
                     await onDelete(group.id)
                     setDeletingId(null)
                     void qc.invalidateQueries({ queryKey: QK.monitorRules })
                   })}
-                  className="rounded px-2 py-1 text-[11px] text-danger bg-danger/10 hover:bg-danger/20 disabled:opacity-50"
                 >
                   確認
-                </button>
+                </Button>
                 <button type="button" onClick={() => setDeletingId(null)} className="p-1 text-muted hover:text-foreground" aria-label="取消刪除">
                   <X className="h-3.5 w-3.5" />
                 </button>

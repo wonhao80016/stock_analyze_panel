@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Bell, Check, ExternalLink, Loader2, Trash2, X } from 'lucide-react'
 import { toast } from '@/components/Toast'
+import { Button } from '@/components/Button'
 import { api, genRuleId, type MonitorRule, type PriceLevel } from '@/lib/api'
 import {
   LEVEL_GROUPS,
@@ -371,7 +372,7 @@ export function PriceAlertDialog({
                         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${rule.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
                       </button>
                       {confirmDelete === rule.id ? (
-                        <button onClick={() => remove.mutate(rule.id)} disabled={remove.isPending} className="h-7 rounded-md border border-danger/30 bg-danger/10 px-2 text-[10px] text-danger">確認</button>
+                        <Button variant="danger" size="sm" onClick={() => remove.mutate(rule.id)} disabled={remove.isPending}>確認</Button>
                       ) : (
                         <button onClick={() => setConfirmDelete(rule.id)} className="rounded-md p-1.5 text-muted hover:bg-danger/10 hover:text-danger" title="刪除">
                           <Trash2 className="h-3.5 w-3.5" />
@@ -390,12 +391,12 @@ export function PriceAlertDialog({
             監控中心<ExternalLink className="h-3 w-3" />
           </Link>
           <div className="flex items-center gap-2">
-            <button onClick={onClose} className="h-8 rounded-md border border-border px-3 text-xs text-secondary hover:text-foreground">取消</button>
+            <Button variant="secondary" size="md" onClick={onClose}>取消</Button>
             {tab === 'create' && (
-              <button onClick={() => save.mutate()} disabled={!targetValid || alreadyReached || duplicate || save.isPending} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40">
+              <Button variant="primary" size="md" onClick={() => save.mutate()} disabled={!targetValid || alreadyReached || duplicate || save.isPending}>
                 {save.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bell className="h-3.5 w-3.5" />}
                 創建提醒
-              </button>
+              </Button>
             )}
           </div>
         </footer>

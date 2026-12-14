@@ -7,6 +7,8 @@ import {
 import { useSettings } from '@/lib/useSharedQueries'
 import { api, type SettingsState } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
+import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
 
 // 統一的輸入框樣式(與項目其他設置頁一致)
 const INPUT_CLS =
@@ -228,13 +230,12 @@ export function SettingsAIPanel() {
 
   return (
     <div className="space-y-5 max-w-2xl">
-      <Card icon={Plug} title="連線狀態" right={
+      <Card icon={Plug} title="連線狀態" actions={
         configured && (
-          <button onClick={() => runTest('saved')} disabled={testing}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-btn bg-elevated hover:bg-elevated/80 text-xs text-secondary transition-colors duration-150 ease-smooth disabled:opacity-50">
+          <Button variant="secondary" size="sm" onClick={() => runTest('saved')} disabled={testing}>
             {testing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wifi className="h-3 w-3" />}
             {testing ? '測試中' : '測試'}
-          </button>
+          </Button>
         )
       }>
         <div className="flex items-center gap-3">
@@ -288,7 +289,7 @@ export function SettingsAIPanel() {
       <Card
         icon={Settings2}
         title={configTitle}
-        right={
+        actions={
           <span className="inline-flex items-center gap-1.5 text-[10px] text-muted" title="Use OpenAI-compatible Chat Completions API">
             <span className="rounded-full border border-border/40 bg-base/50 px-1.5 py-px font-mono">Chat Completions</span>
             介面
@@ -326,10 +327,10 @@ export function SettingsAIPanel() {
                   {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </button>
               </div>
-              <button onClick={() => runTest('draft')} disabled={testing || !apiKey} className="h-9 px-3 rounded-lg border border-border/50 text-xs text-secondary hover:text-accent hover:border-accent/30 disabled:opacity-40 transition-colors flex items-center gap-1.5 shrink-0">
+              <Button variant="secondary" onClick={() => runTest('draft')} disabled={testing || !apiKey} className="h-9">
                 {testing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wifi className="h-3 w-3" />}
                 測試
-              </button>
+              </Button>
             </div>
           </Field>
 
@@ -344,9 +345,9 @@ export function SettingsAIPanel() {
             {customUa && (
               <div className="flex gap-2">
                 <input type="text" value={userAgent} onChange={e => setUserAgent(e.target.value)} placeholder="貼上瀏覽器 User-Agent" className={`${INPUT_CLS} flex-1`} />
-                <button type="button" onClick={genRandomUa} title="隨機產生瀏覽器 User-Agent" className="h-9 px-2.5 rounded-lg border border-border/50 text-xs text-secondary hover:text-accent hover:border-accent/30 transition-colors flex items-center gap-1.5 shrink-0">
+                <Button variant="secondary" onClick={genRandomUa} title="隨機產生瀏覽器 User-Agent" className="h-9">
                   <Shuffle className="h-3 w-3" /> 隨機
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -372,15 +373,15 @@ export function SettingsAIPanel() {
       </div>
 
       <div className="flex gap-2">
-        <button onClick={() => save.mutate()} disabled={save.isPending || !canSave} className="flex-1 h-10 rounded-xl bg-accent text-accent-fg text-sm font-semibold flex items-center justify-center gap-2 hover:bg-accent/90 disabled:opacity-40 transition-colors">
+        <Button variant="primary" size="lg" onClick={() => save.mutate()} disabled={save.isPending || !canSave} className="flex-1">
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
           {save.isPending ? '儲存中…' : saved ? '已儲存' : '儲存設定'}
-        </button>
+        </Button>
         {configured && (
-          <button onClick={() => setConfirmClear(true)} disabled={clear.isPending} className="h-10 px-4 rounded-xl bg-elevated text-secondary hover:text-danger text-sm flex items-center justify-center gap-1.5 hover:bg-elevated/80 disabled:opacity-50 transition-colors shrink-0" title="Clear AI provider configuration">
+          <Button variant="secondary" size="lg" onClick={() => setConfirmClear(true)} disabled={clear.isPending} className="hover:text-danger" title="Clear AI provider configuration">
             <Trash2 className="h-4 w-4" />
             清空
-          </button>
+          </Button>
         )}
       </div>
 
@@ -393,41 +394,17 @@ export function SettingsAIPanel() {
               這會清空已儲存的 provider、API Key、API 位址、模型和相關 AI 設定。之後可以重新設定。
             </p>
             <div className="flex items-center justify-end gap-2">
-              <button onClick={() => setConfirmClear(false)} className="px-3 py-1.5 rounded-btn bg-elevated text-secondary hover:bg-elevated/80 text-sm transition-colors">
+              <Button variant="secondary" onClick={() => setConfirmClear(false)}>
                 取消
-              </button>
-              <button onClick={() => clear.mutate()} disabled={clear.isPending} className="px-3 py-1.5 rounded-btn bg-danger/15 text-danger hover:bg-danger/25 text-sm font-medium transition-colors disabled:opacity-50">
+              </Button>
+              <Button variant="danger" onClick={() => clear.mutate()} disabled={clear.isPending}>
                 {clear.isPending ? '清空中…' : '確認'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
       )}
     </div>
-  )
-}
-
-// ===== 通用卡片(與 Keys 頁風格統一) =====
-
-interface CardProps {
-  icon: React.ComponentType<{ className?: string }>
-  title: string
-  right?: React.ReactNode
-  children: React.ReactNode
-}
-
-function Card({ icon: Icon, title, right, children }: CardProps) {
-  return (
-    <section className="rounded-card border border-border bg-surface p-5">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2.5">
-          <Icon className="h-4 w-4 text-secondary" />
-          <h2 className="text-sm font-medium text-foreground">{title}</h2>
-        </div>
-        {right}
-      </div>
-      {children}
-    </section>
   )
 }
 
