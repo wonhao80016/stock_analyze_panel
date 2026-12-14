@@ -18,7 +18,6 @@ import {
 const Watchlist = lazy(() => import('./pages/Watchlist').then(m => ({ default: m.Watchlist })))
 const Monitor = lazy(() => import('./pages/Monitor').then(m => ({ default: m.Monitor })))
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
-const Branding = lazy(() => import('./pages/Branding').then(m => ({ default: m.Branding })))
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })))
 const Dev = lazy(() => import('./pages/Dev').then(m => ({ default: m.Dev })))
 const TaiwanStockDetail = lazy(() => import('./pages/TaiwanStockDetail').then(m => ({ default: m.TaiwanStockDetail })))
@@ -39,7 +38,6 @@ const CORE_ROUTE_PATHS = new Set([
   '/strategies',
   '/backtest',
   '/monitor',
-  '/branding',
   '/settings',
   '/dev',
   '/settings/keys',
@@ -105,7 +103,7 @@ function RouteErrorPage() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-btn bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent/90"
+            className="rounded-btn bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent/90"
           >
             重新整理
           </button>
@@ -151,7 +149,6 @@ export const router = createBrowserRouter([
       { path: 'strategies', element: <Strategies /> },
       { path: 'backtest', element: <StrategyBacktest /> },
       { path: 'monitor', element: <Monitor /> },
-      { path: 'branding', element: <Branding /> },
       { path: 'settings', element: <Settings /> },
       // 隐藏路由：开发者工具（不暴露在菜单，仅供调试）
       ...(import.meta.env.DEV ? [{ path: 'dev', element: <Dev /> }] : []),

@@ -7,7 +7,7 @@ import { QK } from '@/lib/queryKeys'
 const INPUT_CLASS =
   'h-9 w-full rounded-btn border border-border bg-base px-3 text-xs font-mono text-foreground focus:outline-none focus:border-accent/50'
 const BUTTON_CLASS =
-  'shrink-0 px-3 py-1.5 rounded-btn bg-accent text-white text-xs font-medium hover:bg-accent/90 disabled:opacity-40 transition-colors'
+  'shrink-0 px-3 py-1.5 rounded-btn bg-accent text-accent-fg text-xs font-medium hover:bg-accent/90 disabled:opacity-40 transition-colors'
 // Mirrors the max_length of the backend password models.
 const PASSWORD_MAX_LENGTH = 128
 

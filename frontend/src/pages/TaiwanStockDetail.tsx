@@ -526,7 +526,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
           </p>
           <button
             onClick={() => detailQuery.refetch()}
-            className="mt-4 rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
+            className="mt-4 rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-accent-fg cursor-pointer"
           >
             重試連線
           </button>
@@ -641,7 +641,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                 <div className="flex flex-col gap-1.5">
                   <button
                     onClick={() => (embedded ? onCreateRule?.() : setIsRuleEditorOpen(true))}
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-accent/90 transition-colors cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg shadow-sm hover:bg-accent/90 transition-colors cursor-pointer"
                   >
                     <RadioTower className="h-3.5 w-3.5" />
                     <span>建立監控規則</span>
@@ -714,7 +714,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                         className={cn(
                           'rounded-md px-2 py-0.5 text-xs font-medium transition-all cursor-pointer',
                           selectedRange === opt.days
-                            ? 'bg-accent text-white shadow-xs'
+                            ? 'bg-accent text-accent-fg shadow-xs'
                             : 'text-muted hover:text-foreground'
                         )}
                       >
@@ -1425,7 +1425,7 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
                 onClick={() => setDays(d)}
                 className={cn(
                   'rounded-md px-2 py-0.5 text-xs font-medium transition-all cursor-pointer',
-                  days === d ? 'bg-accent text-white shadow-xs' : 'text-muted hover:text-foreground'
+                  days === d ? 'bg-accent text-accent-fg shadow-xs' : 'text-muted hover:text-foreground'
                 )}
               >
                 {d} 日

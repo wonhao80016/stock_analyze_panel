@@ -280,7 +280,7 @@ export function TaiwanEnrichmentDataCard() {
                 type="button"
                 disabled={backfillMutation.isPending}
                 onClick={() => backfillMutation.mutate(selectedDays)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent text-white text-xs font-medium hover:bg-accent/90 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent text-accent-fg text-xs font-medium hover:bg-accent/90 transition-colors disabled:opacity-50"
               >
                 {backfillMutation.isPending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

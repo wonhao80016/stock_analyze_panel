@@ -419,7 +419,7 @@ export function WatchlistImportDialog({ open, onClose, groupId, groupName, group
           type="button"
           disabled={ocrBlocked || selected.size === 0 || batchAdd.isPending || busy}
           onClick={() => void confirmAdd()}
-          className="h-8 px-3 rounded-btn text-xs inline-flex items-center gap-1.5 bg-accent text-white hover:bg-accent/90 disabled:opacity-40"
+          className="h-8 px-3 rounded-btn text-xs inline-flex items-center gap-1.5 bg-accent text-accent-fg hover:bg-accent/90 disabled:opacity-40"
         >
           {batchAdd.isPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />

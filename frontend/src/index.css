@@ -15,10 +15,11 @@
   --fg-primary: 240 6% 10%;  /* #18181B */
   --fg-secondary: 240 4% 35%;/* #52525B */
   --fg-muted: 240 5% 65%;    /* #A1A1AA */
-  --accent: 217 91% 60%;     /* #3B82F6 电光蓝 */
+  --accent: 37 71% 34%;      /* #946419 amber, darkened for 4.5:1 on white */
+  --accent-fg: 0 0% 100%;
   --bull: 4 87% 60%;         /* #F04438 红涨 */
   --bear: 152 67% 45%;       /* #12B76A 绿跌 */
-  --warning: 32 95% 50%;     /* #F79009 */
+  --warning: 21 86% 45%;     /* #D55510 */
   --danger: 4 87% 60%;       /* #F04438 */
 }
 
@@ -30,10 +31,11 @@ html.dark {
   --fg-primary: 0 0% 98%;    /* #FAFAFA */
   --fg-secondary: 240 5% 78%;/* #C4C4CB 大幅提亮 — 子标题/导航非激活态 */
   --fg-muted: 240 5% 58%;    /* #8E8E96 muted 提亮 — 辅助提示 */
-  --accent: 217 91% 60%;
+  --accent: 37 71% 59%;      /* #E0A64B amber */
+  --accent-fg: 240 5% 8%;
   --bull: 4 87% 60%;
   --bear: 152 67% 45%;
-  --warning: 32 95% 50%;
+  --warning: 21 86% 58%;     /* #F07A3A */
   --danger: 4 87% 60%;
 }
 

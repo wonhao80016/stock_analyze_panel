@@ -87,7 +87,7 @@ export function Auth() {
           <button
             type="button"
             onClick={loadStatus}
-            className="mt-4 inline-flex h-9 items-center justify-center rounded-btn bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent/90"
+            className="mt-4 inline-flex h-9 items-center justify-center rounded-btn bg-accent px-4 text-sm font-medium text-accent-fg transition-colors hover:bg-accent/90"
           >
             重試
           </button>
@@ -106,9 +106,6 @@ export function Auth() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-base px-4">
-      {/* 背景輝光(與 Onboarding 風格一致) */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(139,92,246,0.15),transparent_40%),radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.12),transparent_40%)]" />
-
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -117,16 +114,16 @@ export function Auth() {
       >
         {/* Logo */}
         <div className="mb-6 flex flex-col items-center gap-2">
-          <Logo className="h-10 w-10" />
+          <Logo size={40} className="text-accent" />
           <h1 className="text-lg font-semibold text-foreground">Itoy 的台股監控看板</h1>
         </div>
 
-        <div className="rounded-card border border-border bg-surface/90 p-6 shadow-2xl backdrop-blur">
+        <div className="rounded-card border border-border bg-surface p-6 shadow-lg">
           {/* 標題區: 圖標 + 文案隨模式切換 */}
           <div className="mb-5 flex items-center gap-2.5">
             <div className={cn(
               'grid h-9 w-9 place-items-center rounded-lg',
-              isSetup ? 'bg-accent/15 text-accent' : 'bg-purple-500/15 text-purple-400',
+              isSetup ? 'bg-accent/15 text-accent' : 'bg-elevated text-secondary',
             )}>
               {isSetup ? <ShieldCheck className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
             </div>
@@ -190,7 +187,7 @@ export function Auth() {
             <button
               type="submit"
               disabled={submitMut.isPending || !password}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-btn bg-accent text-sm font-medium text-white transition-colors hover:bg-accent/90 disabled:opacity-50"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-btn bg-accent text-sm font-medium text-accent-fg transition-colors hover:bg-accent/90 disabled:opacity-50"
             >
               {submitMut.isPending ? (
                 <><Loader2 className="h-4 w-4 animate-spin" />處理中…</>

@@ -88,7 +88,7 @@ describe('Onboarding — Taiwan-first flow', () => {
     fireEvent.click(screen.getByText('下一步'))
 
     // 完成步驟
-    expect(await screen.findByText('一切就緒!')).toBeInTheDocument()
+    expect(await screen.findByText('一切就緒')).toBeInTheDocument()
     fireEvent.click(screen.getByText('進入面板'))
 
     await waitFor(() => expect(api.completeOnboarding).toHaveBeenCalledTimes(1))

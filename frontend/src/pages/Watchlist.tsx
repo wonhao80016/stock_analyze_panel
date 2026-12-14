@@ -1444,7 +1444,7 @@ export function Watchlist() {
             onClick={handleCompareSelected}
             disabled={selectedForCompare.size < MIN_COMPARE_SYMBOLS}
             title={selectedForCompare.size < MIN_COMPARE_SYMBOLS ? `至少選 ${MIN_COMPARE_SYMBOLS} 檔才能比較` : '比較已選股票'}
-            className="inline-flex items-center gap-1.5 rounded-btn bg-accent px-2.5 py-1 text-white font-medium hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-btn bg-accent px-2.5 py-1 text-accent-fg font-medium hover:bg-accent/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <Scale className="h-3.5 w-3.5" />
             比較已選股票
