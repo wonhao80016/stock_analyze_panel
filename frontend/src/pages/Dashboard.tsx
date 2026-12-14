@@ -42,11 +42,11 @@ function SectionTitle({ icon: Icon, title, hint }: { icon: typeof Activity; titl
 
 // 看板監控中心小組件 — 顯示前 10 條觸發記錄 + 更多按鈕
 const _SOURCE_BADGE: Record<string, string> = {
-  strategy: 'bg-amber-400/10 text-amber-400',
+  strategy: 'bg-elevated text-secondary',
   signal: 'bg-accent/10 text-accent',
   price: 'bg-elevated text-secondary',
   market: 'bg-elevated text-secondary',
-  sector: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
+  sector: 'bg-elevated text-secondary',
 }
 const _SOURCE_LABEL: Record<string, string> = {
   strategy: '策略', signal: '訊號', price: '價格', market: '異動', sector: '板塊',
@@ -128,7 +128,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                         {eventMeta.action}
                       </span>
                       {sname
-                        ? <span className="truncate text-[9px] font-medium text-amber-400">「{sname}」</span>
+                        ? <span className="truncate text-[9px] font-medium text-foreground">「{sname}」</span>
                         : ev.message && <span className="truncate text-[9px] text-muted">{ev.message}</span>}
                       <span className="flex-1" />
                       <span className="text-[8px] text-muted/50 shrink-0 font-mono">
@@ -471,7 +471,7 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
         <p className="py-4 text-xs text-muted">目前無法讀取策略選股結果,不影響其他功能使用。</p>
       ) : hits.length === 0 && failedNames.length > 0 ? (
         <div className="py-4 text-center">
-          <p className="text-xs text-red-400">{failedNames.length} 支策略本次計算失敗，沒有選股結果</p>
+          <p className="text-xs text-danger">{failedNames.length} 支策略本次計算失敗，沒有選股結果</p>
           <p className="mt-1 break-words text-[10px] text-muted">
             {failedNames.join('、')}。失敗原因見策略庫。
           </p>

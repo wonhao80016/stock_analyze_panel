@@ -238,7 +238,7 @@ export function SettingsAIPanel() {
         )
       }>
         <div className="flex items-center gap-3">
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${configured ? 'bg-elevated text-secondary' : 'bg-amber-400/10 text-amber-400'}`}>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${configured ? 'bg-elevated text-secondary' : 'bg-warning/10 text-warning'}`}>
             {configured ? <Wifi className="h-4.5 w-4.5" /> : <WifiOff className="h-4.5 w-4.5" />}
           </div>
           <div className="min-w-0">
@@ -364,9 +364,9 @@ export function SettingsAIPanel() {
         </div>
       </Card>
 
-      <div className="rounded-card border border-amber-400/20 bg-amber-400/[0.04] px-4 py-3 flex items-start gap-3">
-        <Shield className="h-4 w-4 text-amber-400/70 mt-0.5 shrink-0" />
-        <div className="text-[11px] text-amber-400/70 leading-relaxed">
+      <div className="rounded-card border border-border bg-elevated px-4 py-3 flex items-start gap-3">
+        <Shield className="h-4 w-4 text-muted mt-0.5 shrink-0" />
+        <div className="text-[11px] text-secondary leading-relaxed">
           API Key 僅儲存在本機專案檔案中,不會上傳到任何伺服器。請妥善保管。
         </div>
       </div>

@@ -166,8 +166,8 @@ function DimensionMembersDialogContent({ target, onClose, onStockClick }: Omit<P
   }, [search, sortMode])
 
   const accent = target.kind === 'concept'
-    ? { icon: Tags, badge: '概念', iconCls: 'text-orange-700 dark:text-orange-300', badgeCls: 'bg-orange-500/10 text-orange-700 dark:text-orange-300' }
-    : { icon: Building2, badge: '行業', iconCls: 'text-sky-700 dark:text-sky-300', badgeCls: 'bg-sky-500/10 text-sky-700 dark:text-sky-300' }
+    ? { icon: Tags, badge: '概念', iconCls: 'text-secondary', badgeCls: 'bg-elevated text-secondary' }
+    : { icon: Building2, badge: '行業', iconCls: 'text-secondary', badgeCls: 'bg-elevated text-secondary' }
   const AccentIcon = accent.icon
   const titleId = 'dimension-members-title'
   const total = membersQuery.data?.total ?? 0

@@ -120,7 +120,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                     </button>
                   )}
                   {isTaiwan && (
-                    <span className="rounded bg-sky-500/10 px-1 py-0.2 text-[9px] font-medium text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                    <span className="rounded bg-elevated px-1 py-0.2 text-[9px] font-medium text-secondary border border-border">
                       台股即時
                     </span>
                   )}

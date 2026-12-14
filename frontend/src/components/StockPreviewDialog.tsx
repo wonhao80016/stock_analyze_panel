@@ -348,7 +348,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {/* 加監控 */}
                 <button
                   onClick={() => setShowMonitorEditor(true)}
-                  className="p-1.5 rounded-btn text-amber-400 hover:bg-amber-400/10 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-btn text-secondary hover:bg-elevated hover:text-foreground transition-colors cursor-pointer"
                   title="加監控"
                 >
                   <RadioTower className="h-4 w-4" />
@@ -400,10 +400,10 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
 
             {/* 觸發信息條 (來自監控觸發記錄) */}
             {triggerInfo && (
-              <div className="flex items-center gap-4 border-b border-amber-400/20 bg-amber-400/[0.06] px-5 py-2 shrink-0">
+              <div className="flex items-center gap-4 border-b border-border bg-elevated/60 px-5 py-2 shrink-0">
                 {/* 左: 觸發標記 + 時間 */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] font-semibold text-amber-400">⚡ 觸發</span>
+                  <span className="text-[10px] font-semibold text-accent">觸發</span>
                   {triggerInfo.ts && (
                     <span className="text-[11px] text-secondary font-mono">
                       {new Date(triggerInfo.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
@@ -417,7 +417,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     <span className="text-[11px] font-mono text-foreground/80">{triggerInfo.price.toFixed(2)}</span>
                   )}
                   {triggerInfo.changePct != null && (
-                    <span className={`text-[11px] font-mono font-medium ${triggerInfo.changePct >= 0 ? 'text-danger' : 'text-bear'}`}>
+                    <span className={`text-[11px] font-mono font-medium ${triggerInfo.changePct >= 0 ? 'text-bull' : 'text-bear'}`}>
                       {triggerInfo.changePct >= 0 ? '+' : ''}{(triggerInfo.changePct * 100).toFixed(2)}%
                     </span>
                   )}

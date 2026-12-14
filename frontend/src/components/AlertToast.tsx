@@ -79,14 +79,14 @@ const SEVERITY_BAR: Record<string, string> = {
   info: 'bg-accent', warn: 'bg-warning', critical: 'bg-danger',
 }
 const SOURCE_BADGE: Record<string, { label: string; cls: string }> = {
-  strategy:  { label: '策略',   cls: 'bg-amber-400/15 text-amber-400' },
+  strategy:  { label: '策略',   cls: 'bg-elevated text-secondary' },
   signal:    { label: '訊號',   cls: 'bg-accent/15 text-accent' },
   price:     { label: '價格',   cls: 'bg-elevated text-secondary' },
   market:    { label: '異動',   cls: 'bg-elevated text-secondary' },
-  sector:    { label: '板塊',   cls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300' },
-  pool_entry: { label: '進入', cls: 'bg-danger/15 text-danger' },
+  sector:    { label: '板塊',   cls: 'bg-elevated text-secondary' },
+  pool_entry: { label: '進入', cls: 'bg-bull/15 text-bull' },
   pool_exit:   { label: '移出', cls: 'bg-bear/15 text-bear' },
-  buy_signal: { label: '買進', cls: 'bg-danger/15 text-danger' },
+  buy_signal: { label: '買進', cls: 'bg-bull/15 text-bull' },
   sell_signal: { label: '賣出', cls: 'bg-bear/15 text-bear' },
 }
 
@@ -179,7 +179,7 @@ export function AlertToastContainer() {
                         {eventMeta.action}
                       </span>
                       {sname
-                        ? <span className="truncate text-[11px] font-medium text-amber-400">「{sname}」</span>
+                        ? <span className="truncate text-[11px] font-medium text-foreground">「{sname}」</span>
                         : ev.message && <span className="truncate text-[10px] text-muted">{ev.message}</span>}
                       <span className="flex-1" />
                       {ev.price != null && <span className="text-[10px] font-mono text-muted shrink-0">{fmtPrice(ev.price)}</span>}
@@ -220,7 +220,7 @@ export function AlertToastContainer() {
                   const hi = item.hiddenIndices
                   if (hi?.length) parts = parts.filter((_, i) => !hi.includes(i))
                   for (const t of parts) {
-                    tags.push({ text: t, cls: isIndustry ? 'bg-sky-500/10 text-sky-400' : 'bg-orange-500/10 text-orange-400' })
+                    tags.push({ text: t, cls: isIndustry ? 'bg-elevated text-secondary' : 'border border-border text-secondary' })
                   }
                 }
                 if (!tags.length) return null

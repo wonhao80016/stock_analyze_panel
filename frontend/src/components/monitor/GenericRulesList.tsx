@@ -164,7 +164,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
             )}
           </div>
           {r.runtime_warning && (
-            <div className="mt-2 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-600 dark:text-amber-400">
+            <div className="mt-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-[11px] text-warning">
               {r.runtime_warning}
             </div>
           )}

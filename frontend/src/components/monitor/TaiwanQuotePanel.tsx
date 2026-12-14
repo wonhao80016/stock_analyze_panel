@@ -68,6 +68,13 @@ export function monitorQuoteInterval(
 }
 
 /** 格式化金額為易讀的 萬 / 億 或原始數值 */
+function quoteLevelClass(price: number, prevClose: number | null | undefined): string {
+  if (!prevClose) return 'text-foreground'
+  if (price > prevClose) return 'text-bull'
+  if (price < prevClose) return 'text-bear'
+  return 'text-foreground/80'
+}
+
 function formatAmount(amt: number | null | undefined): string {
   if (amt == null) return '--'
   if (Math.abs(amt) >= 100_000_000) {
@@ -107,16 +114,16 @@ export function MarketStatusBadge({ status }: { status: string | undefined }) {
     cls = 'bg-elevated border-border text-secondary'
   } else if (s === 'pre_open') {
     text = '盤前'
-    cls = 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+    cls = 'bg-elevated border-border text-secondary'
   } else if (s === 'closing_auction') {
     text = '收盤競價'
-    cls = 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+    cls = 'bg-elevated border-border text-secondary'
   } else if (s === 'post_close') {
     text = '盤後'
-    cls = 'bg-sky-500/10 border-sky-500/30 text-sky-600 dark:text-sky-400'
+    cls = 'bg-elevated border-border text-secondary'
   } else if (s === 'scheduled_open_unverified') {
     text = '預定開盤・尚未確認'
-    cls = 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300 font-medium'
+    cls = 'bg-warning/10 border-warning/30 text-warning font-medium'
   } else if (s === 'non_trading_day') {
     text = '休市 (非交易日)'
     cls = 'bg-surface border-border text-muted'
@@ -152,12 +159,7 @@ function FiveLevelBook({
     1
   )
 
-  const getPriceClass = (p: number) => {
-    if (!prevClose) return 'text-foreground'
-    if (p > prevClose) return 'text-bull font-medium'
-    if (p < prevClose) return 'text-bear font-medium'
-    return 'text-foreground/80'
-  }
+  const getPriceClass = (p: number) => cn(quoteLevelClass(p, prevClose), prevClose && p !== prevClose && 'font-medium')
 
   return (
     <div className="rounded-lg border border-border/50 bg-elevated/40 p-2 text-xs">
@@ -362,7 +364,7 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
                   </span>
                 )}
                 {!currentQuote.is_no_limit && currentQuote.price_limit_pct == null && (
-                  <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                  <span className="rounded bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning border border-warning/20">
                     漲跌幅規則未知
                   </span>
                 )}
@@ -376,11 +378,11 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
                 </div>
                 <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
                   <div className="text-muted text-[11px]">最高價</div>
-                  <div className="font-mono font-medium text-sm text-bull mt-0.5">{currentQuote.high != null ? currentQuote.high.toFixed(2) : '--'}</div>
+                  <div className={cn('font-mono font-medium text-sm mt-0.5', currentQuote.high != null && quoteLevelClass(currentQuote.high, currentQuote.prev_close))}>{currentQuote.high != null ? currentQuote.high.toFixed(2) : '--'}</div>
                 </div>
                 <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
                   <div className="text-muted text-[11px]">最低價</div>
-                  <div className="font-mono font-medium text-sm text-bear mt-0.5">{currentQuote.low != null ? currentQuote.low.toFixed(2) : '--'}</div>
+                  <div className={cn('font-mono font-medium text-sm mt-0.5', currentQuote.low != null && quoteLevelClass(currentQuote.low, currentQuote.prev_close))}>{currentQuote.low != null ? currentQuote.low.toFixed(2) : '--'}</div>
                 </div>
                 <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
                   <div className="text-muted text-[11px]">昨收價</div>

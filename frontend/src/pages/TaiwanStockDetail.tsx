@@ -332,6 +332,8 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
   const isDown = (data?.realtime?.change || 0) < 0
   const priceColor = isUp ? 'text-bull' : isDown ? 'text-bear' : 'text-foreground'
   const sign = isUp ? '+' : ''
+  const prevClose = data?.realtime?.prev_close
+  const levelColor = (price: number) => (prevClose ? signColorClass(price - prevClose) : 'text-foreground')
 
   const formatVol = (shares: number | null | undefined) => formatVolume(shares, volumeUnit)
 
@@ -507,7 +509,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
       )}
 
       {isError && data && (
-        <div className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-500">
+        <div className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-1.5 text-[11px] text-warning">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           <span>最新資料更新失敗，目前顯示上次成功取得的資料。</span>
           <button onClick={() => detailQuery.refetch()} className="ml-auto underline cursor-pointer">
@@ -538,7 +540,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
         <div className="px-4 py-4 space-y-4 max-w-7xl mx-auto w-full">
           {/* 未支援標的提示列 (例如權證/ETN) */}
           {!data.identity.is_supported && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-400">
+            <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-xs text-warning">
               <ShieldAlert className="h-4 w-4 shrink-0" />
               <span>本標的為權證、衍生品或未支援監控之標的，僅提供基本身份資訊與參考報價。</span>
             </div>
@@ -634,7 +636,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                     <span className="mt-0.5 text-[10px] text-muted font-mono">{data.market_context.meta.trade_date}</span>
                   )}
                   {data.market_context.meta?.is_stale && (
-                    <span className="text-[10px] text-amber-500">非最新交易日</span>
+                    <span className="text-[10px] text-warning">非最新交易日</span>
                   )}
                 </div>
 
@@ -663,11 +665,11 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               </div>
               <div>
                 <span className="text-muted text-[11px]">最高</span>
-                <p className="font-mono font-medium text-bull mt-0.5">{data.realtime.high?.toFixed(2) || '--'}</p>
+                <p className={cn('font-mono font-medium mt-0.5', data.realtime.high != null && levelColor(data.realtime.high))}>{data.realtime.high?.toFixed(2) || '--'}</p>
               </div>
               <div>
                 <span className="text-muted text-[11px]">最低</span>
-                <p className="font-mono font-medium text-bear mt-0.5">{data.realtime.low?.toFixed(2) || '--'}</p>
+                <p className={cn('font-mono font-medium mt-0.5', data.realtime.low != null && levelColor(data.realtime.low))}>{data.realtime.low?.toFixed(2) || '--'}</p>
               </div>
               <div>
                 <div className="flex items-center justify-between">
@@ -760,7 +762,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                     data.realtime.asks.slice().reverse().map(([price, vol], idx, levels) => (
                       <div key={`ask-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-bear/5">
                         <span className="text-muted text-[10px]">賣 {levels.length - idx}</span>
-                        <span className="text-bear font-semibold">{price.toFixed(2)}</span>
+                        <span className={cn('font-semibold', levelColor(price))}>{price.toFixed(2)}</span>
                         <span className="text-muted">{formatVol(vol)}</span>
                       </div>
                     ))
@@ -777,7 +779,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                     data.realtime.bids.map(([price, vol], idx) => (
                       <div key={`bid-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-bull/5">
                         <span className="text-muted text-[10px]">買 {idx + 1}</span>
-                        <span className="text-bull font-semibold">{price.toFixed(2)}</span>
+                        <span className={cn('font-semibold', levelColor(price))}>{price.toFixed(2)}</span>
                         <span className="text-muted">{formatVol(vol)}</span>
                       </div>
                     ))
@@ -1113,7 +1115,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                       (狀態: {researchQuery.data.data_quality.overall_status === 'complete' ? '完整' : '部分'})
                     </span>
                     {researchDataDate(researchQuery.data) && (
-                      <span className="text-[10px] text-amber-500 font-mono">
+                      <span className="text-[10px] text-warning font-mono">
                         資料日期 {researchDataDate(researchQuery.data)}
                       </span>
                     )}

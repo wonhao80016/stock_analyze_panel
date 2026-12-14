@@ -414,6 +414,13 @@ const INFO_BAR_H = 16
 /** 子圖之間的間距 (px) */
 const SUB_GAP_PX = 4
 
+// Values start after the panel title so a long volume note cannot run back over it.
+function monoTextWidth(text: string): number {
+  let width = 0
+  for (const ch of text) width += ch.charCodeAt(0) > 0x2e80 ? 10 : 6.5
+  return width
+}
+
 function buildSubInfoGraphics(
   data: OHLC[],
   infoIdx: number,
@@ -455,11 +462,12 @@ function buildSubInfoGraphics(
       style: { stroke: CT().grid, lineWidth: 1 },
       silent: true, z: 0,
     })
+    const title = def.key === 'vol' ? volumePanelTitle(volumeUnit) : def.label
     graphics.push({
       id: `sub-label-${key}`,
       type: 'text',
       style: {
-        text: def.key === 'vol' ? volumePanelTitle(volumeUnit) : def.label,
+        text: title,
         x: 4, y: curTop + 4,
         fill: CT().text,
         fontSize: 10, fontFamily: 'JetBrains Mono, monospace',
@@ -482,9 +490,9 @@ function buildSubInfoGraphics(
     graphics.push({
       id: `sub-val-${key}`,
       type: 'text',
-      right: 24,
       style: {
         text: richTextParts.join(`{gap|  }`),
+        x: 4 + monoTextWidth(title) + 12,
         y: curTop + 3,
         rich: {
           gap: { fill: 'transparent', fontSize: 10 },
@@ -492,7 +500,7 @@ function buildSubInfoGraphics(
         },
         fontSize: 10,
         fontFamily: 'JetBrains Mono, monospace',
-        textAlign: 'right',
+        textAlign: 'left',
         textVerticalAlign: 'top',
       },
       silent: true, z: 10,
@@ -941,17 +949,18 @@ export function EChartsCandlestick({
     if (!d) return ''
     const base = changeBase(data, idx)
     const chg = base != null ? d.close - base : 0
+    const levelColor = (v: number) => (base == null || v === base ? CT().textStrong : v > base ? CT().up : CT().down)
     const isUp = chg >= 0
     const clr = isUp ? CT().up : CT().down
 
-    let html = `<div style="display:flex;align-items:center;gap:6px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
+    let html = `<div style="display:flex;align-items:center;gap:6px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;min-height:20px;flex-wrap:wrap">`
     html += `<span style="color:${CT().text}">${d.date}</span>`
     html += `<span style="color:${CT().text}">開</span>`
-    html += `<span style="color:${d.open >= d.close ? CT().down : CT().up}">${d.open.toFixed(2)}</span>`
+    html += `<span style="color:${levelColor(d.open)}">${d.open.toFixed(2)}</span>`
     html += `<span style="color:${CT().text}">高</span>`
-    html += `<span style="color:${CT().up}">${d.high.toFixed(2)}</span>`
+    html += `<span style="color:${levelColor(d.high)}">${d.high.toFixed(2)}</span>`
     html += `<span style="color:${CT().text}">低</span>`
-    html += `<span style="color:${CT().down}">${d.low.toFixed(2)}</span>`
+    html += `<span style="color:${levelColor(d.low)}">${d.low.toFixed(2)}</span>`
     html += `<span style="color:${CT().text}">收</span>`
     html += `<span style="color:${clr};font-weight:600">${d.close.toFixed(2)}</span>`
     // 漲跌幅 (收盤後, 換手前; 和收間隔一些距離)
@@ -965,7 +974,7 @@ export function EChartsCandlestick({
 
     // 第二行: MA + BOLL
     if (showMA) {
-      html += `<div style="display:flex;align-items:center;gap:10px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;height:20px;flex-wrap:wrap">`
+      html += `<div style="display:flex;align-items:center;gap:10px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;min-height:20px;flex-wrap:wrap">`
       if (d.ma5 != null) html += `<span style="color:${CT().text}">MA5:${Number(d.ma5).toFixed(2)}</span>`
       if (d.ma10 != null) html += `<span style="color:${CT().ind.blue}">MA10:${Number(d.ma10).toFixed(2)}</span>`
       if (d.ma20 != null) html += `<span style="color:${CT().ind.orange}">MA20:${Number(d.ma20).toFixed(2)}</span>`

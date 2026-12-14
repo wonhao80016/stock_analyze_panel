@@ -93,12 +93,12 @@ function earlierSessionTag(indicatorDate: unknown): string | null {
 // ===== 換手率分檔色（卡片/表格用） =====
 
 function turnoverColor(rate: number | null | undefined): string {
-  if (rate == null || Number.isNaN(rate)) return 'text-[#888]'
-  if (rate < 5)   return 'text-[#888]'
-  if (rate < 10)  return 'text-[#d4a800]'
-  if (rate < 20)  return 'text-[#f97316]'
-  if (rate < 35)  return 'text-[#d94a3d]'
-  return 'text-[#b84a8a]'
+  if (rate == null || Number.isNaN(rate)) return 'text-muted'
+  if (rate < 5)   return 'text-muted'
+  if (rate < 10)  return 'text-secondary'
+  if (rate < 20)  return 'text-foreground'
+  if (rate < 35)  return 'text-accent'
+  return 'text-accent font-semibold'
 }
 
 // ===== 動態列渲染 =====
@@ -165,12 +165,12 @@ function renderExtValue(
           key={i}
           type="button"
           onClick={event => { event.stopPropagation(); onTagClick(tag) }}
-          className="inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight text-yellow-500 bg-yellow-500/10 hover:brightness-95"
+          className="inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight text-secondary bg-elevated hover:text-foreground"
         >
           {tag}
         </button>
       ) : (
-        <span key={i} className="inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight text-yellow-500 bg-yellow-500/10">
+        <span key={i} className="inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight text-secondary bg-elevated">
           {tag}
         </span>
       ))}

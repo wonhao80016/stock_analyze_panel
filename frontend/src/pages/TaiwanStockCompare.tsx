@@ -208,7 +208,7 @@ export function TaiwanStockCompare() {
                 {sym}
                 <button
                   onClick={() => removeSymbol(sym)}
-                  className="hover:text-red-400 transition-colors cursor-pointer"
+                  className="hover:text-danger transition-colors cursor-pointer"
                   aria-label={`移除 ${sym}`}
                 >
                   <X className="h-3 w-3" />
@@ -296,7 +296,7 @@ export function TaiwanStockCompare() {
               <div className="py-8 text-center text-xs text-muted">載入比較資料中...</div>
             )}
             {comparisonQuery.isError && (
-              <div className="p-3 bg-red-950/30 border border-red-900/50 rounded-lg text-xs text-red-400 flex items-center gap-2">
+              <div className="p-3 bg-danger/5 border border-danger/30 rounded-lg text-xs text-danger flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{comparisonErrorMessage}</span>
               </div>
@@ -305,7 +305,7 @@ export function TaiwanStockCompare() {
             {data && (
               <>
                 {data.unsupported_symbols.length > 0 && (
-                  <div className="p-2.5 bg-amber-950/30 border border-amber-900/50 rounded-lg text-[11px] text-amber-400">
+                  <div className="p-2.5 bg-warning/5 border border-warning/30 rounded-lg text-[11px] text-warning">
                     無法解析之代碼：{data.unsupported_symbols.join(', ')}
                   </div>
                 )}
@@ -405,7 +405,7 @@ export function TaiwanStockCompare() {
                   <p
                     className={cn(
                       'text-[10px]',
-                      freshnessCaption.tone === 'amber' ? 'text-amber-400' : 'text-muted',
+                      freshnessCaption.tone === 'amber' ? 'text-warning' : 'text-muted',
                     )}
                   >
                     {freshnessCaption.text}（所有標的共用同一交易日資料，無前視偏誤）

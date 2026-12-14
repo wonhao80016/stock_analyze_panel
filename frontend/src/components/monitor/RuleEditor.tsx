@@ -96,8 +96,8 @@ const VOL_RATIO_CHIP: QuickConditionChip = {
 const STRATEGY_SOURCE_META = {
   builtin: { label: '內建', className: 'border-accent/25 bg-accent/10 text-accent' },
   custom: { label: '自訂', className: 'border-border bg-elevated text-secondary' },
-  ai: { label: 'AI', className: 'border-amber-400/25 bg-amber-400/10 text-amber-400' },
-  composite: { label: '疊加', className: 'border-teal-500/25 bg-teal-500/10 text-teal-400' },
+  ai: { label: 'AI', className: 'border-border bg-elevated text-secondary' },
+  composite: { label: '疊加', className: 'border-border bg-elevated text-secondary' },
 } as const
 
 const emptyRule = (preset?: Partial<MonitorRule>): MonitorRule => ({
@@ -701,7 +701,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               </button>
             ))}
           </div>
-          {indexRemovedNotice && <p className="text-[10px] text-amber-600 dark:text-amber-400">{indexRemovedNotice}</p>}
+          {indexRemovedNotice && <p className="text-[10px] text-warning">{indexRemovedNotice}</p>}
         </div>
       )}
 
@@ -1487,7 +1487,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               依當天策略排名：與選股頁相同的全市場排序，同分依代號排序。只有前 N 名算入選股結果並通知買入訊號，賣出訊號不受限制；缺評分的股票與沒有評分的策略不列入排名。留空表示不限。
             </p>
             {hasLegacyScoreRange && (
-              <div className="mt-2 rounded-btn border border-amber-400/30 bg-amber-400/10 p-2.5 text-[10px] leading-relaxed text-amber-400">
+              <div className="mt-2 rounded-btn border border-warning/30 bg-warning/10 p-2.5 text-[10px] leading-relaxed text-warning">
                 <div className="font-medium">
                   評分範圍 {draft.score_min ?? '不限'} 至 {draft.score_max ?? '不限'}（相對分數，已不建議使用）
                 </div>
@@ -1497,7 +1497,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 <button
                   type="button"
                   onClick={() => setDraft(d => ({ ...d, score_min: null, score_max: null }))}
-                  className="mt-2 rounded-btn border border-amber-400/40 px-2 py-1 text-[10px] hover:bg-amber-400/15 cursor-pointer"
+                  className="mt-2 rounded-btn border border-warning/40 px-2 py-1 text-[10px] hover:bg-warning/15 cursor-pointer"
                 >
                   移除評分範圍
                 </button>

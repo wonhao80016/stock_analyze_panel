@@ -19,7 +19,7 @@
   --accent-fg: 0 0% 100%;
   --bull: 4 74% 49%;         /* #D92D20 up (red), kept at 4.5:1+ on white */
   --bear: 153 80% 28%;       /* #0E814D down (green), kept at 4.5:1+ on white */
-  --warning: 21 86% 45%;     /* #D55510 */
+  --warning: 21 86% 38%;     /* #B4480E, 4.5:1+ on white and its 10% tint */
   --danger: 4 74% 46%;       /* #CC2A1E, 4.5:1+ on its own 10% tint */
 }
 

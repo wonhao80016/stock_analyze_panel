@@ -138,7 +138,7 @@ function Header({ mode, onMode, response }: {
           <h3 id="taiwan-quarterly-heading" className="text-sm font-medium text-foreground">季度財報</h3>
           <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">歷史參考・僅供顯示</span>
           {response?.applicable && response.accumulating && (
-            <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-600">
+            <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
               累積中（已存 {response.quarters.length}／{response.target_quarters} 季）
             </span>
           )}

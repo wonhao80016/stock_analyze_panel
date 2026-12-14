@@ -427,7 +427,7 @@ describe('Phase 7I: freshness caption wording', () => {
 
     const caption = await screen.findByText(/要求日期 2026-09-01 超出本機資料範圍，最新本機資料至 2026-08-28/)
     expect(caption).toBeInTheDocument()
-    expect(caption.className).toContain('amber')
+    expect(caption.className).toContain('text-warning')
   })
 
   it('all instrument closes null on an in-range date -> non-trading-day wording takes priority', async () => {
