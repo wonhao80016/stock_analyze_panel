@@ -34,7 +34,7 @@ export function SignalStatSummary({ stat }: { stat?: TaiwanSignalStat }) {
   const stats = stat?.evaluated ? horizonOf(stat, SUMMARY_HORIZON) : undefined
   if (stats == null) return null
   return (
-    <span className="text-[11px] text-muted" data-testid="signal-stat-summary">
+    <span className="text-2xs text-muted" data-testid="signal-stat-summary">
       {stats.sufficient
         ? `${SUMMARY_HORIZON}日 上漲比例 ${fmtRatio(stats.up_ratio)}・樣本 ${stats.completed_count}`
         : `${SUMMARY_HORIZON}日 樣本不足（${stats.completed_count}）`}
@@ -87,7 +87,7 @@ function StatsTable({ signals, testId }: { signals: TaiwanSignalStat[]; testId: 
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-xs" data-testid={testId}>
-        <thead className="text-[11px] text-muted">
+        <thead className="text-2xs text-muted">
           <tr>
             <th className="py-1 pr-3 font-normal">訊號</th>
             <th className="py-1 pr-3 font-normal">期間</th>
@@ -120,7 +120,7 @@ function RevenueLine({ revenue }: { revenue: NonNullable<TaiwanSignalStatsRespon
   return (
     <p className="text-xs text-foreground" data-testid="signal-stats-revenue">
       月營收年增 ≥ {revenue.threshold_pct}%：{state}
-      <span className="ml-2 text-[11px] text-muted">歷史統計不提供（營收沒有可用時間）</span>
+      <span className="ml-2 text-2xs text-muted">歷史統計不提供（營收沒有可用時間）</span>
     </p>
   )
 }
@@ -129,7 +129,7 @@ function Notes({ response }: { response: TaiwanSignalStatsResponse }) {
   const method = response.method
   const from = response.benchmark?.covered_from
   return (
-    <ul className="list-disc space-y-0.5 pl-4 text-[11px] leading-5 text-muted" data-testid="signal-stats-notes">
+    <ul className="list-disc space-y-0.5 pl-4 text-2xs leading-5 text-muted" data-testid="signal-stats-notes">
       <li>以訊號日的下一個交易日開盤進場，持有 20／60 個交易日後以收盤計；價格為前復權含息，不扣交易成本。</li>
       <li>上漲比例為報酬大於 0 的比例；已結算樣本少於 {method?.min_samples ?? 5} 次顯示「樣本不足」。開盤漲停買不到的事件不計入，列在排除數。</li>
       <li>
@@ -157,7 +157,7 @@ function StatsBody({ response }: { response: TaiwanSignalStatsResponse }) {
   return (
     <div className="space-y-2">
       {response.adjustment_status != null && response.adjustment_status !== 'ok' && (
-        <p className="text-[11px] text-warning">除權息資料不可用，報酬暫不計算。</p>
+        <p className="text-2xs text-warning">除權息資料不可用，報酬暫不計算。</p>
       )}
       {current.length > 0 ? (
         <StatsTable signals={current} testId="signal-stats-current" />
@@ -184,7 +184,7 @@ export function TaiwanSignalStats({ symbol, query }: { symbol: string; query: Si
     <div className="space-y-2 border-t border-border pt-3" data-testid="signal-stats">
       <div className="flex flex-wrap items-baseline gap-2">
         <h4 className="text-xs font-semibold text-foreground">技術訊號歷史統計</h4>
-        {current?.as_of && <span className="text-[11px] font-normal text-muted">資料日期 {current.as_of}</span>}
+        {current?.as_of && <span className="text-2xs font-normal text-muted">資料日期 {current.as_of}</span>}
       </div>
       {query.isError ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">

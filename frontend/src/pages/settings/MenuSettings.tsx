@@ -111,9 +111,9 @@ function SortableItem({ entry, hidden, onToggleHidden, badgeEnabled, onToggleBad
           {entry.label}
         </span>
         {hidden && (
-          <span className="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-muted shrink-0">已隱藏</span>
+          <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted shrink-0">已隱藏</span>
         )}
-        <span className="truncate text-[11px] text-muted font-mono">{entry.id}</span>
+        <span className="truncate text-2xs text-muted font-mono">{entry.id}</span>
       </div>
       <div className="flex justify-center">
         <button
@@ -232,7 +232,7 @@ export function SettingsMenuSettingsPanel() {
   return (
     <div className="max-w-5xl space-y-6">
       <section className="rounded-2xl border border-border bg-surface p-6">
-        <div className="text-[11px] text-accent/80">選單設定</div>
+        <div className="text-2xs text-accent/80">選單設定</div>
         <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">調整左側選單順序</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-secondary">
           拖動左側把手調整選單排列順序,點擊眼睛圖示控制選單在側邊欄中的顯示或隱藏。
@@ -240,7 +240,7 @@ export function SettingsMenuSettingsPanel() {
       </section>
 
       <section className="rounded-card border border-border bg-surface overflow-hidden">
-        <div className="grid grid-cols-[2.5rem_1fr_3rem_3rem_3rem] items-center border-b border-border px-4 py-2 text-[11px] text-muted">
+        <div className="grid grid-cols-[2.5rem_1fr_3rem_3rem_3rem] items-center border-b border-border px-4 py-2 text-2xs text-muted">
           <div />
           <div>選單</div>
           <div className="text-center">顯示</div>

@@ -271,7 +271,7 @@ export function SettingsAIPanel() {
           ))}
         </div>
         {selectedPreset && (
-          <div className="mt-3 rounded-btn border border-border/30 bg-base/30 px-3 py-2 text-[11px] leading-relaxed">
+          <div className="mt-3 rounded-btn border border-border/30 bg-base/30 px-3 py-2 text-2xs leading-relaxed">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-secondary">{selectedPreset.description}</span>
             </div>
@@ -290,7 +290,7 @@ export function SettingsAIPanel() {
         icon={Settings2}
         title={configTitle}
         actions={
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-muted" title="Use OpenAI-compatible Chat Completions API">
+          <span className="inline-flex items-center gap-1.5 text-3xs text-muted" title="Use OpenAI-compatible Chat Completions API">
             <span className="rounded-full border border-border/40 bg-base/50 px-1.5 py-px font-mono">Chat Completions</span>
             介面
           </span>
@@ -309,7 +309,7 @@ export function SettingsAIPanel() {
           {isOpenAIProvider && (
             <div className="rounded-lg border border-accent/15 bg-accent/[0.03] p-3">
               <div className="mb-2.5">
-                <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">OpenAI 專屬</span>
+                <span className="rounded-full bg-accent/10 px-2 py-0.5 text-3xs font-medium text-accent">OpenAI 專屬</span>
               </div>
               <div className="max-w-xs">
                 <Field label="推理強度">
@@ -367,7 +367,7 @@ export function SettingsAIPanel() {
 
       <div className="rounded-card border border-border bg-elevated px-4 py-3 flex items-start gap-3">
         <Shield className="h-4 w-4 text-muted mt-0.5 shrink-0" />
-        <div className="text-[11px] text-secondary leading-relaxed">
+        <div className="text-2xs text-secondary leading-relaxed">
           API Key 僅儲存在本機專案檔案中,不會上傳到任何伺服器。請妥善保管。
         </div>
       </div>
@@ -420,8 +420,8 @@ function Field({ label, hint, inline, children }: {
     return (
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] text-muted">{label}</div>
-          {hint && <div className="text-[10px] text-muted mt-0.5">{hint}</div>}
+          <div className="text-3xs text-muted">{label}</div>
+          {hint && <div className="text-3xs text-muted mt-0.5">{hint}</div>}
         </div>
         {children}
       </div>
@@ -429,9 +429,9 @@ function Field({ label, hint, inline, children }: {
   }
   return (
     <div className="space-y-1.5">
-      <div className="text-[10px] text-muted">{label}</div>
+      <div className="text-3xs text-muted">{label}</div>
       {children}
-      {hint && <div className="text-[10px] text-muted">{hint}</div>}
+      {hint && <div className="text-3xs text-muted">{hint}</div>}
     </div>
   )
 }

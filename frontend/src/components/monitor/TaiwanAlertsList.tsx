@@ -76,7 +76,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
           <Bell className="h-6 w-6 text-muted/60" />
         </div>
         <p className="text-xs font-medium">尚無即時觸發告警紀錄</p>
-        <p className="text-[10px] text-muted mt-0.5">盤中監控規則符合條件時，將第一時間在此處推播</p>
+        <p className="text-3xs text-muted mt-0.5">盤中監控規則符合條件時，將第一時間在此處推播</p>
       </div>
     )
   }
@@ -105,7 +105,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
               {/* 頂部: 時間、標的、嚴重等級、來源 */}
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1 font-mono text-[11px] text-muted" title="台灣時間 (Asia/Taipei)">
+                  <span className="flex items-center gap-1 font-mono text-2xs text-muted" title="台灣時間 (Asia/Taipei)">
                     <Clock className="h-3 w-3" />
                     {formatAlertTime(alert.ts)}
                   </span>
@@ -120,19 +120,19 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                     </button>
                   )}
                   {isTaiwan && (
-                    <span className="rounded bg-elevated px-1 py-0.2 text-[9px] font-medium text-secondary border border-border">
+                    <span className="rounded bg-elevated px-1 py-0.2 text-3xs font-medium text-secondary border border-border">
                       台股即時
                     </span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium', sevCfg.badgeCls)}>
+                  <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-3xs font-medium', sevCfg.badgeCls)}>
                     <SevIcon className="h-3 w-3" />
                     {sevCfg.label}
                   </span>
                   {alert.source && (
-                    <span className="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-muted">
+                    <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted">
                       {alert.source}
                     </span>
                   )}
@@ -156,7 +156,7 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
 
               {/* 底部數值標籤 (若有) */}
               {(alert.price != null || alert.change_pct != null) && (
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-muted border-t border-border/40 font-mono">
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-2xs text-muted border-t border-border/40 font-mono">
                   {alert.price != null && (
                     <span>價格: <strong className="text-foreground font-semibold">{alert.price.toFixed(2)}</strong></span>
                   )}

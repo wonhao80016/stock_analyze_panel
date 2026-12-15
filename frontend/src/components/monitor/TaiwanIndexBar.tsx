@@ -50,7 +50,7 @@ function IndexCard({ symbol, quote }: { symbol: string; quote?: TaiwanRealtimeQu
       <span className={cn('font-mono text-base font-semibold tabular-nums', colorCls)}>
         {formatPoints(quote?.last_price)}
       </span>
-      <span className={cn('font-mono text-[11px]', colorCls)}>
+      <span className={cn('font-mono text-2xs', colorCls)}>
         {change > 0 ? '+' : ''}{formatPoints(quote?.change)}
         {' '}
         {(quote?.change_pct ?? 0) > 0 ? '+' : ''}
@@ -61,7 +61,7 @@ function IndexCard({ symbol, quote }: { symbol: string; quote?: TaiwanRealtimeQu
       <span className="ml-auto flex shrink-0 items-center gap-2">
         {quote?.source_meta
           ? <DataQualityBadge meta={quote.source_meta} quoteTime={quote.quote_time} />
-          : <span className="text-[10px] text-muted">{quote ? formatQuoteTime(quote.quote_time) : '載入中'}</span>}
+          : <span className="text-3xs text-muted">{quote ? formatQuoteTime(quote.quote_time) : '載入中'}</span>}
       </span>
     </button>
   )

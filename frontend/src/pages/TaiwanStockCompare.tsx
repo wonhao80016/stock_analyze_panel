@@ -216,7 +216,7 @@ export function TaiwanStockCompare() {
               </span>
             ))}
             {selected.length === 0 && (
-              <span className="text-[11px] text-muted py-1">尚未選擇任何標的，請於下方搜尋新增</span>
+              <span className="text-2xs text-muted py-1">尚未選擇任何標的，請於下方搜尋新增</span>
             )}
           </div>
 
@@ -256,7 +256,7 @@ export function TaiwanStockCompare() {
                         <span className="font-mono text-xs font-medium text-accent">{item.symbol}</span>
                         <span className="text-xs font-medium text-foreground">{item.name}</span>
                       </div>
-                      <span className="text-[10px] text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
+                      <span className="text-3xs text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
                     </button>
                   ))}
                 </div>
@@ -271,7 +271,7 @@ export function TaiwanStockCompare() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-foreground">確定性客觀比較（純本地計算，非 AI）</h3>
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] text-muted">比較日期</span>
+                <span className="text-2xs text-muted">比較日期</span>
                 <DatePicker
                   value={explicitDate || ''}
                   onChange={v => setDate(v)}
@@ -305,7 +305,7 @@ export function TaiwanStockCompare() {
             {data && (
               <>
                 {data.unsupported_symbols.length > 0 && (
-                  <div className="p-2.5 bg-warning/5 border border-warning/30 rounded-lg text-[11px] text-warning">
+                  <div className="p-2.5 bg-warning/5 border border-warning/30 rounded-lg text-2xs text-warning">
                     無法解析之代碼：{data.unsupported_symbols.join(', ')}
                   </div>
                 )}
@@ -319,7 +319,7 @@ export function TaiwanStockCompare() {
                         {data.instruments.map(inst => (
                           <th key={inst.symbol} className="text-left py-2 px-3 font-mono font-medium text-foreground min-w-[140px]">
                             <div>{inst.context.identity.name}</div>
-                            <div className="text-[10px] text-muted font-normal">{inst.symbol}</div>
+                            <div className="text-3xs text-muted font-normal">{inst.symbol}</div>
                           </th>
                         ))}
                       </tr>
@@ -331,7 +331,7 @@ export function TaiwanStockCompare() {
                           <td key={inst.symbol} className="py-2 px-3">
                             {inst.context.identity.instrument_type === 'etf' ? 'ETF' : '股票'}
                             {inst.context.etf_context.leverage_multiplier != null && (
-                              <span className="ml-1 text-[10px] text-muted">
+                              <span className="ml-1 text-3xs text-muted">
                                 (槓桿 {inst.context.etf_context.leverage_multiplier}x)
                               </span>
                             )}
@@ -404,7 +404,7 @@ export function TaiwanStockCompare() {
                 {freshnessCaption && (
                   <p
                     className={cn(
-                      'text-[10px]',
+                      'text-3xs',
                       freshnessCaption.tone === 'amber' ? 'text-warning' : 'text-muted',
                     )}
                   >
@@ -430,7 +430,7 @@ export function TaiwanStockCompare() {
             description={
               <>
                 僅依上方確定性資料進行客觀比較解讀，絕不給予優劣排序或投資建議
-                <span className="ml-2 font-mono text-[11px] text-muted">無優劣排序、無投資建議</span>
+                <span className="ml-2 font-mono text-2xs text-muted">無優劣排序、無投資建議</span>
               </>
             }
             actions={
@@ -458,7 +458,7 @@ export function TaiwanStockCompare() {
               <div className="py-8 text-center text-xs">
                 <FileText className="w-6 h-6 mx-auto mb-2 text-muted" strokeWidth={1.5} />
                 <p className="font-medium text-secondary">尚未生成 AI 客觀比較</p>
-                <p className="text-[11px] text-muted mt-1">點擊上方按鈕以進行封閉事實邊界之客觀比較解讀 (不自動呼叫)</p>
+                <p className="text-2xs text-muted mt-1">點擊上方按鈕以進行封閉事實邊界之客觀比較解讀 (不自動呼叫)</p>
               </div>
             )}
 
@@ -473,31 +473,31 @@ export function TaiwanStockCompare() {
                   {aiComparison.price_technical_comparison && (
                     <div className="bg-base p-3 rounded-lg border border-border">
                       <span className="text-xs font-semibold text-foreground block mb-1">量價與技術位階比較</span>
-                      <p className="text-foreground text-[11px] leading-normal">{aiComparison.price_technical_comparison}</p>
+                      <p className="text-foreground text-2xs leading-normal">{aiComparison.price_technical_comparison}</p>
                     </div>
                   )}
                   {aiComparison.institutional_comparison && (
                     <div className="bg-base p-3 rounded-lg border border-border">
                       <span className="text-xs font-semibold text-foreground block mb-1">三大法人籌碼比較</span>
-                      <p className="text-foreground text-[11px] leading-normal">{aiComparison.institutional_comparison}</p>
+                      <p className="text-foreground text-2xs leading-normal">{aiComparison.institutional_comparison}</p>
                     </div>
                   )}
                   {aiComparison.margin_comparison && (
                     <div className="bg-base p-3 rounded-lg border border-border">
                       <span className="text-xs font-semibold text-foreground block mb-1">融資融券比較</span>
-                      <p className="text-foreground text-[11px] leading-normal">{aiComparison.margin_comparison}</p>
+                      <p className="text-foreground text-2xs leading-normal">{aiComparison.margin_comparison}</p>
                     </div>
                   )}
                   {aiComparison.fundamentals_comparison && (
                     <div className="bg-base p-3 rounded-lg border border-border">
                       <span className="text-xs font-semibold text-foreground block mb-1">基本面 / ETF 屬性比較</span>
-                      <p className="text-foreground text-[11px] leading-normal">{aiComparison.fundamentals_comparison}</p>
+                      <p className="text-foreground text-2xs leading-normal">{aiComparison.fundamentals_comparison}</p>
                     </div>
                   )}
                   {aiComparison.abnormal_diagnostics_comparison && (
                     <div className="bg-base p-3 rounded-lg border border-border md:col-span-2">
                       <span className="text-xs font-semibold text-foreground block mb-1">異常訊號比較</span>
-                      <p className="text-foreground text-[11px] leading-normal">{aiComparison.abnormal_diagnostics_comparison}</p>
+                      <p className="text-foreground text-2xs leading-normal">{aiComparison.abnormal_diagnostics_comparison}</p>
                     </div>
                   )}
                 </div>
@@ -511,7 +511,7 @@ export function TaiwanStockCompare() {
                           <span className="text-foreground text-xs leading-normal">{obs.text}</span>
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {obs.evidence_refs.map((ref, rIdx) => (
-                              <span key={rIdx} className="text-[10px] font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
+                              <span key={rIdx} className="text-3xs font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
                                 證據: {ref}
                               </span>
                             ))}
@@ -531,7 +531,7 @@ export function TaiwanStockCompare() {
                           <span className="text-foreground text-xs leading-normal">{rsk.text}</span>
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {rsk.evidence_refs.map((ref, rIdx) => (
-                              <span key={rIdx} className="text-[10px] font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
+                              <span key={rIdx} className="text-3xs font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
                                 依據: {ref}
                               </span>
                             ))}
@@ -543,9 +543,9 @@ export function TaiwanStockCompare() {
                 )}
 
                 {aiComparison.missing_information.length > 0 && (
-                  <div className="bg-base p-2.5 rounded-lg border border-border text-[11px] text-muted">
+                  <div className="bg-base p-2.5 rounded-lg border border-border text-2xs text-muted">
                     <span className="text-xs font-semibold text-foreground block mb-1">系統數據覆蓋度說明</span>
-                    <ul className="list-disc list-inside space-y-0.5 font-mono text-[10px]">
+                    <ul className="list-disc list-inside space-y-0.5 font-mono text-3xs">
                       {aiComparison.missing_information.map((item, idx) => (
                         <li key={idx}>{item}</li>
                       ))}
@@ -553,7 +553,7 @@ export function TaiwanStockCompare() {
                   </div>
                 )}
 
-                <div className="p-2.5 border border-border rounded text-[10px] text-muted text-center">
+                <div className="p-2.5 border border-border rounded text-3xs text-muted text-center">
                   {aiComparison.disclaimer}
                 </div>
               </div>

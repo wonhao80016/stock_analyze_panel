@@ -100,14 +100,14 @@ function Header({ response }: { response?: TaiwanMonthlyRevenueResponse }) {
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
         <h3 id="taiwan-monthly-revenue-heading" className="text-sm font-medium text-foreground">月營收走勢</h3>
-        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">歷史參考・僅供顯示</span>
+        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-3xs font-medium text-accent">歷史參考・僅供顯示</span>
         {response?.applicable && response.accumulating && (
-          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
+          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-3xs font-medium text-warning">
             累積中（已存 {response.months.length}／{response.target_months} 月）
           </span>
         )}
       </div>
-      <p className="mt-1 max-w-3xl text-[11px] leading-5 text-muted">
+      <p className="mt-1 max-w-3xl text-2xs leading-5 text-muted">
         回溯取得，可能為更正後數值。從開始存檔起每月保存官方最新一期，不用於回測或選股。
       </p>
     </div>
@@ -177,7 +177,7 @@ function LatestComparison({ comparison }: { comparison: NonNullable<TaiwanMonthl
           <dd className="shrink-0"><AmountText value={comparison.previous_year_revenue} /></dd>
         </div>
       </dl>
-      <p className="mt-1 text-[11px] text-muted">這兩個值是最新一期報表內官方附帶的比較數字，不是另外存檔的月份。</p>
+      <p className="mt-1 text-2xs text-muted">這兩個值是最新一期報表內官方附帶的比較數字，不是另外存檔的月份。</p>
     </div>
   )
 }
@@ -185,7 +185,7 @@ function LatestComparison({ comparison }: { comparison: NonNullable<TaiwanMonthl
 function SourceLine({ month }: { month: TaiwanMonthlyRevenuePeriod }) {
   const source = month.source ? SOURCE_LABELS[month.source] ?? month.source : '--'
   return (
-    <p className="text-[11px] leading-5 text-muted">
+    <p className="text-2xs leading-5 text-muted">
       {month.period} 來源：{source}；出表日期 {month.report_date ?? '--'}；首次取得 {retrievedText(month.first_retrieved_at)}，最後確認 {retrievedText(month.last_retrieved_at)}
       {month.revised_at && `；官方值於 ${retrievedText(month.revised_at)} 有更動，已改用新值`}
     </p>
@@ -212,7 +212,7 @@ function Body({ response }: { response: TaiwanMonthlyRevenueResponse }) {
     <div className="space-y-3">
       <TaiwanMonthlyRevenueChart points={points} />
       {shown.length === 1 && response.latest_comparison && <LatestComparison comparison={response.latest_comparison} />}
-      <p className="text-[11px] text-muted">月增、年增與累計年增為官方公布的百分比，紅色為成長、綠色為衰退。</p>
+      <p className="text-2xs text-muted">月增、年增與累計年增為官方公布的百分比，紅色為成長、綠色為衰退。</p>
       <MonthTable months={shown} />
       <MonthCards months={shown} />
       <SourceLine month={shown[0]} />

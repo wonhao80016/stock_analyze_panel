@@ -434,7 +434,7 @@ export function EChartsMultiDayIntraday({
 
   return (
     <div className="w-full overflow-hidden">
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2 py-1 font-mono text-[11px]" style={{ backgroundColor: theme.infoBarBg }}>
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2 py-1 font-mono text-2xs" style={{ backgroundColor: theme.infoBarBg }}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           {info ? (
             <>
@@ -457,7 +457,7 @@ export function EChartsMultiDayIntraday({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <VolumeUnitToggle />
-          <span className="text-[10px] text-muted">{sessions.length} 個交易日 · {rowCount} 分鐘</span>
+          <span className="text-3xs text-muted">{sessions.length} 個交易日 · {rowCount} 分鐘</span>
         </div>
       </div>
       <div ref={containerRef} className="w-full" style={{ height: height - 40, cursor: 'crosshair' }} />

@@ -185,9 +185,9 @@ function DimensionMembersDialogContent({ target, onClose, onStockClick }: Omit<P
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h2 id={titleId} className="truncate text-sm font-semibold text-foreground">{target.value}</h2>
-            <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${accent.badgeCls}`}>{accent.badge}</span>
+            <span className={`shrink-0 rounded px-1.5 py-0.5 text-3xs font-medium ${accent.badgeCls}`}>{accent.badge}</span>
           </div>
-          <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted">
+          <div className="mt-0.5 flex items-center gap-2 text-3xs text-muted">
             <span>{membersQuery.data?.label ?? source?.configId ?? '擴展資料'}</span>
             {membersQuery.data?.date && <span>{membersQuery.data.date}</span>}
           </div>
@@ -241,7 +241,7 @@ function DimensionMembersDialogContent({ target, onClose, onStockClick }: Omit<P
             </select>
           </div>
 
-          <div className="grid shrink-0 grid-cols-[minmax(132px,1fr)_74px_74px_18px] border-b border-border bg-elevated/60 px-4 py-2 text-[10px] font-medium text-muted md:grid-cols-[minmax(180px,1fr)_90px_84px_88px_100px_18px]">
+          <div className="grid shrink-0 grid-cols-[minmax(132px,1fr)_74px_74px_18px] border-b border-border bg-elevated/60 px-4 py-2 text-3xs font-medium text-muted md:grid-cols-[minmax(180px,1fr)_90px_84px_88px_100px_18px]">
             <span>股票</span><span className="text-right">現價</span><span className="text-right">漲跌幅</span>
             <span className="hidden text-right md:block">換手率</span><span className="hidden text-right md:block">成交金額</span><span />
           </div>
@@ -265,10 +265,10 @@ function DimensionMembersDialogContent({ target, onClose, onStockClick }: Omit<P
                       style={{ transform: `translateY(${virtualRow.start}px)` }}
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        {board && <span className={`inline-flex h-[18px] shrink-0 items-center whitespace-nowrap px-1 justify-center rounded border text-[9px] font-medium ${board.color}`}>{board.label}</span>}
+                        {board && <span className={`inline-flex h-[18px] shrink-0 items-center whitespace-nowrap px-1 justify-center rounded border text-3xs font-medium ${board.color}`}>{board.label}</span>}
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-foreground">{row.name || row.symbol}</span>
-                          <span className="block font-mono text-[10px] text-muted">{row.symbol}</span>
+                          <span className="block font-mono text-3xs text-muted">{row.symbol}</span>
                         </span>
                       </span>
                       <span className="text-right tabular-nums text-secondary">{fmtPrice(finite(row.close))}</span>
@@ -284,7 +284,7 @@ function DimensionMembersDialogContent({ target, onClose, onStockClick }: Omit<P
           )}
 
           {total > rows.length && (
-            <div className="shrink-0 border-t border-border px-4 py-2 text-center text-[10px] text-muted">顯示前 {rows.length} / {total} 檔</div>
+            <div className="shrink-0 border-t border-border px-4 py-2 text-center text-3xs text-muted">顯示前 {rows.length} / {total} 檔</div>
           )}
         </>
       )}
@@ -295,7 +295,7 @@ function DimensionMembersDialogContent({ target, onClose, onStockClick }: Omit<P
 function Summary({ label, value, className }: { label: string; value: string | number; className: string }) {
   return (
     <div className="flex items-baseline justify-center gap-1.5 px-2 py-2.5">
-      <span className="text-[10px] text-muted">{label}</span>
+      <span className="text-3xs text-muted">{label}</span>
       <span className={`text-xs font-semibold tabular-nums ${className}`}>{value}</span>
     </div>
   )

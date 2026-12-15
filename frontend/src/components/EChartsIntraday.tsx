@@ -536,12 +536,12 @@ export function EChartsIntraday({
     <div className="w-full">
       {/* 按鈕行: 切換式按鈕組, 居右 */}
       <div className="flex items-center justify-end gap-2 px-1 pb-0.5">
-        {limitLabel && <span className="text-[10px] text-muted">{limitLabel}</span>}
+        {limitLabel && <span className="text-3xs text-muted">{limitLabel}</span>}
         <VolumeUnitToggle />
         <div className="inline-flex items-center rounded bg-elevated overflow-hidden">
           <button
             onClick={() => setYMode('adaptive')}
-            className={`px-2.5 py-0.5 text-[10px] font-mono cursor-pointer transition-colors ${
+            className={`px-2.5 py-0.5 text-3xs font-mono cursor-pointer transition-colors ${
               !limitMode
                 ? 'bg-accent/20 text-accent'
                 : 'text-muted hover:text-secondary'
@@ -553,7 +553,7 @@ export function EChartsIntraday({
           <button
             onClick={() => setYMode('limit')}
             disabled={!hasLimitPrices}
-            className={`px-2.5 py-0.5 text-[10px] font-mono transition-colors ${
+            className={`px-2.5 py-0.5 text-3xs font-mono transition-colors ${
               limitMode
                 ? 'bg-accent/20 text-accent cursor-pointer'
                 : hasLimitPrices
@@ -567,7 +567,7 @@ export function EChartsIntraday({
       </div>
       <div style={{ backgroundColor: ct.infoBarBg }}>
         {/* 第一行: 日期 + OHLC */}
-        <div className="flex items-center gap-x-2 px-2 font-mono text-[11px] select-none flex-wrap" style={{ height: 20 }}>
+        <div className="flex items-center gap-x-2 px-2 font-mono text-2xs select-none flex-wrap" style={{ height: 20 }}>
           {!d && <span className="text-muted">—</span>}
           {d && (
             <>
@@ -584,7 +584,7 @@ export function EChartsIntraday({
           )}
         </div>
         {/* 第二行: 價格+均價+量+額 */}
-        <div className="flex items-center gap-x-4 px-2 font-mono text-[11px] select-none" style={{ height: 20 }}>
+        <div className="flex items-center gap-x-4 px-2 font-mono text-2xs select-none" style={{ height: 20 }}>
           {d && (
             <>
               <span className="flex items-center gap-x-1">

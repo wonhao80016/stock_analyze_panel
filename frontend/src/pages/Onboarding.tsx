@@ -223,7 +223,7 @@ function WelcomeStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => voi
             </div>
             <div className="min-w-0">
               <div className="text-xs font-medium text-foreground">{h.title}</div>
-              <div className="mt-0.5 text-[11px] text-muted leading-snug line-clamp-2">{h.desc}</div>
+              <div className="mt-0.5 text-2xs text-muted leading-snug line-clamp-2">{h.desc}</div>
             </div>
           </motion.div>
         ))}

@@ -207,11 +207,11 @@ export function SettingsMonitoringPanel() {
             <div className="flex items-center justify-between gap-4 py-1">
               <div className="min-w-0">
                 <div className="text-sm text-foreground">輪詢間隔</div>
-                <div className="text-[11px] text-muted">
+                <div className="text-2xs text-muted">
                   每輪拉取全市場行情的時間間隔
                 </div>
               </div>
-              <span className="text-[11px] font-mono text-foreground shrink-0 tabular-nums">
+              <span className="text-2xs font-mono text-foreground shrink-0 tabular-nums">
                 {intervalDraft < 1 ? intervalDraft.toFixed(1) : intervalDraft.toFixed(0)}s
               </span>
             </div>
@@ -225,7 +225,7 @@ export function SettingsMonitoringPanel() {
                 onChange={(e) => setIntervalDraft(parseFloat(e.target.value))}
                 className="flex-1 h-1 accent-accent cursor-pointer"
               />
-              <span className="text-[10px] text-muted shrink-0">
+              <span className="text-3xs text-muted shrink-0">
                 {intervalDraft !== interval ? '2秒後儲存' : `${minInterval}s — ${maxInterval}s`}
               </span>
             </div>
@@ -262,11 +262,11 @@ export function SettingsMonitoringPanel() {
             <div className="flex items-center justify-between gap-4 py-1">
               <div className="min-w-0">
                 <div className="text-sm text-foreground">重新整理間隔</div>
-                <div className="text-[11px] text-muted">
+                <div className="text-2xs text-muted">
                   間隔越短更新越即時,但越耗資料來源配額 (rpm)
                 </div>
               </div>
-              <span className="text-[11px] font-mono text-foreground shrink-0 tabular-nums">
+              <span className="text-2xs font-mono text-foreground shrink-0 tabular-nums">
                 {intradayIntervalDraft}s
               </span>
             </div>
@@ -280,7 +280,7 @@ export function SettingsMonitoringPanel() {
                 onChange={(e) => setIntradayIntervalDraft(parseInt(e.target.value, 10))}
                 className="flex-1 h-1 accent-accent cursor-pointer"
               />
-              <span className="text-[10px] text-muted shrink-0">
+              <span className="text-3xs text-muted shrink-0">
                 {intradayIntervalDraft !== intradayInterval ? '2秒後儲存' : '3s — 60s'}
               </span>
             </div>
@@ -322,12 +322,12 @@ export function SettingsMonitoringPanel() {
                   title="作為新建規則的預設推播管道"
                   className="h-3 w-3 accent-accent cursor-pointer"
                 />
-                <span className="text-[11px] font-medium text-foreground">LINE</span>
-                <span className="text-[9px] text-muted">Messaging API</span>
+                <span className="text-2xs font-medium text-foreground">LINE</span>
+                <span className="text-3xs text-muted">Messaging API</span>
                 {webhookDefaultChannels.includes('line') && (
-                  <span className="rounded bg-accent/15 px-1 py-px text-[9px] text-accent">預設</span>
+                  <span className="rounded bg-accent/15 px-1 py-px text-3xs text-accent">預設</span>
                 )}
-                <span className={`ml-auto text-[9px] ${lineConfigured ? 'text-secondary' : 'text-warning'}`}>
+                <span className={`ml-auto text-3xs ${lineConfigured ? 'text-secondary' : 'text-warning'}`}>
                   {lineConfigured ? '已設定' : '未設定'}
                 </span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${lineOpen ? 'rotate-180' : ''}`} />
@@ -336,7 +336,7 @@ export function SettingsMonitoringPanel() {
               {lineOpen && (
                 <div className="border-t border-border/60 bg-base/30 p-3">
                   <label className="block space-y-1.5">
-                    <span className="text-[11px] text-muted">Target ID（開發者 User ID / 群組 ID，非一般 LINE ID）</span>
+                    <span className="text-2xs text-muted">Target ID（開發者 User ID / 群組 ID，非一般 LINE ID）</span>
                     <input
                       value={lineTargetDraft}
                       onChange={event => setLineTargetDraft(event.target.value)}
@@ -345,7 +345,7 @@ export function SettingsMonitoringPanel() {
                     />
                   </label>
                   <label className="block mt-2 space-y-1.5">
-                    <span className="text-[11px] text-muted">Channel access token</span>
+                    <span className="text-2xs text-muted">Channel access token</span>
                     <input
                       type="password"
                       value={lineTokenDraft}
@@ -354,7 +354,7 @@ export function SettingsMonitoringPanel() {
                       className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs font-mono text-foreground focus:outline-none focus:border-accent/50"
                     />
                   </label>
-                  <p className="mt-1.5 text-[10px] text-muted">Token 留空會保留目前已儲存的值。</p>
+                  <p className="mt-1.5 text-3xs text-muted">Token 留空會保留目前已儲存的值。</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button
                       variant="primary"
@@ -397,14 +397,14 @@ export function SettingsMonitoringPanel() {
                       </span>
                       <ChevronDown className="h-3 w-3 text-muted transition-transform group-open:rotate-180" />
                     </summary>
-                    <div className="mt-2.5 pt-2.5 border-t border-border/50 text-[11px] text-secondary space-y-2 leading-relaxed">
+                    <div className="mt-2.5 pt-2.5 border-t border-border/50 text-2xs text-secondary space-y-2 leading-relaxed">
                       <ol className="list-decimal list-inside space-y-2 pl-0.5 text-foreground/90">
                         <li><b>建立 LINE Official Account</b>：前往 LINE Official Account 平台註冊並建立專屬官方帳號。</li>
                         <li><b>啟用 Messaging API</b>：登入後台管理頁面，在「設定 &gt; Messaging API」分頁點選啟用。</li>
                         <li><b>取得 Channel Access Token</b>：登入 LINE Developers Console，在頻道「Messaging API」頁籤發行並複製長期 Channel Access Token。</li>
                         <li>
                           <b>取得 Target ID（接收對象識別碼）</b>：
-                          <div className="mt-1 space-y-1 pl-1 text-[10.5px] text-secondary">
+                          <div className="mt-1 space-y-1 pl-1 text-3xs text-secondary">
                             <p>
                               <b>⚠️ 重要觀念</b>：Target ID <b>不等於一般 LINE ID</b>（不能填寫個人自訂的好友搜尋帳號或行動條碼）。
                             </p>
@@ -420,7 +420,7 @@ export function SettingsMonitoringPanel() {
                         <li><b>儲存並驗證</b>：點擊「儲存」按鈕後，按「測試通知」確認能否正常收到測試推播。</li>
                         <li><span className="text-warning font-medium">⚠️ Channel Access Token 視同密碼，請妥善保管，切勿分享給他人。</span></li>
                       </ol>
-                      <div className="pt-1 flex flex-wrap gap-3 text-[11px]">
+                      <div className="pt-1 flex flex-wrap gap-3 text-2xs">
                         <a
                           href="https://developers.line.biz/en/docs/messaging-api/getting-started/"
                           target="_blank"
@@ -459,12 +459,12 @@ export function SettingsMonitoringPanel() {
                   title="作為新建規則的預設推播管道"
                   className="h-3 w-3 accent-accent cursor-pointer"
                 />
-                <span className="text-[11px] font-medium text-foreground">Telegram</span>
-                <span className="text-[9px] text-muted">Bot API</span>
+                <span className="text-2xs font-medium text-foreground">Telegram</span>
+                <span className="text-3xs text-muted">Bot API</span>
                 {webhookDefaultChannels.includes('telegram') && (
-                  <span className="rounded bg-accent/15 px-1 py-px text-[9px] text-accent">預設</span>
+                  <span className="rounded bg-accent/15 px-1 py-px text-3xs text-accent">預設</span>
                 )}
-                <span className={`ml-auto text-[9px] ${telegramConfigured ? 'text-secondary' : 'text-warning'}`}>
+                <span className={`ml-auto text-3xs ${telegramConfigured ? 'text-secondary' : 'text-warning'}`}>
                   {telegramConfigured ? '已設定' : '未設定'}
                 </span>
                 <ChevronDown className={`h-3 w-3 text-muted transition-transform ${telegramOpen ? 'rotate-180' : ''}`} />
@@ -473,7 +473,7 @@ export function SettingsMonitoringPanel() {
               {telegramOpen && (
                 <div className="border-t border-border/60 bg-base/30 p-3">
                   <label className="block space-y-1.5">
-                    <span className="text-[11px] text-muted">Chat ID</span>
+                    <span className="text-2xs text-muted">Chat ID</span>
                     <input
                       value={telegramChatDraft}
                       onChange={event => setTelegramChatDraft(event.target.value)}
@@ -482,7 +482,7 @@ export function SettingsMonitoringPanel() {
                     />
                   </label>
                   <label className="block mt-2 space-y-1.5">
-                    <span className="text-[11px] text-muted">Bot token</span>
+                    <span className="text-2xs text-muted">Bot token</span>
                     <input
                       type="password"
                       value={telegramTokenDraft}
@@ -491,7 +491,7 @@ export function SettingsMonitoringPanel() {
                       className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs font-mono text-foreground focus:outline-none focus:border-accent/50"
                     />
                   </label>
-                  <p className="mt-1.5 text-[10px] text-muted">Token 留空會保留目前已儲存的值。</p>
+                  <p className="mt-1.5 text-3xs text-muted">Token 留空會保留目前已儲存的值。</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button
                       variant="primary"
@@ -534,7 +534,7 @@ export function SettingsMonitoringPanel() {
                       </span>
                       <ChevronDown className="h-3 w-3 text-muted transition-transform group-open:rotate-180" />
                     </summary>
-                    <div className="mt-2.5 pt-2.5 border-t border-border/50 text-[11px] text-secondary space-y-2 leading-relaxed">
+                    <div className="mt-2.5 pt-2.5 border-t border-border/50 text-2xs text-secondary space-y-2 leading-relaxed">
                       <ol className="list-decimal list-inside space-y-2 pl-0.5 text-foreground/90">
                         <li><b>在 Telegram 尋找 @BotFather</b>：開啟 Telegram 搜尋官方機器人管理員 <code className="px-1 rounded bg-elevated text-accent font-mono">@BotFather</code> 並開啟對話。</li>
                         <li><b>使用 /newbot 建立 Bot</b>：向 BotFather 發送 <code className="px-1 rounded bg-elevated text-foreground font-mono">/newbot</code>，依引導設定 Bot 名稱與 username（結尾須為 bot）。</li>
@@ -542,7 +542,7 @@ export function SettingsMonitoringPanel() {
                         <li><b>傳訊息給剛建立的 Bot</b>：在 Telegram 搜尋剛建立的 Bot，點擊「Start」並傳送任意一則文字訊息（Bot 必須先收到訊息才能建立通訊通道）。</li>
                         <li>
                           <b>呼叫 getUpdates 讀取 message.chat.id（官方方式）</b>：
-                          <div className="mt-1 space-y-1 pl-1 text-[10.5px] text-secondary">
+                          <div className="mt-1 space-y-1 pl-1 text-3xs text-secondary">
                             <p>
                               在瀏覽器中開啟官方 API 網址（將 <code className="px-1 rounded bg-elevated font-mono">&lt;YourBotToken&gt;</code> 替換為您的 Bot Token）：
                             </p>
@@ -558,7 +558,7 @@ export function SettingsMonitoringPanel() {
                         <li><b>儲存並驗證</b>：點擊「儲存」按鈕後，按「測試通知」確認能否正常收到測試推播。</li>
                         <li><span className="text-warning font-medium">⚠️ Bot Token 視同密碼，請妥善保管，切勿分享給他人。</span></li>
                       </ol>
-                      <div className="pt-1 flex flex-wrap gap-3 text-[11px]">
+                      <div className="pt-1 flex flex-wrap gap-3 text-2xs">
                         <a
                           href="https://core.telegram.org/bots/tutorial"
                           target="_blank"
@@ -613,7 +613,7 @@ function ToggleRow({
       <div className="min-w-0 flex items-start gap-2">
         <div className="min-w-0">
           <div className="text-sm text-foreground">{label}</div>
-          <div className={`text-[11px] text-muted ${wrapDesc ? 'break-words' : 'truncate'}`} title={desc}>{desc}</div>
+          <div className={`text-2xs text-muted ${wrapDesc ? 'break-words' : 'truncate'}`} title={desc}>{desc}</div>
         </div>
       </div>
       <button

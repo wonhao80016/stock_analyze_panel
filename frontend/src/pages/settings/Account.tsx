@@ -75,11 +75,11 @@ export function SettingsAccountPanel() {
     <div className="space-y-4">
       <Card icon={KeyRound} title="修改存取密碼">
         {authStatus.isLoading ? (
-          <p className="text-[11px] text-muted">讀取帳戶狀態中…</p>
+          <p className="text-2xs text-muted">讀取帳戶狀態中…</p>
         ) : configured ? (
           <form onSubmit={handleSubmit}>
             <label className="block mt-2 space-y-1.5">
-              <span className="text-[11px] text-muted">舊密碼</span>
+              <span className="text-2xs text-muted">舊密碼</span>
               <input
                 type="password"
                 autoComplete="current-password"
@@ -90,7 +90,7 @@ export function SettingsAccountPanel() {
               />
             </label>
             <label className="block mt-2 space-y-1.5">
-              <span className="text-[11px] text-muted">新密碼</span>
+              <span className="text-2xs text-muted">新密碼</span>
               <input
                 type="password"
                 autoComplete="new-password"
@@ -101,7 +101,7 @@ export function SettingsAccountPanel() {
               />
             </label>
             <label className="block mt-2 space-y-1.5">
-              <span className="text-[11px] text-muted">確認新密碼</span>
+              <span className="text-2xs text-muted">確認新密碼</span>
               <input
                 type="password"
                 autoComplete="new-password"
@@ -113,7 +113,7 @@ export function SettingsAccountPanel() {
             </label>
 
             {localError && (
-              <div className="mt-2 flex items-start gap-1.5 rounded-btn bg-danger/10 px-3 py-2 text-[11px] text-danger">
+              <div className="mt-2 flex items-start gap-1.5 rounded-btn bg-danger/10 px-3 py-2 text-2xs text-danger">
                 <ShieldAlert className="mt-px h-3.5 w-3.5 shrink-0" />
                 <span>{localError}</span>
               </div>
@@ -125,17 +125,17 @@ export function SettingsAccountPanel() {
               </Button>
             </div>
 
-            <p className="mt-2 text-[10px] text-muted leading-relaxed">
+            <p className="mt-2 text-3xs text-muted leading-relaxed">
               新密碼長度 6 至 {PASSWORD_MAX_LENGTH} 位。更新成功後所有裝置的登入狀態都會失效,包含目前這個瀏覽器,需要重新登入。
             </p>
-            <p className="mt-1 text-[10px] text-muted leading-relaxed">
+            <p className="mt-1 text-3xs text-muted leading-relaxed">
               舊密碼與登入共用同一組失敗計數:連續輸錯 5 次會讓這台機器的 IP 被鎖定 5 分鐘,期間無法登入面板。
             </p>
           </form>
         ) : (
           <div className="flex items-start gap-2.5">
             <ShieldOff className="h-4 w-4 text-muted mt-0.5 shrink-0" />
-            <div className="space-y-1.5 text-[11px] text-muted leading-relaxed">
+            <div className="space-y-1.5 text-2xs text-muted leading-relaxed">
               <p>目前尚未設定面板存取密碼,只有伺服器本機 (127.0.0.1) 能使用面板,其他裝置的連線都會被拒絕。</p>
               <p>
                 首次設定密碼只能在伺服器本機操作,或以 AUTH_PASSWORD 環境變量預設密碼;設定完成後就能在這裡修改密碼。
@@ -148,7 +148,7 @@ export function SettingsAccountPanel() {
       {configured && (
         <Card icon={LogOut} title="登出">
           <div className="flex items-start justify-between gap-4">
-            <p className="text-[11px] text-muted leading-relaxed">
+            <p className="text-2xs text-muted leading-relaxed">
               只結束目前這個瀏覽器的登入狀態,其他裝置的登入不受影響。
             </p>
             <Button variant="primary" size="sm" onClick={handleLogout} disabled={loggingOut}>

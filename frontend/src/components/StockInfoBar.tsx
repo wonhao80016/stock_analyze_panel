@@ -60,14 +60,14 @@ function renderExtInline(
   return (
     <span className="inline-flex flex-wrap items-center gap-0.5">
       {shown.map((tag, i) => (
-        <span key={i} className="inline-block px-1 rounded text-[10px] leading-tight text-secondary bg-elevated">
+        <span key={i} className="inline-block px-1 rounded text-3xs leading-tight text-secondary bg-elevated">
           {tag}
         </span>
       ))}
       {!showAll && overflow > 0 && (
         <button
           onClick={onToggle}
-          className="inline-block px-1 rounded text-[10px] leading-tight text-accent bg-accent/10 hover:bg-accent/20 transition-colors"
+          className="inline-block px-1 rounded text-3xs leading-tight text-accent bg-accent/10 hover:bg-accent/20 transition-colors"
         >
           +{overflow}
         </button>
@@ -75,7 +75,7 @@ function renderExtInline(
       {showAll && maxTags > 0 && tags.length > maxTags && (
         <button
           onClick={onToggle}
-          className="inline-block px-1 rounded text-[10px] leading-tight text-muted hover:text-foreground transition-colors"
+          className="inline-block px-1 rounded text-3xs leading-tight text-muted hover:text-foreground transition-colors"
         >
           收起
         </button>
@@ -217,7 +217,7 @@ export function StockInfoBar({
 
       {/* Row 2: 普通指標（builtin + ext，共一行 flex-wrap） */}
       {inlineFields.length > 0 && (
-        <div className="flex items-center gap-x-4 gap-y-1 text-[11px] flex-wrap text-muted">
+        <div className="flex items-center gap-x-4 gap-y-1 text-2xs flex-wrap text-muted">
           {inlineFields.map(renderField)}
         </div>
       )}
@@ -227,7 +227,7 @@ export function StockInfoBar({
         const node = renderField(f)
         if (node == null) return null
         return (
-          <div key={f.id} className="flex items-center gap-x-4 text-[11px] flex-wrap text-muted">
+          <div key={f.id} className="flex items-center gap-x-4 text-2xs flex-wrap text-muted">
             {node}
           </div>
         )

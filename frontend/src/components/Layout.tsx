@@ -72,7 +72,7 @@ function MonitorBadge({ active }: { active: boolean }) {
   })()
   if (active || unread <= 0 || !badgeEnabled) return null
   return (
-    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 font-mono text-[10px] font-medium tabular-nums text-white">
+    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 font-mono text-3xs font-medium tabular-nums text-white">
       {unread > 99 ? '99+' : unread}
     </span>
   )
@@ -87,11 +87,11 @@ function DataSourceBadge({ providerName }: { providerName: string }) {
       title={`資料來源 · ${providerName}`}
     >
       <DatabaseZap className="h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-secondary" />
-      <span className="min-w-0 truncate text-[11px] font-medium text-secondary group-hover:text-foreground transition-colors">
+      <span className="min-w-0 truncate text-2xs font-medium text-secondary group-hover:text-foreground transition-colors">
         {providerName || '台灣官方資料源'}
       </span>
       <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-accent" />
-      <span className="ml-auto text-[11px] leading-none text-muted">
+      <span className="ml-auto text-2xs leading-none text-muted">
         官方公開
       </span>
     </NavLink>
@@ -108,13 +108,13 @@ function AIConfigBadge({ configured, model }: { configured?: boolean; model?: st
     >
       <Cpu className="h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-secondary" />
       {configured ? (
-        <span className="truncate text-[11px] font-medium text-secondary group-hover:text-foreground transition-colors">
+        <span className="truncate text-2xs font-medium text-secondary group-hover:text-foreground transition-colors">
           {model || '已接入模型'}
         </span>
       ) : (
         <>
-          <span className="text-[11px] text-secondary group-hover:text-foreground transition-colors">AI 設定</span>
-          <span className="ml-auto text-[11px] font-mono leading-none text-muted">未設定</span>
+          <span className="text-2xs text-secondary group-hover:text-foreground transition-colors">AI 設定</span>
+          <span className="ml-auto text-2xs font-mono leading-none text-muted">未設定</span>
         </>
       )}
       <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${configured ? 'bg-bear' : 'bg-warning'}`} />
@@ -445,7 +445,7 @@ export function Layout() {
                         <Icon className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
                         {!navCollapsed && <span className="flex-1">{label}</span>}
                         {!navCollapsed && badge && (
-                          <span className="ml-auto shrink-0 text-[11px] text-muted">
+                          <span className="ml-auto shrink-0 text-2xs text-muted">
                             {badge}
                           </span>
                         )}
@@ -473,7 +473,7 @@ export function Layout() {
                       {(() => {
                         const info = navGroupPcts['all']
                         return info && info.pct != null ? (
-                          <span className={`ml-auto font-mono text-[10px] tabular-nums ${groupPctColor(info.pct)}`} title={groupPctTitle(info)}>
+                          <span className={`ml-auto font-mono text-3xs tabular-nums ${groupPctColor(info.pct)}`} title={groupPctTitle(info)}>
                             {fmtPct(info.pct)}
                           </span>
                         ) : null
@@ -498,7 +498,7 @@ export function Layout() {
                           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${color.dot}`} />
                           <span className="truncate">{group.name}</span>
                           {pctInfo && pctInfo.pct != null && (
-                            <span className={`ml-auto font-mono text-[10px] tabular-nums ${groupPctColor(pctInfo.pct)}`} title={groupPctTitle(pctInfo)}>
+                            <span className={`ml-auto font-mono text-3xs tabular-nums ${groupPctColor(pctInfo.pct)}`} title={groupPctTitle(pctInfo)}>
                               {fmtPct(pctInfo.pct)}
                             </span>
                           )}
@@ -537,11 +537,11 @@ export function Layout() {
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-secondary truncate">即時行情</span>
-                <span className="text-[10px] text-muted/80 bg-elevated px-1.5 py-0.5 rounded">
+                <span className="text-3xs text-muted/80 bg-elevated px-1.5 py-0.5 rounded">
                   不可用
                 </span>
               </div>
-              <div className="mt-1.5 text-[10px] leading-snug text-muted">
+              <div className="mt-1.5 text-3xs leading-snug text-muted">
                 目前資料來源無即時行情權限,
                 <button
                   type="button"
@@ -559,7 +559,7 @@ export function Layout() {
                 <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${realtimeIndicatorClass}`} />
                 <div className="min-w-0">
                   <div className="text-xs font-medium leading-none text-foreground">即時行情</div>
-                  <div className="mt-1 flex min-w-0 items-center gap-1 text-[10px] leading-none">
+                  <div className="mt-1 flex min-w-0 items-center gap-1 text-3xs leading-none">
                     <span className="truncate text-muted">{realtimeProviderName || realtimeModeLabel}</span>
                     <span className="shrink-0 text-border" aria-hidden="true">·</span>
                     <span className={`shrink-0 ${realtimeStatusClass}`}>{realtimeStatusLabel}</span>
@@ -606,7 +606,7 @@ export function Layout() {
             && (!realtimeUnavailable || realtimeProviderName)
             && isPaused
             && (
-              <div className="mt-1.5 text-[10px] leading-snug space-y-0.5">
+              <div className="mt-1.5 text-3xs leading-snug space-y-0.5">
                 <div className="text-warning/80">資料同步進行中,即時行情已暫時暫停</div>
               </div>
             )}
@@ -650,7 +650,7 @@ export function Layout() {
                   <Settings className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
                   {!navCollapsed && <span>設定</span>}
                   {!navCollapsed && version && (
-                    <span className="ml-auto font-mono text-[10px] text-muted/50 select-none shrink-0">
+                    <span className="ml-auto font-mono text-3xs text-muted/50 select-none shrink-0">
                       {version}
                     </span>
                   )}
@@ -671,7 +671,7 @@ export function Layout() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-4 left-1/2 z-[9998] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/30 bg-surface px-2.5 py-1 text-[11px] font-medium text-warning shadow-lg"
+            className="fixed bottom-4 left-1/2 z-[9998] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/30 bg-surface px-2.5 py-1 text-2xs font-medium text-warning shadow-lg"
           >
             <WifiOff className="h-3 w-3 shrink-0" />
             與服務連線已中斷 · 正在重連

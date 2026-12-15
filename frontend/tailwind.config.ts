@@ -30,6 +30,10 @@ export default {
         sans: ['Inter', '"PingFang TC"', '"Noto Sans TC"', '"Microsoft JhengHei"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', '"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
+      fontSize: {
+        '2xs': '11px',
+        '3xs': '10px',
+      },
       borderRadius: {
         card: '12px',
         btn: '8px',

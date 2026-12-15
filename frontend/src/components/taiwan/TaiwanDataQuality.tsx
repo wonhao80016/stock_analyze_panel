@@ -140,7 +140,7 @@ export function DataQualityBadge({
     <span
       title={tooltip}
       className={cn(
-        'inline-flex cursor-help items-center gap-1.5 whitespace-nowrap text-[11px] leading-none',
+        'inline-flex cursor-help items-center gap-1.5 whitespace-nowrap text-2xs leading-none',
         TONE_CLASS[info.tone],
         className,
       )}

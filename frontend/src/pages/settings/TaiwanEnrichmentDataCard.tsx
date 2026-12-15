@@ -53,11 +53,11 @@ function DatasetStatusTile({
           <span>{label}</span>
         </div>
         {status.has_data ? (
-          <span className="inline-flex items-center gap-1 text-[9px] text-secondary bg-elevated px-1.5 py-0.5 rounded font-medium">
+          <span className="inline-flex items-center gap-1 text-3xs text-secondary bg-elevated px-1.5 py-0.5 rounded font-medium">
             <CheckCircle2 className="h-2.5 w-2.5" /> 有資料
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[9px] text-warning bg-warning/10 px-1.5 py-0.5 rounded font-medium">
+          <span className="inline-flex items-center gap-1 text-3xs text-warning bg-warning/10 px-1.5 py-0.5 rounded font-medium">
             <AlertCircle className="h-2.5 w-2.5" /> 缺資料
           </span>
         )}
@@ -65,7 +65,7 @@ function DatasetStatusTile({
       <div className="text-sm font-semibold text-foreground">
         {status.day_count.toLocaleString()} 天
       </div>
-      <div className="text-[11px] text-muted mt-0.5 font-mono">
+      <div className="text-2xs text-muted mt-0.5 font-mono">
         {status.earliest && status.latest ? `${status.earliest} ~ ${status.latest}` : '無資料'}
       </div>
     </div>
@@ -173,11 +173,11 @@ export function TaiwanEnrichmentDataCard() {
                 三大法人與融資融券資料
               </h3>
               {isStatusLoading ? null : bothReady ? (
-                <span className="inline-flex items-center gap-1 text-[10px] text-secondary bg-elevated px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-3xs text-secondary bg-elevated px-2 py-0.5 rounded font-medium">
                   <CheckCircle2 className="h-3 w-3" /> 資料已就緒
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[10px] text-warning bg-warning/10 px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-3xs text-warning bg-warning/10 px-2 py-0.5 rounded font-medium">
                   <AlertCircle className="h-3 w-3" /> 需回補
                 </span>
               )}
@@ -252,7 +252,7 @@ export function TaiwanEnrichmentDataCard() {
                   style={{ width: `${Math.max(5, activeJob.progress)}%` }}
                 />
               </div>
-              <p className="text-[11px] text-secondary font-mono">
+              <p className="text-2xs text-secondary font-mono">
                 {activeJob.current_date ? `目前處理: ${activeJob.current_date} · ` : ''}
                 {activeJob.message}
               </p>
@@ -266,7 +266,7 @@ export function TaiwanEnrichmentDataCard() {
                     type="button"
                     aria-pressed={selectedDays === opt.days}
                     onClick={() => setSelectedDays(opt.days)}
-                    className={`h-6 rounded px-2 text-[11px] font-medium transition-colors ${
+                    className={`h-6 rounded px-2 text-2xs font-medium transition-colors ${
                       selectedDays === opt.days
                         ? 'bg-accent/20 text-accent'
                         : 'text-muted hover:text-secondary'
@@ -294,7 +294,7 @@ export function TaiwanEnrichmentDataCard() {
           )}
 
           {result && (
-            <div className="rounded-lg border border-border/50 bg-elevated/30 p-3 space-y-2 text-[11px]">
+            <div className="rounded-lg border border-border/50 bg-elevated/30 p-3 space-y-2 text-2xs">
               <div className="font-medium text-foreground">上次回補結果</div>
               {(['institutional', 'margin'] as const).map(key => {
                 const stats = result[key]
@@ -327,7 +327,7 @@ export function TaiwanEnrichmentDataCard() {
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 text-[11px] text-muted pt-2 border-t border-border/40">
+          <div className="flex items-center gap-1.5 text-2xs text-muted pt-2 border-t border-border/40">
             <Calendar className="h-3 w-3" />
             回補範圍依台股交易日曆自動往回推算。已存在的日期會自動跳過；當天盤後寫入、可能還是初值的三大法人日期會重新下載，以取得定版數字。
           </div>

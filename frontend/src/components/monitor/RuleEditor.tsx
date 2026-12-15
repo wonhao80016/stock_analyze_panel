@@ -573,13 +573,13 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
         {draft.symbols.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {draft.symbols.map(s => (
-              <span key={s} className="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-secondary font-mono">{s}</span>
+              <span key={s} className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-secondary font-mono">{s}</span>
             ))}
           </div>
         )}
 
         <div>
-          <div className="mb-1.5 text-[11px] text-muted">選擇觸發訊號 (任一命中即報警)</div>
+          <div className="mb-1.5 text-2xs text-muted">選擇觸發訊號 (任一命中即報警)</div>
           <SignalPicker
             signals={selectedSignals}
             onChange={onSignalPickerChange}
@@ -589,7 +589,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
             disabledSignalHint={intradaySupport?.reason}
           />
           {(hasIntradaySignal || (intradaySupport?.available === false && assetType !== 'index')) && (
-            <div className={`mt-2 text-[10px] ${intradaySupport?.available === false ? 'text-danger' : 'text-muted'}`}>
+            <div className={`mt-2 text-3xs ${intradaySupport?.available === false ? 'text-danger' : 'text-muted'}`}>
               {intradaySupport?.available === false
                 ? intradaySupport.reason
                 : `按已完成的一分鐘判斷,當前最多監聽 ${intradaySupport?.max_symbols ?? 0} 檔標的。`}
@@ -600,8 +600,8 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
         {/* 價位條件 (閾值) — 與訊號共存, 可選添加 */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-muted">價位條件 (可選)</span>
-            <button onClick={() => addCond('threshold')} className="inline-flex items-center gap-1 text-[11px] text-accent hover:text-accent/80 cursor-pointer">
+            <span className="text-2xs text-muted">價位條件 (可選)</span>
+            <button onClick={() => addCond('threshold')} className="inline-flex items-center gap-1 text-2xs text-accent hover:text-accent/80 cursor-pointer">
               <Plus className="h-3 w-3" />新增價位
             </button>
           </div>
@@ -611,14 +611,14 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 const realIdx = draft.conditions.indexOf(c)
                 return (
                   <div key={i} className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-muted/60 w-6 text-right shrink-0">{i === 0 && selectedSignals.length === 0 ? '當' : draft.logic === 'and' ? '且' : '或'}</span>
-                    <select value={c.field} onChange={e => updateCond(realIdx, { field: e.target.value })} className="flex-1 h-7 px-1.5 rounded bg-base border border-border text-[11px] text-foreground focus:outline-none focus:border-accent/50">
+                    <span className="text-3xs text-muted/60 w-6 text-right shrink-0">{i === 0 && selectedSignals.length === 0 ? '當' : draft.logic === 'and' ? '且' : '或'}</span>
+                    <select value={c.field} onChange={e => updateCond(realIdx, { field: e.target.value })} className="flex-1 h-7 px-1.5 rounded bg-base border border-border text-2xs text-foreground focus:outline-none focus:border-accent/50">
                       {thresholdFields.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
                     </select>
-                    <select value={c.op} onChange={e => updateCond(realIdx, { op: e.target.value })} className="w-12 h-7 px-1 rounded bg-base border border-border text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50">
+                    <select value={c.op} onChange={e => updateCond(realIdx, { op: e.target.value })} className="w-12 h-7 px-1 rounded bg-base border border-border text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50">
                       {operators.map(op => <option key={op} value={op}>{op}</option>)}
                     </select>
-                    <input type="number" value={c.value ?? 0} onChange={e => updateCond(realIdx, { value: parseFloat(e.target.value) })} step="any" className="w-24 h-7 px-1.5 rounded bg-base border border-border text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50" />
+                    <input type="number" value={c.value ?? 0} onChange={e => updateCond(realIdx, { value: parseFloat(e.target.value) })} step="any" className="w-24 h-7 px-1.5 rounded bg-base border border-border text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50" />
                     <button onClick={() => removeCond(realIdx)} className="p-1 rounded text-muted hover:text-danger hover:bg-danger/10 cursor-pointer">
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -630,7 +630,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
         </div>
 
         <label className="space-y-1.5">
-          <span className="text-[11px] text-muted">備註 (可選)</span>
+          <span className="text-2xs text-muted">備註 (可選)</span>
           <input value={draft.message} onChange={e => setDraft(d => ({ ...d, message: e.target.value }))} placeholder="給這條監控加個備註" className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground" />
         </label>
 
@@ -652,7 +652,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-medium text-foreground">{editing ? '編輯監控規則' : '新建監控規則'}</h3>
-          <p className="mt-1 text-[11px] text-muted">規則標識自動生成,描述為可選。</p>
+          <p className="mt-1 text-2xs text-muted">規則標識自動生成,描述為可選。</p>
         </div>
         <button onClick={onClose} className="rounded p-1 text-muted hover:bg-elevated hover:text-foreground cursor-pointer">
           <X className="h-4 w-4" />
@@ -662,7 +662,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
       {/* 資產類型: 股票 / ETF / 指數 (個股極簡模式不顯示; 板塊僅個股) */}
       {!simple && draft.type !== 'sector' && (
         <div className="space-y-1.5">
-          <span className="text-[11px] text-muted">資產類型</span>
+          <span className="text-2xs text-muted">資產類型</span>
           <div className="inline-flex h-9 rounded-btn border border-border overflow-hidden">
             {(['stock', 'etf', 'index'] as const).map(t => (
               <button
@@ -702,13 +702,13 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               </button>
             ))}
           </div>
-          {indexRemovedNotice && <p className="text-[10px] text-warning">{indexRemovedNotice}</p>}
+          {indexRemovedNotice && <p className="text-3xs text-warning">{indexRemovedNotice}</p>}
         </div>
       )}
 
       {/* 監控情境: 選「要監控什麼」, 不是選規則引擎類型 */}
       <div className="space-y-1.5">
-        <span className="text-[11px] text-muted">監控情境</span>
+        <span className="text-2xs text-muted">監控情境</span>
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {CATEGORY_OPTIONS.filter(opt =>
             (opt.key !== 'advanced' || visibleTypes.some(t => t.key === 'strategy' || t.key === 'sector'))
@@ -751,7 +751,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleChip(chip)}
-                    className={`text-[11px] font-medium cursor-pointer ${active ? 'text-accent' : 'text-secondary hover:text-foreground'}`}
+                    className={`text-2xs font-medium cursor-pointer ${active ? 'text-accent' : 'text-secondary hover:text-foreground'}`}
                   >
                     {chip.label}
                   </button>
@@ -763,9 +763,9 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                         step={chip.step}
                         value={chipInputValue(chip)}
                         onChange={e => setChipValue(chip, parseFloat(e.target.value) || 0)}
-                        className="w-16 h-6 px-1 rounded bg-elevated border border-border/60 text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50"
+                        className="w-16 h-6 px-1 rounded bg-elevated border border-border/60 text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50"
                       />
-                      <span className="text-[10px] text-muted">{chip.unit}</span>
+                      <span className="text-3xs text-muted">{chip.unit}</span>
                     </span>
                   )}
                 </div>
@@ -785,7 +785,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                   type="button"
                   aria-pressed={!!volumeCondition}
                   onClick={() => volumeCondition ? removeConditionByField('volume', '>=') : setVolumeValue(volumeInputValue)}
-                  className={`text-[11px] font-medium cursor-pointer ${volumeCondition ? 'text-accent' : 'text-secondary hover:text-foreground'}`}
+                  className={`text-2xs font-medium cursor-pointer ${volumeCondition ? 'text-accent' : 'text-secondary hover:text-foreground'}`}
                 >
                   成交量高於
                 </button>
@@ -797,13 +797,13 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       step="1"
                       value={volumeInputValue}
                       onChange={e => setVolumeValue(parseFloat(e.target.value) || 0)}
-                      className="w-20 h-6 px-1 rounded bg-elevated border border-border/60 text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50"
+                      className="w-20 h-6 px-1 rounded bg-elevated border border-border/60 text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50"
                     />
                     <button
                       type="button"
                       onClick={() => setVolUnit(u => u === 'lots' ? 'shares' : 'lots')}
                       title="切換張/股單位(1張=1000股), 儲存值固定為股"
-                      className="text-[10px] text-muted hover:text-accent cursor-pointer underline decoration-dotted"
+                      className="text-3xs text-muted hover:text-accent cursor-pointer underline decoration-dotted"
                     >
                       {volUnit === 'lots' ? '張' : '股'}
                     </button>
@@ -822,7 +822,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleChip(chip)}
-                      className={`text-[11px] font-medium cursor-pointer ${active ? 'text-accent' : 'text-secondary hover:text-foreground'}`}
+                      className={`text-2xs font-medium cursor-pointer ${active ? 'text-accent' : 'text-secondary hover:text-foreground'}`}
                     >
                       {chip.label}
                     </button>
@@ -834,23 +834,23 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                           step={chip.step}
                           value={chipInputValue(chip)}
                           onChange={e => setChipValue(chip, parseFloat(e.target.value) || 0)}
-                          className="w-16 h-6 px-1 rounded bg-elevated border border-border/60 text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50"
+                          className="w-16 h-6 px-1 rounded bg-elevated border border-border/60 text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50"
                         />
-                        <span className="text-[10px] text-muted">{chip.unit}</span>
+                        <span className="text-3xs text-muted">{chip.unit}</span>
                       </span>
                     )}
                   </div>
                 )
               })()}
             </div>
-            <p className="text-[10px] text-muted">
+            <p className="text-3xs text-muted">
               例如 2 = 當前量能是近 5 日均量的 2 倍(盤中已按時段進度折算, 盤後為全日量比)。
             </p>
           </div>
         )}
 
         {category === 'signal' && (
-          <p className="pt-1 text-[10px] text-muted">
+          <p className="pt-1 text-3xs text-muted">
             下方「訊號條件」多選預設需全部命中(AND)才觸發; 如需任一命中即報, 可在下方切換為「任一滿足 (OR)」。
           </p>
         )}
@@ -896,14 +896,14 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
       </div>
 
       <label className="space-y-1.5">
-        <span className="text-[11px] text-muted">描述 (可選)</span>
+        <span className="text-2xs text-muted">描述 (可選)</span>
         <input value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} placeholder="留空用預設名稱" className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground" />
       </label>
 
       {draft.type === 'sector' && (
         <div className="space-y-4 border-t border-border/60 pt-4">
           <div className="space-y-1.5">
-            <span className="text-[11px] text-muted">板塊分類</span>
+            <span className="text-2xs text-muted">板塊分類</span>
             <div className="grid grid-cols-3 gap-1.5">
               {SECTOR_KIND_OPTIONS.map(option => {
                 const Icon = option.icon
@@ -928,7 +928,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
 
           {sectorKind === 'industry' && (
             <div className="space-y-1.5">
-              <span className="text-[11px] text-muted">產業層級</span>
+              <span className="text-2xs text-muted">產業層級</span>
               <div className="inline-flex h-8 overflow-hidden rounded-btn border border-border bg-base">
                 {([1, 2, 3] as const).map(level => (
                   <button
@@ -939,7 +939,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       setIndustryLevel(level)
                       setDraft(d => ({ ...d, sector_targets: [] }))
                     }}
-                    className={`px-3 text-[11px] transition-colors cursor-pointer ${
+                    className={`px-3 text-2xs transition-colors cursor-pointer ${
                       industryLevel === level ? 'bg-accent/10 text-accent' : 'text-muted hover:text-foreground'
                     }`}
                   >
@@ -952,13 +952,13 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[11px] text-muted">監控對象</span>
-              <span className="text-[10px] font-mono text-muted">{draft.sector_targets?.length ?? 0}/20</span>
+              <span className="text-2xs text-muted">監控對象</span>
+              <span className="text-3xs font-mono text-muted">{draft.sector_targets?.length ?? 0}/20</span>
             </div>
             {(draft.sector_targets?.length ?? 0) > 0 && (
               <div className="flex flex-wrap gap-1">
                 {draft.sector_targets?.map(target => (
-                  <span key={target.key} className="inline-flex items-center gap-1 rounded bg-accent/8 px-1.5 py-1 text-[10px] text-accent">
+                  <span key={target.key} className="inline-flex items-center gap-1 rounded bg-accent/8 px-1.5 py-1 text-3xs text-accent">
                     {target.name}
                     <button type="button" onClick={() => toggleSectorTarget(target)} title="移除" className="text-accent/60 hover:text-danger cursor-pointer">
                       <X className="h-2.5 w-2.5" />
@@ -1003,9 +1003,9 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                           : 'cursor-pointer border-border bg-base text-secondary hover:border-accent/25 hover:text-foreground'
                     }`}
                   >
-                    <span className="min-w-0 flex-1 truncate text-[11px]">{targetLabel}</span>
-                    {target.symbol && <span className="shrink-0 font-mono text-[9px] opacity-60">{target.symbol}</span>}
-                    {target.kind !== 'index' && <span className="shrink-0 font-mono text-[9px] opacity-60">{target.member_count}</span>}
+                    <span className="min-w-0 flex-1 truncate text-2xs">{targetLabel}</span>
+                    {target.symbol && <span className="shrink-0 font-mono text-3xs opacity-60">{target.symbol}</span>}
+                    {target.kind !== 'index' && <span className="shrink-0 font-mono text-3xs opacity-60">{target.member_count}</span>}
                     <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${selected ? 'border-accent bg-accent text-accent-fg' : 'border-border text-transparent'}`}>
                       <Check className="h-2.5 w-2.5" />
                     </span>
@@ -1017,7 +1017,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
 
           <div className="grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <span className="text-[11px] text-muted">觸發方式</span>
+              <span className="text-2xs text-muted">觸發方式</span>
               <div className="grid h-9 grid-cols-2 overflow-hidden rounded-btn border border-border bg-base">
                 {([
                   ['change_pct', '漲跌幅到達'],
@@ -1028,7 +1028,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     type="button"
                     aria-pressed={(draft.sector_trigger ?? 'change_pct') === key}
                     onClick={() => setDraft(d => ({ ...d, sector_trigger: key }))}
-                    className={`text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`text-2xs font-medium transition-colors cursor-pointer ${
                       (draft.sector_trigger ?? 'change_pct') === key ? 'bg-accent/10 text-accent' : 'text-muted hover:text-foreground'
                     }`}
                   >
@@ -1038,7 +1038,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               </div>
             </div>
             <div className="space-y-1.5">
-              <span className="text-[11px] text-muted">方向</span>
+              <span className="text-2xs text-muted">方向</span>
               <div className="grid h-9 grid-cols-2 overflow-hidden rounded-btn border border-border bg-base">
                 {([
                   ['up', draft.sector_trigger === 'momentum' ? '快速上漲' : '上漲'],
@@ -1049,7 +1049,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     type="button"
                     aria-pressed={draft.direction === key}
                     onClick={() => setDraft(d => ({ ...d, direction: key }))}
-                    className={`text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`text-2xs font-medium transition-colors cursor-pointer ${
                       draft.direction === key ? 'bg-accent/10 text-accent' : 'text-muted hover:text-foreground'
                     }`}
                   >
@@ -1060,7 +1060,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
             </div>
             {draft.sector_trigger === 'momentum' && (
               <label className="space-y-1.5">
-                <span className="text-[11px] text-muted">統計窗口</span>
+                <span className="text-2xs text-muted">統計窗口</span>
                 <select
                   value={draft.window_minutes ?? 5}
                   onChange={event => setDraft(d => ({ ...d, window_minutes: Number(event.target.value) as MonitorRule['window_minutes'] }))}
@@ -1071,7 +1071,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               </label>
             )}
             <label className="space-y-1.5">
-              <span className="text-[11px] text-muted">{draft.sector_trigger === 'momentum' ? '窗口變化閾值' : '板塊漲跌幅閾值'}</span>
+              <span className="text-2xs text-muted">{draft.sector_trigger === 'momentum' ? '窗口變化閾值' : '板塊漲跌幅閾值'}</span>
               <span className="relative block">
                 <input
                   type="number"
@@ -1087,7 +1087,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
             </label>
           </div>
           {sectorKind !== 'index' && (
-            <div className="flex flex-wrap gap-1.5 text-[9px] text-muted">
+            <div className="flex flex-wrap gap-1.5 text-3xs text-muted">
               <span className="rounded bg-elevated px-1.5 py-0.5">等權平均</span>
               <span className="rounded bg-elevated px-1.5 py-0.5">行情覆蓋 ≥ 80%</span>
               <span className="rounded bg-elevated px-1.5 py-0.5">有效成分 ≥ 5</span>
@@ -1099,9 +1099,9 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
 
       {/* 作用範圍 */}
       {draft.type !== 'sector' && <div className="space-y-2">
-        <span className="text-[11px] text-muted">作用範圍</span>
+        <span className="text-2xs text-muted">作用範圍</span>
         <div className="flex items-start gap-1.5">
-          <select value={draft.scope} onChange={e => setDraft(d => ({ ...d, scope: e.target.value as MonitorRule['scope'] }))} className="h-7 w-32 shrink-0 rounded border border-border bg-base px-2 text-[11px] text-foreground">
+          <select value={draft.scope} onChange={e => setDraft(d => ({ ...d, scope: e.target.value as MonitorRule['scope'] }))} className="h-7 w-32 shrink-0 rounded border border-border bg-base px-2 text-2xs text-foreground">
             {visibleScopes.map(s => <option key={s.key} value={s.key} disabled={hasIntradaySignal && s.key !== 'symbols'}>{s.label}</option>)}
           </select>
           {draft.scope === 'symbols' && (
@@ -1113,7 +1113,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     type="button"
                     onClick={() => setWatchMenuOpen(v => !v)}
                     title="從自選 / 自選分組匯入當前成員 (一次性拷貝, 後續增刪自選不影響本規則); 需要動態跟隨分組請把作用範圍切到「自選分組」"
-                    className={`inline-flex h-7 shrink-0 items-center gap-1 rounded border px-2 text-[11px] transition-colors cursor-pointer ${
+                    className={`inline-flex h-7 shrink-0 items-center gap-1 rounded border px-2 text-2xs transition-colors cursor-pointer ${
                       watchMenuOpen
                         ? 'border-accent/40 bg-accent/10 text-accent'
                         : 'border-border bg-base text-secondary hover:border-accent/30 hover:text-foreground'
@@ -1124,19 +1124,19 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                   {watchMenuOpen && (
                     <div className="absolute z-10 mt-1 max-h-56 w-44 overflow-y-auto rounded border border-border bg-surface py-1 shadow-lg">
                       {watchlistQ.isLoading ? (
-                        <div className="px-2.5 py-2 text-[11px] text-muted">正在載入自選…</div>
+                        <div className="px-2.5 py-2 text-2xs text-muted">正在載入自選…</div>
                       ) : watchImportOptions.length === 0 ? (
-                        <div className="px-2.5 py-2 text-[11px] text-muted">自選列表為空</div>
+                        <div className="px-2.5 py-2 text-2xs text-muted">自選列表為空</div>
                       ) : watchImportOptions.map(option => (
                         <button
                           key={option.key}
                           type="button"
                           onClick={() => importSymbols(option.symbols)}
-                          className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-[11px] text-secondary transition-colors hover:bg-elevated hover:text-foreground cursor-pointer"
+                          className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-2xs text-secondary transition-colors hover:bg-elevated hover:text-foreground cursor-pointer"
                         >
                           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${option.dot}`} />
                           <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                          <span className="shrink-0 font-mono text-[9px] tabular-nums text-muted">{option.symbols.length}</span>
+                          <span className="shrink-0 font-mono text-3xs tabular-nums text-muted">{option.symbols.length}</span>
                         </button>
                       ))}
                     </div>
@@ -1147,15 +1147,15 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     value={symbolQuery}
                     onChange={e => setSymbolQuery(e.target.value)}
                     placeholder="搜尋代號或名稱新增標的…"
-                    className="h-7 w-full rounded border border-border bg-base pl-6 pr-2 text-[11px] text-foreground focus:outline-none focus:border-accent/50"
+                    className="h-7 w-full rounded border border-border bg-base pl-6 pr-2 text-2xs text-foreground focus:outline-none focus:border-accent/50"
                   />
                   <Search className="absolute left-1.5 top-1.5 h-3.5 w-3.5 text-muted" />
                   {symbolSearch.data && symbolSearch.data.results.length > 0 && (
                     <div className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded border border-border bg-surface shadow-lg">
                       {symbolSearch.data.results.map(r => (
-                        <button key={r.symbol} onClick={() => addSymbol(r.symbol)} className="block w-full px-2 py-1 text-left text-[11px] hover:bg-elevated cursor-pointer">
+                        <button key={r.symbol} onClick={() => addSymbol(r.symbol)} className="block w-full px-2 py-1 text-left text-2xs hover:bg-elevated cursor-pointer">
                           <span className="font-mono text-foreground/80">{r.symbol}</span>
-                          {(() => { const b = boardTag(r.symbol); return b && <span className={`ml-1 inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span> })()}
+                          {(() => { const b = boardTag(r.symbol); return b && <span className={`ml-1 inline-flex items-center justify-center rounded px-0.5 text-3xs font-medium leading-tight border ${b.color}`}>{b.label}</span> })()}
                           <span className="ml-1 text-muted">{r.name}</span>
                         </button>
                       ))}
@@ -1169,7 +1169,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                   type="button"
                   onClick={() => setSymbolsExpanded(true)}
                   title="展開管理標的列表"
-                  className="inline-flex items-center gap-1 rounded border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] text-accent transition-colors hover:bg-accent/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded border border-accent/30 bg-accent/10 px-2 py-0.5 text-3xs text-accent transition-colors hover:bg-accent/20 cursor-pointer"
                 >
                   已加入 <span className="font-mono font-semibold tabular-nums">{draft.symbols.length}</span> 檔
                   <ChevronDown className="h-3 w-3" />
@@ -1178,12 +1178,12 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               {draft.symbols.length > 0 && symbolsExpanded && (
                 <>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-muted">已加入 <span className="font-mono tabular-nums text-secondary">{draft.symbols.length}</span> 檔</span>
+                    <span className="text-3xs text-muted">已加入 <span className="font-mono tabular-nums text-secondary">{draft.symbols.length}</span> 檔</span>
                     <span className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setDraft(d => ({ ...d, symbols: [] }))}
-                        className="inline-flex items-center gap-0.5 text-[10px] text-muted transition-colors hover:text-warning cursor-pointer"
+                        className="inline-flex items-center gap-0.5 text-3xs text-muted transition-colors hover:text-warning cursor-pointer"
                         title="移除全部標的"
                       >
                         <Eraser className="h-3 w-3" />清空
@@ -1191,7 +1191,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       <button
                         type="button"
                         onClick={() => setSymbolsExpanded(false)}
-                        className="inline-flex items-center gap-0.5 text-[10px] text-muted transition-colors hover:text-foreground cursor-pointer"
+                        className="inline-flex items-center gap-0.5 text-3xs text-muted transition-colors hover:text-foreground cursor-pointer"
                       >
                         收起<ChevronUp className="h-3 w-3" />
                       </button>
@@ -1202,10 +1202,10 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       const b = boardTag(sym)
                       const name = nameBySymbol[sym]
                       return (
-                        <span key={sym} className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-1.5 py-0.5 text-[10px] text-secondary">
+                        <span key={sym} className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-1.5 py-0.5 text-3xs text-secondary">
                           <span className="max-w-24 truncate text-foreground/90" title={name ? `${name} ${sym}` : sym}>{name ?? sym}</span>
-                          {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span>}
-                          <span className="font-mono text-[9px] tabular-nums text-muted">{sym}</span>
+                          {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-3xs font-medium leading-tight border ${b.color}`}>{b.label}</span>}
+                          <span className="font-mono text-3xs tabular-nums text-muted">{sym}</span>
                           <button
                             onClick={() => setDraft(d => ({ ...d, symbols: d.symbols.filter(s => s !== sym) }))}
                             className="text-muted transition-colors hover:text-danger cursor-pointer"
@@ -1228,7 +1228,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                   type="button"
                   onClick={() => setGroupMenuOpen(v => !v)}
                   title="選擇要監控的自選分組 (動態綁定,分組內增刪標的自動生效)"
-                  className={`inline-flex h-7 max-w-full items-center gap-1.5 rounded border px-2 text-[11px] transition-colors cursor-pointer ${
+                  className={`inline-flex h-7 max-w-full items-center gap-1.5 rounded border px-2 text-2xs transition-colors cursor-pointer ${
                     groupMenuOpen
                       ? 'border-accent/40 bg-accent/10 text-accent'
                       : 'border-border bg-base text-secondary hover:border-accent/30 hover:text-foreground'
@@ -1238,7 +1238,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     <>
                       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${resolveWatchlistGroupColor(selectedGroup.color).dot}`} />
                       <span className="max-w-32 truncate">{selectedGroup.name}</span>
-                      <span className="shrink-0 font-mono text-[9px] tabular-nums text-muted">{groupCounts[selectedGroup.id] ?? 0}檔</span>
+                      <span className="shrink-0 font-mono text-3xs tabular-nums text-muted">{groupCounts[selectedGroup.id] ?? 0}檔</span>
                     </>
                   ) : (
                     <span className="text-muted">{watchGroupsQ.isLoading ? '載入分組中…' : '選擇自選分組…'}</span>
@@ -1248,9 +1248,9 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 {groupMenuOpen && (
                   <div className="absolute z-10 mt-1 max-h-56 w-56 overflow-y-auto rounded border border-border bg-surface py-1 shadow-lg">
                     {watchGroupsQ.isLoading ? (
-                      <div className="px-2.5 py-2 text-[11px] text-muted">正在載入分組…</div>
+                      <div className="px-2.5 py-2 text-2xs text-muted">正在載入分組…</div>
                     ) : groupList.length === 0 ? (
-                      <div className="px-2.5 py-2 text-[11px] text-muted">
+                      <div className="px-2.5 py-2 text-2xs text-muted">
                         還沒有自選分組,<Link to="/watchlist" className="text-accent hover:text-accent/80">去自選頁建立 →</Link>
                       </div>
                     ) : groupList.map(g => (
@@ -1261,11 +1261,11 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                           setDraft(d => ({ ...d, group_id: g.id }))
                           setGroupMenuOpen(false)
                         }}
-                        className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-[11px] text-secondary transition-colors hover:bg-elevated hover:text-foreground cursor-pointer"
+                        className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-2xs text-secondary transition-colors hover:bg-elevated hover:text-foreground cursor-pointer"
                       >
                         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${resolveWatchlistGroupColor(g.color).dot}`} />
                         <span className="min-w-0 flex-1 truncate">{g.name}</span>
-                        <span className="shrink-0 font-mono text-[9px] tabular-nums text-muted">{groupCounts[g.id] ?? 0}</span>
+                        <span className="shrink-0 font-mono text-3xs tabular-nums text-muted">{groupCounts[g.id] ?? 0}</span>
                         {draft.group_id === g.id && <Check className="h-3 w-3 shrink-0 text-accent" />}
                       </button>
                     ))}
@@ -1280,30 +1280,30 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       {selectedGroupSymbols.map(sym => {
                         const b = boardTag(sym)
                         return (
-                          <span key={sym} className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-1.5 py-0.5 text-[10px] text-secondary">
+                          <span key={sym} className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-1.5 py-0.5 text-3xs text-secondary">
                             <span className="max-w-24 truncate text-foreground/90" title={groupNameBySymbol[sym] ? `${groupNameBySymbol[sym]} ${sym}` : sym}>
                               {groupNameBySymbol[sym] ?? sym}
                             </span>
-                            {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-[9px] font-medium leading-tight border ${b.color}`}>{b.label}</span>}
-                            <span className="font-mono text-[9px] tabular-nums text-muted">{sym}</span>
+                            {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-3xs font-medium leading-tight border ${b.color}`}>{b.label}</span>}
+                            <span className="font-mono text-3xs tabular-nums text-muted">{sym}</span>
                           </span>
                         )
                       })}
                     </div>
                   ) : (
-                    <div className="rounded border border-dashed border-border px-2 py-1.5 text-[10px] text-muted">
+                    <div className="rounded border border-dashed border-border px-2 py-1.5 text-3xs text-muted">
                       該分組目前沒有標的,後續在分組內新增自選會自動納入監控
                     </div>
                   )}
-                  <div className="text-[10px] text-muted/70">
+                  <div className="text-3xs text-muted/70">
                     動態綁定:分組內增刪標的自動同步監控範圍,無需修改本規則
                   </div>
                 </div>
               )}
             </div>
           )}
-          {draft.scope === 'all' && <span className="text-[11px] text-muted">對全市場所有標的生效</span>}
-          {draft.scope === 'sector' && <span className="text-[11px] text-danger">不支援板塊範圍,此規則不會命中任何標的,請改選其他範圍</span>}
+          {draft.scope === 'all' && <span className="text-2xs text-muted">對全市場所有標的生效</span>}
+          {draft.scope === 'sector' && <span className="text-2xs text-danger">不支援板塊範圍,此規則不會命中任何標的,請改選其他範圍</span>}
         </div>
       </div>}
 
@@ -1311,17 +1311,17 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
       {draft.type !== 'strategy' && draft.type !== 'sector' && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-muted">觸發條件</span>
+            <span className="text-2xs text-muted">觸發條件</span>
             <div className="flex items-center gap-2">
-              <select value={draft.logic} onChange={e => setDraft(d => ({ ...d, logic: e.target.value as MonitorRule['logic'] }))} className="h-7 rounded border border-border bg-base px-1.5 text-[11px] text-foreground">
+              <select value={draft.logic} onChange={e => setDraft(d => ({ ...d, logic: e.target.value as MonitorRule['logic'] }))} className="h-7 rounded border border-border bg-base px-1.5 text-2xs text-foreground">
                 {(options.data?.logics ?? []).map(l => <option key={l.key} value={l.key}>{l.label}</option>)}
               </select>
               {assetType !== 'index' && (
-                <button onClick={() => addCond('truth')} className="inline-flex items-center gap-1 text-[11px] text-accent hover:text-accent/80 cursor-pointer">
+                <button onClick={() => addCond('truth')} className="inline-flex items-center gap-1 text-2xs text-accent hover:text-accent/80 cursor-pointer">
                   <Plus className="h-3 w-3" />訊號條件
                 </button>
               )}
-              <button onClick={() => addCond('threshold')} className="inline-flex items-center gap-1 text-[11px] text-accent hover:text-accent/80 cursor-pointer">
+              <button onClick={() => addCond('threshold')} className="inline-flex items-center gap-1 text-2xs text-accent hover:text-accent/80 cursor-pointer">
                 <Plus className="h-3 w-3" />閾值條件
               </button>
             </div>
@@ -1329,7 +1329,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
 
           {assetType !== 'index' && (selectedSignals.length > 0 || (options.data?.builtin_signals ?? []).length > 0) ? (
             <div>
-              <div className="mb-1.5 text-[10px] text-muted/70">訊號條件 (點選)</div>
+              <div className="mb-1.5 text-3xs text-muted/70">訊號條件 (點選)</div>
               <SignalPicker
                 signals={selectedSignals}
                 onChange={onSignalPickerChange}
@@ -1339,7 +1339,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 disabledSignalHint={intradayDisabledHint}
               />
               {(hasIntradaySignal || intradaySupport?.available === false) && (
-                <div className={`mt-2 text-[10px] ${intradaySupport?.available === false ? 'text-danger' : 'text-muted'}`}>
+                <div className={`mt-2 text-3xs ${intradaySupport?.available === false ? 'text-danger' : 'text-muted'}`}>
                   {intradaySupport?.available === false
                     ? intradaySupport.reason
                     : `分時穿越按已完成的一分鐘判斷,僅支援指定標的,當前最多監聽 ${intradaySupport?.max_symbols ?? 0} 檔。`}
@@ -1354,14 +1354,14 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 const realIdx = draft.conditions.indexOf(c)
                 return (
                   <div key={i} className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-muted/60 w-6 text-right shrink-0">{i === 0 && selectedSignals.length === 0 ? '當' : draft.logic === 'and' ? '且' : '或'}</span>
-                    <select value={c.field} onChange={e => updateCond(realIdx, { field: e.target.value })} className="w-32 h-7 px-1.5 rounded bg-base border border-border text-[11px] text-foreground focus:outline-none focus:border-accent/50">
+                    <span className="text-3xs text-muted/60 w-6 text-right shrink-0">{i === 0 && selectedSignals.length === 0 ? '當' : draft.logic === 'and' ? '且' : '或'}</span>
+                    <select value={c.field} onChange={e => updateCond(realIdx, { field: e.target.value })} className="w-32 h-7 px-1.5 rounded bg-base border border-border text-2xs text-foreground focus:outline-none focus:border-accent/50">
                       {thresholdFields.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
                     </select>
-                    <select value={c.op} onChange={e => updateCond(realIdx, { op: e.target.value })} className="w-12 h-7 px-1 rounded bg-base border border-border text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50">
+                    <select value={c.op} onChange={e => updateCond(realIdx, { op: e.target.value })} className="w-12 h-7 px-1 rounded bg-base border border-border text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50">
                       {operators.map(op => <option key={op} value={op}>{op}</option>)}
                     </select>
-                    <input type="number" value={c.value ?? 0} onChange={e => updateCond(realIdx, { value: parseFloat(e.target.value) })} step="any" className="w-24 h-7 px-1.5 rounded bg-base border border-border text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50" />
+                    <input type="number" value={c.value ?? 0} onChange={e => updateCond(realIdx, { value: parseFloat(e.target.value) })} step="any" className="w-24 h-7 px-1.5 rounded bg-base border border-border text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50" />
                     <input
                       type="number"
                       value={c.rearm_value ?? ''}
@@ -1369,7 +1369,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                       step="any"
                       placeholder="重置值"
                       title="命中後需等此欄位反向穿越此值, 才會重新允許觸發; 留空 = 條件轉為不成立即重新允許"
-                      className="w-20 h-7 px-1.5 rounded bg-base border border-border text-[11px] font-mono text-foreground text-center placeholder:text-muted/40 focus:outline-none focus:border-accent/50"
+                      className="w-20 h-7 px-1.5 rounded bg-base border border-border text-2xs font-mono text-foreground text-center placeholder:text-muted/40 focus:outline-none focus:border-accent/50"
                     />
                     <button onClick={() => removeCond(realIdx)} className="p-1 rounded text-muted hover:text-danger hover:bg-danger/10 cursor-pointer">
                       <X className="h-3 w-3" />
@@ -1381,7 +1381,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
           )}
 
           {draft.conditions.length === 0 && (
-            <div className="rounded border border-dashed border-border px-3 py-4 text-center text-[11px] text-muted">
+            <div className="rounded border border-dashed border-border px-3 py-4 text-center text-2xs text-muted">
               點擊上方「訊號條件」或「閾值條件」新增觸發規則
             </div>
           )}
@@ -1393,7 +1393,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
         <div className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <label className="min-w-0 flex-1 space-y-1.5">
-              <span className="text-[11px] text-muted">搜尋策略</span>
+              <span className="text-2xs text-muted">搜尋策略</span>
               <span className="relative block">
                 <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted" />
                 <input
@@ -1411,14 +1411,14 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                   type="button"
                   aria-pressed={strategyCategory === category.key}
                   onClick={() => setStrategyCategory(category.key)}
-                  className={`flex h-7 min-w-0 items-center justify-center gap-1 rounded px-1 text-[10px] font-medium transition-colors cursor-pointer ${
+                  className={`flex h-7 min-w-0 items-center justify-center gap-1 rounded px-1 text-3xs font-medium transition-colors cursor-pointer ${
                     strategyCategory === category.key
                       ? 'bg-elevated text-foreground'
                       : 'text-muted hover:text-secondary'
                   }`}
                 >
                   <span className="truncate">{category.label}</span>
-                  <span className="font-mono text-[9px] opacity-70">{category.count}</span>
+                  <span className="font-mono text-3xs opacity-70">{category.count}</span>
                 </button>
               ))}
             </div>
@@ -1449,10 +1449,10 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <span className={`shrink-0 rounded border px-1 py-px text-[9px] font-medium ${sourceMeta.className}`}>{sourceMeta.label}</span>
+                      <span className={`shrink-0 rounded border px-1 py-px text-3xs font-medium ${sourceMeta.className}`}>{sourceMeta.label}</span>
                       <span className="truncate text-xs font-medium text-foreground">{strategy.name}</span>
                     </span>
-                    <span className="mt-1 block truncate text-[10px] text-muted" title={summary}>{summary}</span>
+                    <span className="mt-1 block truncate text-3xs text-muted" title={summary}>{summary}</span>
                   </span>
                   <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
                     active ? 'border-accent bg-accent text-accent-fg' : 'border-border text-transparent'
@@ -1465,7 +1465,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
           </div>
 
           <div className="border-t border-border/60 pt-3">
-            <div className="mb-2 text-[11px] text-muted">排名門檻</div>
+            <div className="mb-2 text-2xs text-muted">排名門檻</div>
             <label className="flex items-center gap-2">
               <span className="text-xs text-muted">排名前</span>
               <input
@@ -1484,11 +1484,11 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               />
               <span className="text-xs text-muted">名</span>
             </label>
-            <p className="mt-1.5 text-[10px] leading-relaxed text-muted">
+            <p className="mt-1.5 text-3xs leading-relaxed text-muted">
               依當天策略排名：與選股頁相同的全市場排序，同分依代號排序。只有前 N 名算入選股結果並通知買入訊號，賣出訊號不受限制；缺評分的股票與沒有評分的策略不列入排名。留空表示不限。
             </p>
             {hasLegacyScoreRange && (
-              <div className="mt-2 rounded-btn border border-warning/30 bg-warning/10 p-2.5 text-[10px] leading-relaxed text-warning">
+              <div className="mt-2 rounded-btn border border-warning/30 bg-warning/10 p-2.5 text-3xs leading-relaxed text-warning">
                 <div className="font-medium">
                   評分範圍 {draft.score_min ?? '不限'} 至 {draft.score_max ?? '不限'}（相對分數，已不建議使用）
                 </div>
@@ -1497,7 +1497,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                 </div>
                 <Button
                   variant="warning"
-                  size="sm"
+                  size="xs"
                   onClick={() => setDraft(d => ({ ...d, score_min: null, score_max: null }))}
                   className="mt-2"
                 >
@@ -1509,13 +1509,13 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
 
           <div className="border-t border-border/60 pt-3">
             <div className="mb-2 flex items-center justify-between gap-3">
-              <span className="text-[11px] text-muted">通知事件</span>
-              <span className="text-[9px] text-muted">至少選擇一項</span>
+              <span className="text-2xs text-muted">通知事件</span>
+              <span className="text-3xs text-muted">至少選擇一項</span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {(['signal', 'pool'] as const).map(group => (
                 <div key={group} className="rounded-btn border border-border bg-base p-2.5">
-                  <div className="mb-2 text-[10px] font-medium text-secondary">
+                  <div className="mb-2 text-3xs font-medium text-secondary">
                     {group === 'signal' ? '交易訊號' : '選股結果'}
                   </div>
                   <div className="space-y-2">
@@ -1527,7 +1527,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                           onChange={() => toggleStrategyEvent(option.key)}
                           className="h-3.5 w-3.5 accent-accent cursor-pointer"
                         />
-                        <span className="text-[11px] text-foreground">{option.label}</span>
+                        <span className="text-2xs text-foreground">{option.label}</span>
                       </label>
                     ))}
                   </div>
@@ -1535,7 +1535,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               ))}
             </div>
             {(draft.notify_events ?? LEGACY_STRATEGY_NOTIFY_EVENTS).length === 0 && (
-              <div className="mt-2 text-[10px] text-danger">至少選擇一個通知事件</div>
+              <div className="mt-2 text-3xs text-danger">至少選擇一個通知事件</div>
             )}
           </div>
         </div>
@@ -1545,7 +1545,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
       <div className={`grid grid-cols-2 gap-3 ${draft.type !== 'strategy' && draft.type !== 'sector' ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
         {draft.type !== 'strategy' && draft.type !== 'sector' && (
           <label className="space-y-1.5">
-            <span className="text-[11px] text-muted">觸發模式</span>
+            <span className="text-2xs text-muted">觸發模式</span>
             <select
               value={draft.trigger_mode ?? 'edge'}
               onChange={e => setDraft(d => ({ ...d, trigger_mode: e.target.value as MonitorRule['trigger_mode'] }))}
@@ -1557,17 +1557,17 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
           </label>
         )}
         <label className="space-y-1.5">
-          <span className="text-[11px] text-muted">冷卻期(秒)</span>
+          <span className="text-2xs text-muted">冷卻期(秒)</span>
           <input type="number" value={draft.cooldown_seconds} onChange={e => setDraft(d => ({ ...d, cooldown_seconds: parseInt(e.target.value) || 0 }))} min={0} className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground" />
         </label>
         <label className="space-y-1.5">
-          <span className="text-[11px] text-muted">嚴重級別</span>
+          <span className="text-2xs text-muted">嚴重級別</span>
           <select value={draft.severity} onChange={e => setDraft(d => ({ ...d, severity: e.target.value as MonitorRule['severity'] }))} className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground">
             {(options.data?.severities ?? []).map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
         </label>
         <label className="space-y-1.5 md:col-span-1">
-          <span className="text-[11px] text-muted">自訂提示(可選)</span>
+          <span className="text-2xs text-muted">自訂提示(可選)</span>
           <input value={draft.message} onChange={e => setDraft(d => ({ ...d, message: e.target.value }))} placeholder="留空用預設文案" className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground" />
         </label>
       </div>
@@ -1575,8 +1575,8 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
       {/* 外部推播 — LINE / Telegram */}
       <div className="rounded-btn border border-border/40 bg-base/40 p-3 space-y-2">
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-foreground">Webhook 推送</span>
-          <span className="text-[9px] text-muted">觸發時推送告警到外部</span>
+          <span className="text-2xs font-medium text-foreground">Webhook 推送</span>
+          <span className="text-3xs text-muted">觸發時推送告警到外部</span>
         </div>
 
         {/* 渠道列表 */}
@@ -1589,10 +1589,10 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               onChange={() => toggleChannel('line')}
               className="h-3 w-3 accent-accent cursor-pointer"
             />
-            <span className="text-[11px] text-foreground">LINE</span>
-            <span className="text-[9px] text-muted">Messaging API</span>
+            <span className="text-2xs text-foreground">LINE</span>
+            <span className="text-3xs text-muted">Messaging API</span>
             {(draft.webhook_channels ?? []).includes('line') && (
-              <span className={`ml-auto text-[9px] ${lineConfigured ? 'text-secondary' : 'text-warning'}`}>
+              <span className={`ml-auto text-3xs ${lineConfigured ? 'text-secondary' : 'text-warning'}`}>
                 {lineConfigured ? '已配置' : '未配置'}
               </span>
             )}
@@ -1606,10 +1606,10 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
               onChange={() => toggleChannel('telegram')}
               className="h-3 w-3 accent-accent cursor-pointer"
             />
-            <span className="text-[11px] text-foreground">Telegram</span>
-            <span className="text-[9px] text-muted">Bot API</span>
+            <span className="text-2xs text-foreground">Telegram</span>
+            <span className="text-3xs text-muted">Bot API</span>
             {(draft.webhook_channels ?? []).includes('telegram') && (
-              <span className={`ml-auto text-[9px] ${telegramConfigured ? 'text-secondary' : 'text-warning'}`}>
+              <span className={`ml-auto text-3xs ${telegramConfigured ? 'text-secondary' : 'text-warning'}`}>
                 {telegramConfigured ? '已配置' : '未配置'}
               </span>
             )}
@@ -1625,7 +1625,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
           if (selected.includes('telegram') && !telegramConfigured) unconfigured.push('Telegram')
           if (unconfigured.length === 0) return null
           return (
-            <p className="text-[10px] leading-relaxed text-warning/80">
+            <p className="text-3xs leading-relaxed text-warning/80">
               {unconfigured.join('、')}尚未配置,
               <Link to="/settings?tab=monitoring" className="text-accent hover:text-accent/80">前往設定頁設定 →</Link>
             </p>
@@ -1638,7 +1638,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
           if (selected.includes('telegram') && telegramConfigured) ready.push('Telegram')
           if (ready.length === 0) return null
           return (
-            <p className="text-[10px] leading-relaxed text-muted">
+            <p className="text-3xs leading-relaxed text-muted">
               命中本規則時,告警將推送到已配置的{ready.join(' + ')}。
             </p>
           )

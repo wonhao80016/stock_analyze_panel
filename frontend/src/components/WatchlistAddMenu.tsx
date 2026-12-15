@@ -172,7 +172,7 @@ export function WatchlistGroupMenu({
           style={{ position: 'fixed', top: position.top, left: position.left }}
           className="z-[10000] w-56 overflow-hidden rounded-card border border-border bg-surface p-1.5 shadow-[0_10px_32px_rgba(0,0,0,0.42)]"
         >
-          <div className="px-2 pb-1.5 pt-1 text-[10px] font-medium text-muted">{menuLabel}</div>
+          <div className="px-2 pb-1.5 pt-1 text-3xs font-medium text-muted">{menuLabel}</div>
           {groupsQuery.isPending ? (
             <div className="flex h-16 items-center justify-center text-muted">
               <LoaderCircle className="h-4 w-4 animate-spin" />
