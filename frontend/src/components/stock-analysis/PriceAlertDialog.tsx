@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Bell, Check, ExternalLink, Loader2, Trash2, X } from 'lucide-react'
 import { toast } from '@/components/Toast'
 import { Button } from '@/components/Button'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { api, genRuleId, type MonitorRule, type PriceLevel } from '@/lib/api'
 import {
   LEVEL_GROUPS,
@@ -217,8 +218,9 @@ export function PriceAlertDialog({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h2 id="price-alert-title" className="text-sm font-semibold text-foreground">點位提醒</h2>
-              <span className="truncate text-xs text-secondary">{name || symbol}</span>
-              <span className="shrink-0 font-mono text-3xs text-muted">{symbol}</span>
+              <span className="truncate text-xs text-secondary">{name || symbolCode(symbol)}</span>
+              <span title={symbol} className="shrink-0 font-mono text-3xs text-muted">{symbolCode(symbol)}</span>
+              <MarketMark symbol={symbol} />
             </div>
             <div className="mt-0.5 text-3xs text-muted">
               當前價 <span className="font-mono text-foreground">{currentPrice?.toFixed(2) ?? '—'}</span>

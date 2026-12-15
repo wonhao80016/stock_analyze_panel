@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, RefreshCw, Clock, LineChart, Star, RadioTower, Maximize2, Minimize2, Scale, ChevronDown } from 'lucide-react'
 import { api } from '@/lib/api'
-import { boardTag } from '@/components/stock-table/primitives'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { QK } from '@/lib/queryKeys'
 import { cn } from '@/lib/cn'
 import { cnSignal } from '@/lib/signals'
@@ -210,16 +210,9 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
             {/* 頂欄 */}
             <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 shrink-0">
               <div className="flex min-w-0 items-center gap-2">
-                {(() => {
-                  const board = symbol ? boardTag(symbol) : null
-                  return board ? (
-                    <span className={`inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-3xs font-medium leading-none border ${board.color}`}>
-                      {board.label}
-                    </span>
-                  ) : null
-                })()}
-                <span className="shrink-0 font-mono text-sm font-medium text-foreground">{symbol}</span>
+                <span title={symbol ?? undefined} className="shrink-0 font-mono text-sm font-medium text-foreground">{symbol && symbolCode(symbol)}</span>
                 {name && <span className="truncate text-xs text-muted">{name}</span>}
+                {symbol && <MarketMark symbol={symbol} />}
               </div>
 
               <div className="flex shrink-0 items-center gap-1">

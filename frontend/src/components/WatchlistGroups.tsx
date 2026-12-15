@@ -94,7 +94,7 @@ export function WatchlistGroupBar({
 
   return (
     <>
-      <div className="flex h-10 items-stretch border-b border-border bg-surface/40 px-5">
+      <div className="flex h-10 items-stretch border-b border-border bg-surface/40 px-6">
         <div
           ref={tablistRef}
           role="tablist"

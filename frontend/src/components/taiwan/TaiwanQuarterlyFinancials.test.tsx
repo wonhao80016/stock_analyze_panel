@@ -107,7 +107,7 @@ describe('TaiwanQuarterlyFinancials', () => {
     renderCard({ response: response({ quarters: [], annual_eps: [] }) })
     expect(screen.getByTestId('quarterly-accumulating')).toHaveTextContent('累積中')
     expect(screen.getByText('累積中（已存 0／8 季）')).toBeInTheDocument()
-    expect(screen.getByText(/回溯取得，可能為更正後數值/)).toBeInTheDocument()
+    expect(within(screen.getByTestId('quarterly-method')).getByText(/回溯取得，可能為更正後數值/)).toBeInTheDocument()
   })
 
   it('marks ETFs as not applicable', () => {
@@ -172,7 +172,7 @@ describe('TaiwanQuarterlyFinancials', () => {
     renderCard()
     expect(screen.getByText('歷年全年 EPS（第 4 季累計）')).toBeInTheDocument()
     expect(screen.getByText('9.50 元')).toBeInTheDocument()
-    expect(screen.getByText(/2026 Q2 來源：證交所 OpenAPI；首次取得 2026-10-29 16:31/)).toBeInTheDocument()
+    expect(within(screen.getByTestId('quarterly-method')).getByText(/2026 Q2 來源：證交所 OpenAPI；首次取得 2026-10-29 16:31/)).toBeInTheDocument()
   })
 
   it('charts the three margins of the shown mode', () => {

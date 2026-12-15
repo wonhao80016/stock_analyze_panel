@@ -1,13 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  AlertCircle,
-  Clock,
-  ExternalLink,
-  Layers,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react'
+import { ExternalLink, Plus } from 'lucide-react'
 import { api, BOARD_LOT_VOLUME_NOTE, type TaiwanRealtimeQuote } from '@/lib/api'
 
 import { QK } from '@/lib/queryKeys'
@@ -17,6 +10,7 @@ import { useStockPreview } from '@/components/StockPreviewProvider'
 import { usePreferences } from '@/lib/useSharedQueries'
 import { useQuoteStreamStatus } from '@/lib/useQuoteStream'
 import { DataQualityBadge, formatQuoteTime } from '@/components/taiwan/TaiwanDataQuality'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { taipeiSessionOpen, useMinuteClock } from '@/lib/taipeiSession'
 
 interface TaiwanQuotePanelProps {
@@ -68,7 +62,6 @@ export function monitorQuoteInterval(
   return open ? FALLBACK_REFRESH_MS : false
 }
 
-/** 格式化金額為易讀的 萬 / 億 或原始數值 */
 function quoteLevelClass(price: number, prevClose: number | null | undefined): string {
   if (!prevClose) return 'text-foreground'
   if (price > prevClose) return 'text-bull'
@@ -76,6 +69,7 @@ function quoteLevelClass(price: number, prevClose: number | null | undefined): s
   return 'text-foreground/80'
 }
 
+/** 格式化金額為易讀的 萬 / 億 或原始數值 */
 function formatAmount(amt: number | null | undefined): string {
   if (amt == null) return '--'
   if (Math.abs(amt) >= 100_000_000) {
@@ -132,7 +126,7 @@ export function MarketStatusBadge({ status }: { status: string | undefined }) {
 
   return (
     <span className={cn('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-3xs font-medium border', cls)}>
-      <span className={cn('h-1.5 w-1.5 rounded-full', s === 'open' ? 'bg-accent animate-pulse' : 'bg-current opacity-60')} />
+      <span className={cn('h-1.5 w-1.5 rounded-full', s === 'open' ? 'bg-accent' : 'bg-current opacity-60')} />
       {text}
     </span>
   )
@@ -163,11 +157,11 @@ function FiveLevelBook({
   const getPriceClass = (p: number) => cn(quoteLevelClass(p, prevClose), prevClose && p !== prevClose && 'font-medium')
 
   return (
-    <div className="rounded-lg border border-border/50 bg-elevated/40 p-2 text-xs">
-      <div className="mb-1 flex items-center justify-between text-3xs text-muted font-medium px-1">
+    <div className="text-xs">
+      <div className="mb-1 flex items-center justify-between px-1 text-3xs text-muted">
         <span>檔位</span>
-        <span>價格 (TWD)</span>
-        <span>掛單 ({unit === 'lots' ? '張' : '股'})</span>
+        <span>價格</span>
+        <span>掛單</span>
       </div>
 
       {/* 賣五 ~ 賣一 */}
@@ -182,8 +176,8 @@ function FiveLevelBook({
                 style={{ width: `${widthPct}%` }}
               />
               <span className="text-3xs text-muted z-10">賣{depthIdx}</span>
-              <span className={cn('z-10 font-mono text-xs', getPriceClass(p))}>{p != null ? p.toFixed(2) : '--'}</span>
-              <span className="z-10 font-mono text-2xs text-foreground/80">
+              <span className={cn('z-10 font-mono text-xs tabular-nums', getPriceClass(p))}>{p != null ? p.toFixed(2) : '--'}</span>
+              <span className="z-10 font-mono text-2xs tabular-nums text-secondary">
                 {formatVolume(v, unit)}
               </span>
             </div>
@@ -191,7 +185,7 @@ function FiveLevelBook({
         })}
       </div>
 
-      <div className="my-1 border-t border-dashed border-border/60" />
+      <div className="my-1 border-t border-border" />
 
       {/* 買一 ~ 買五 */}
       <div className="space-y-0.5">
@@ -205,8 +199,8 @@ function FiveLevelBook({
                 style={{ width: `${widthPct}%` }}
               />
               <span className="text-3xs text-muted z-10">買{depthIdx}</span>
-              <span className={cn('z-10 font-mono text-xs', getPriceClass(p))}>{p != null ? p.toFixed(2) : '--'}</span>
-              <span className="z-10 font-mono text-2xs text-foreground/80">
+              <span className={cn('z-10 font-mono text-xs tabular-nums', getPriceClass(p))}>{p != null ? p.toFixed(2) : '--'}</span>
+              <span className="z-10 font-mono text-2xs tabular-nums text-secondary">
                 {formatVolume(v, unit)}
               </span>
             </div>
@@ -217,7 +211,34 @@ function FiveLevelBook({
   )
 }
 
-export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) {
+function signed(value: number | null | undefined, suffix = ''): string {
+  if (value == null) return '--'
+  return `${value > 0 ? '+' : ''}${value.toFixed(2)}${suffix}`
+}
+
+function Stat({ label, title, children }: { label: string; title?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className={cn('text-2xs text-muted', title && 'cursor-help underline decoration-dotted underline-offset-2')} title={title}>
+        {label}
+      </dt>
+      <dd className="font-mono text-sm tabular-nums">{children}</dd>
+    </div>
+  )
+}
+
+const UNIT_OPTIONS: { id: 'lots' | 'shares'; label: string; title: string }[] = [
+  { id: 'lots', label: '張', title: '以張顯示 (1 張 = 1,000 股)' },
+  { id: 'shares', label: '股', title: '以原始股數顯示' },
+]
+
+interface TaiwanQuotePanelLayoutProps extends TaiwanQuotePanelProps {
+  /** Rendered under the quote and order book, beside the symbol list. */
+  children?: ReactNode
+  className?: string
+}
+
+export function TaiwanQuotePanel({ onAddRuleForSymbol, children, className }: TaiwanQuotePanelLayoutProps) {
   const { openPreview } = useStockPreview()
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null)
   const [volUnit, setVolUnit] = useState<'shares' | 'lots'>('lots')
@@ -228,12 +249,14 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
     staleTime: 60_000,
   })
 
-  const panelSymbols = useMemo(() => {
-    const mine = (watchlistQuery.data?.symbols || [])
-      .map(entry => (entry.symbol || '').trim())
-      .filter(Boolean)
-    return mine.length ? mine.slice(0, MAX_PANEL_SYMBOLS) : PRESET_SYMBOLS
-  }, [watchlistQuery.data])
+  const ownSymbols = useMemo(
+    () => (watchlistQuery.data?.symbols || []).map(entry => (entry.symbol || '').trim()).filter(Boolean),
+    [watchlistQuery.data],
+  )
+  const panelSymbols = useMemo(
+    () => (ownSymbols.length ? ownSymbols.slice(0, MAX_PANEL_SYMBOLS) : PRESET_SYMBOLS),
+    [ownSymbols],
+  )
 
   const refresh = useMonitorQuoteRefresh()
   const { realtimeEnabled, sseDriven } = refresh
@@ -257,215 +280,179 @@ export function TaiwanQuotePanel({ onAddRuleForSymbol }: TaiwanQuotePanelProps) 
   const isUp = (currentQuote?.change || 0) > 0
   const isDown = (currentQuote?.change || 0) < 0
   const colorCls = isUp ? 'text-bull' : isDown ? 'text-bear' : 'text-foreground'
-  const bgCls = isUp ? 'bg-bull/10' : isDown ? 'bg-bear/10' : 'bg-surface'
+
+  const refreshNote = currentQuote?.source_meta?.is_stale
+    ? '目前顯示過期快照，請確認網路連線'
+    : !sessionOpen
+      ? '非交易時段'
+      : sseDriven
+        ? '即時行情自動同步中 (SSE)'
+        : realtimeEnabled
+          ? '即時串流未連線，每 10 秒更新一次'
+          : '即時行情未開啟，每 10 秒更新一次'
+
+  const listTitle = ownSymbols.length ? '自選' : '預設標的'
+  const truncated = ownSymbols.length > MAX_PANEL_SYMBOLS
 
   return (
-    <div className="flex flex-col h-full space-y-3">
-      {/* 頂部: 標的切換與搜尋列 */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1">
+    <div className={cn('grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]', className)}>
+      <section aria-label="報價清單" className="self-start rounded-card border border-border bg-surface">
+        <header className="flex items-center justify-between px-3 py-2.5">
+          <h2 className="text-sm font-semibold text-foreground">{listTitle}</h2>
+          {truncated && <span className="text-2xs text-muted">前 {MAX_PANEL_SYMBOLS} 檔</span>}
+        </header>
+        <ul className="border-t border-border">
           {panelSymbols.map(sym => {
             const q = quotes.find(item => item.symbol === sym)
             const active = sym === activeSymbol
-            const qUp = (q?.change || 0) > 0
-            const qDown = (q?.change || 0) < 0
+            const qColor = (q?.change || 0) > 0 ? 'text-bull' : (q?.change || 0) < 0 ? 'text-bear' : 'text-secondary'
             return (
-              <button
-                key={sym}
-                onClick={() => setSelectedSymbol(sym)}
-                className={cn(
-                  'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors border cursor-pointer',
-                  active
-                    ? 'border-accent bg-accent/15 text-accent shadow-sm'
-                    : 'border-border/60 bg-surface text-muted hover:border-accent/40 hover:text-foreground'
-                )}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>{q?.name || sym.split('.')[0]}</span>
-                  <span className="text-3xs opacity-70">{sym.split('.')[1]}</span>
-                  {q?.last_price != null && (
-                    <span className={cn('text-2xs font-mono', qUp ? 'text-bull' : qDown ? 'text-bear' : 'text-muted')}>
-                      {q.last_price.toFixed(1)}
-                    </span>
+              <li key={sym}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSymbol(sym)}
+                  aria-current={active ? 'true' : undefined}
+                  title={sym}
+                  className={cn(
+                    'flex w-full items-center gap-2 border-l-2 px-3 py-2 text-left text-xs transition-colors duration-150 ease-smooth',
+                    active ? 'border-accent bg-elevated' : 'border-transparent hover:bg-elevated/60',
                   )}
-                </div>
-              </button>
+                >
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <span className={cn('truncate', active ? 'text-foreground' : 'text-secondary')}>{q?.name || symbolCode(sym)}</span>
+                    <span className="shrink-0 font-mono text-3xs tabular-nums text-muted">{symbolCode(sym)}</span>
+                    <MarketMark symbol={sym} />
+                  </span>
+                  <span className={cn('shrink-0 font-mono tabular-nums', qColor)}>
+                    {q?.last_price != null ? q.last_price.toFixed(2) : '--'}
+                  </span>
+                  <span className={cn('w-14 shrink-0 text-right font-mono text-2xs tabular-nums', qColor)}>
+                    {q?.change_pct != null ? signed(q.change_pct, '%') : ''}
+                  </span>
+                </button>
+              </li>
             )
           })}
-        </div>
+        </ul>
+      </section>
 
-        {/* 單位切換: 股 / 張 */}
-        <div className="flex items-center gap-1 bg-elevated/40 rounded-lg p-0.5 border border-border/50">
-          <button
-            onClick={() => setVolUnit('lots')}
-            className={cn('px-2 py-0.5 text-3xs rounded font-medium cursor-pointer', volUnit === 'lots' ? 'bg-accent text-accent-fg' : 'text-muted hover:text-foreground')}
-          >
-            張 (1,000股)
-          </button>
-          <button
-            onClick={() => setVolUnit('shares')}
-            className={cn('px-2 py-0.5 text-3xs rounded font-medium cursor-pointer', volUnit === 'shares' ? 'bg-accent text-accent-fg' : 'text-muted hover:text-foreground')}
-          >
-            原始股數
-          </button>
-        </div>
-      </div>
-
-      {/* 主面板內容 */}
-      {currentQuote ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 flex-1 min-h-0">
-          {/* 左區: 即時報價與核心統計 */}
-          <div className="md:col-span-2 flex flex-col justify-between rounded-xl border border-border/70 bg-surface/80 p-4 shadow-sm">
-            <div>
-              {/* 股票名稱、市場、代號、狀態徽章 */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-medium text-foreground">{currentQuote.name}</span>
+      <div className="flex min-w-0 flex-col gap-4">
+        {currentQuote ? (
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <section className="flex flex-col rounded-card border border-border bg-surface p-5">
+              <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <h2 className="truncate text-base font-semibold text-foreground">{currentQuote.name}</h2>
                   <button
                     type="button"
                     onClick={() => openPreview(currentQuote.symbol, currentQuote.name)}
-                    className="font-mono text-sm font-semibold text-accent hover:underline flex items-center gap-0.5 cursor-pointer"
+                    className="inline-flex items-center gap-0.5 font-mono text-xs tabular-nums text-secondary hover:text-accent"
                     title="開啟個股視窗"
                   >
-                    <span>{currentQuote.symbol}</span>
+                    {symbolCode(currentQuote.symbol)}
                     <ExternalLink className="h-3 w-3" />
                   </button>
-                  <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs font-medium text-secondary">
-                    {currentQuote.exchange === 'TWSE' ? '上市 (TWSE)' : '上櫃 (TPEx)'}
-                  </span>
+                  <MarketMark symbol={currentQuote.symbol} />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   <MarketStatusBadge status={currentQuote.market_status} />
-                  <DataQualityBadge meta={currentQuote.source_meta} />
-                  <span className="flex items-center gap-1 text-2xs text-muted font-mono" title="台灣時間 (Asia/Taipei)">
-                    <Clock className="h-3 w-3" />
-                    {formatQuoteTime(currentQuote.quote_time, currentQuote.source_meta?.status === 'daily_fallback')}
-                  </span>
+                  {currentQuote.source_meta
+                    ? <DataQualityBadge meta={currentQuote.source_meta} quoteTime={currentQuote.quote_time} />
+                    : (
+                      <span className="font-mono text-2xs tabular-nums text-muted" title="台灣時間 (Asia/Taipei)">
+                        {formatQuoteTime(currentQuote.quote_time)}
+                      </span>
+                    )}
+                  <div role="group" aria-label="成交量單位" className="inline-flex items-center rounded-btn border border-border p-0.5">
+                    {UNIT_OPTIONS.map(option => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setVolUnit(option.id)}
+                        aria-pressed={volUnit === option.id}
+                        title={option.title}
+                        className={cn(
+                          'rounded px-1.5 py-0.5 text-2xs transition-colors duration-150 ease-smooth',
+                          volUnit === option.id ? 'bg-elevated text-foreground' : 'text-muted hover:text-foreground',
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </header>
 
-              {/* 現價與漲跌幅 Banner */}
-              <div className="my-3 flex flex-wrap items-baseline gap-4">
-                <span className={cn('text-3xl font-semibold font-mono tracking-tight', colorCls)}>
+              <div className="mt-3 flex flex-wrap items-baseline gap-3">
+                <span className={cn('font-mono text-3xl tabular-nums', colorCls)}>
                   {currentQuote.last_price != null ? currentQuote.last_price.toFixed(2) : '--'}
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className={cn('flex items-center gap-0.5 text-base font-semibold font-mono', colorCls)}>
-                    {isUp && <TrendingUp className="h-4 w-4" />}
-                    {isDown && <TrendingDown className="h-4 w-4" />}
-                    {currentQuote.change != null ? (currentQuote.change > 0 ? `+${currentQuote.change.toFixed(2)}` : currentQuote.change.toFixed(2)) : '--'}
+                <span className={cn('font-mono text-base tabular-nums', colorCls)}>{signed(currentQuote.change)}</span>
+                <span className={cn('font-mono text-base tabular-nums', colorCls)}>{signed(currentQuote.change_pct, '%')}</span>
+              </div>
+
+              <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t sm:grid-cols-4 2xl:grid-cols-8 border-border pt-4">
+                <Stat label="開盤">{currentQuote.open != null ? currentQuote.open.toFixed(2) : '--'}</Stat>
+                <Stat label="最高">
+                  <span className={currentQuote.high != null ? quoteLevelClass(currentQuote.high, currentQuote.prev_close) : undefined}>
+                    {currentQuote.high != null ? currentQuote.high.toFixed(2) : '--'}
                   </span>
-                  <span className={cn('rounded px-1.5 py-0.5 text-sm font-semibold font-mono', bgCls, colorCls)}>
-                    {currentQuote.change_pct != null ? (currentQuote.change_pct > 0 ? `+${currentQuote.change_pct.toFixed(2)}%` : `${currentQuote.change_pct.toFixed(2)}%`) : '--'}
+                </Stat>
+                <Stat label="最低">
+                  <span className={currentQuote.low != null ? quoteLevelClass(currentQuote.low, currentQuote.prev_close) : undefined}>
+                    {currentQuote.low != null ? currentQuote.low.toFixed(2) : '--'}
                   </span>
-                </div>
-                {currentQuote.is_no_limit && (
-                  <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs font-medium text-secondary border border-border">
-                    無漲跌幅限制 (NO LIMIT)
-                  </span>
+                </Stat>
+                <Stat label="昨收">{currentQuote.prev_close != null ? currentQuote.prev_close.toFixed(2) : '--'}</Stat>
+                <Stat label={`漲停 ${limitRuleLabel(currentQuote, '+')}`}>
+                  <span className="text-bull">{currentQuote.limit_up != null ? currentQuote.limit_up.toFixed(2) : '--'}</span>
+                </Stat>
+                <Stat label={`跌停 ${limitRuleLabel(currentQuote, '-')}`}>
+                  <span className="text-bear">{currentQuote.limit_down != null ? currentQuote.limit_down.toFixed(2) : '--'}</span>
+                </Stat>
+                <Stat label="成交量" title={boardLot ? BOARD_LOT_VOLUME_NOTE : undefined}>
+                  {formatVolume(currentQuote.volume, volUnit)}
+                </Stat>
+                {currentQuote.amount != null && (
+                  <Stat label="成交金額" title={boardLot ? BOARD_LOT_VOLUME_NOTE : `TWD ${currentQuote.amount.toLocaleString()}`}>
+                    {formatAmount(currentQuote.amount)}
+                  </Stat>
                 )}
-                {!currentQuote.is_no_limit && currentQuote.price_limit_pct == null && (
-                  <span className="rounded bg-warning/10 px-1.5 py-0.5 text-3xs font-medium text-warning border border-warning/20">
-                    漲跌幅規則未知
-                  </span>
-                )}
-              </div>
+              </dl>
 
-              {/* 報價詳細四格表 */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
-                  <div className="text-muted text-2xs">開盤價</div>
-                  <div className="font-mono font-medium text-sm mt-0.5">{currentQuote.open != null ? currentQuote.open.toFixed(2) : '--'}</div>
-                </div>
-                <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
-                  <div className="text-muted text-2xs">最高價</div>
-                  <div className={cn('font-mono font-medium text-sm mt-0.5', currentQuote.high != null && quoteLevelClass(currentQuote.high, currentQuote.prev_close))}>{currentQuote.high != null ? currentQuote.high.toFixed(2) : '--'}</div>
-                </div>
-                <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
-                  <div className="text-muted text-2xs">最低價</div>
-                  <div className={cn('font-mono font-medium text-sm mt-0.5', currentQuote.low != null && quoteLevelClass(currentQuote.low, currentQuote.prev_close))}>{currentQuote.low != null ? currentQuote.low.toFixed(2) : '--'}</div>
-                </div>
-                <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
-                  <div className="text-muted text-2xs">昨收價</div>
-                  <div className="font-mono font-medium text-sm mt-0.5">{currentQuote.prev_close != null ? currentQuote.prev_close.toFixed(2) : '--'}</div>
-                </div>
-                <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
-                  <div className="text-muted text-2xs">成交量</div>
-                  <div className="font-mono font-medium text-sm mt-0.5" title={boardLot ? BOARD_LOT_VOLUME_NOTE : undefined}>{formatVolume(currentQuote.volume, volUnit)}</div>
-                </div>
-                <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
-                  <div className="text-muted text-2xs">成交金額</div>
-                  <div className="font-mono font-medium text-sm mt-0.5" title={boardLot ? BOARD_LOT_VOLUME_NOTE : `TWD ${currentQuote.amount?.toLocaleString() || '--'}`}>
-                    {boardLot && currentQuote.amount == null ? '—' : formatAmount(currentQuote.amount)}
-                  </div>
-                </div>
-                {boardLot && <div className="col-span-full text-muted text-2xs">{BOARD_LOT_VOLUME_NOTE}</div>}
-                <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
-                  <div className="text-muted text-2xs">漲停價 ({limitRuleLabel(currentQuote, '+')})</div>
-                  <div className="font-mono font-medium text-sm text-bull mt-0.5">
-                    {currentQuote.limit_up != null ? currentQuote.limit_up.toFixed(2) : '--'}
-                  </div>
-                </div>
-                <div className="rounded-lg bg-elevated/40 p-2 border border-border/30">
-                  <div className="text-muted text-2xs">跌停價 ({limitRuleLabel(currentQuote, '-')})</div>
-                  <div className="font-mono font-medium text-sm text-bear mt-0.5">
-                    {currentQuote.limit_down != null ? currentQuote.limit_down.toFixed(2) : '--'}
-                  </div>
-                </div>
-              </div>
-            </div>
+              <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
+                <span className={cn('text-2xs', currentQuote.source_meta?.is_stale ? 'text-warning' : 'text-muted')}>
+                  {refreshNote}
+                </span>
+                <Button variant="soft" size="sm" onClick={() => onAddRuleForSymbol?.(currentQuote)}>
+                  <Plus className="h-3.5 w-3.5" />
+                  建立監控規則
+                </Button>
+              </footer>
+            </section>
 
-            {/* 底部操作快捷鍵 */}
-            <div className="mt-3 pt-3 border-t border-border/40 flex items-center justify-between">
-              <span className="text-2xs text-muted">
-                {currentQuote.source_meta?.is_stale
-                  ? '⚠️ 目前顯示過期快照，請確認網路連線'
-                  : !sessionOpen
-                    ? '非交易時段'
-                    : sseDriven
-                      ? '即時行情自動同步中 (SSE)'
-                      : realtimeEnabled
-                        ? '即時串流未連線，每 10 秒更新一次'
-                        : '即時行情未開啟，每 10 秒更新一次'}
-              </span>
-              <Button
-                variant="soft"
-                size="sm"
-                onClick={() => onAddRuleForSymbol?.(currentQuote)}
-              >
-                針對此標的建立監控規則
-              </Button>
-            </div>
+            <section className="rounded-card border border-border bg-surface p-4">
+              <header className="mb-2 flex items-center justify-between px-1">
+                <h2 className="text-sm font-semibold text-foreground">五檔</h2>
+                <span className="font-mono text-2xs tabular-nums text-muted">
+                  買 {formatVolume(currentQuote.bid_volume, volUnit)} / 賣 {formatVolume(currentQuote.ask_volume, volUnit)}
+                </span>
+              </header>
+              <FiveLevelBook
+                bids={currentQuote.bids}
+                asks={currentQuote.asks}
+                prevClose={currentQuote.prev_close}
+                unit={volUnit}
+              />
+            </section>
           </div>
-
-          {/* 右區: 五檔買賣盤口 (Level 2 Order Book) */}
-          <div className="flex flex-col rounded-xl border border-border/70 bg-surface/80 p-3 shadow-sm">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <div className="flex items-center gap-1.5">
-                <Layers className="h-4 w-4 text-accent" />
-                <span className="text-xs font-medium text-foreground">五檔即時盤口</span>
-              </div>
-              <span className="text-3xs text-muted font-mono">
-                買 {formatVolume(currentQuote.bid_volume, volUnit)} / 賣 {formatVolume(currentQuote.ask_volume, volUnit)}
-              </span>
-            </div>
-
-            <FiveLevelBook
-              bids={currentQuote.bids}
-              asks={currentQuote.asks}
-              prevClose={currentQuote.prev_close}
-              unit={volUnit}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center p-8 rounded-xl border border-dashed border-border text-center text-muted">
-          <AlertCircle className="h-8 w-8 text-muted mb-2" />
-          <p className="text-sm">
+        ) : (
+          <div className="rounded-card border border-border bg-surface px-5 py-4 text-sm text-muted">
             {quotesQuery.data ? '此標的暫無報價' : '尚未載入即時報價，請稍候或檢查後端服務'}
-          </p>
-        </div>
-      )}
+          </div>
+        )}
+        {children}
+      </div>
     </div>
   )
 }

@@ -60,7 +60,7 @@ describe('策略庫 — 策略結果的載入與失敗狀態 (B300)', () => {
       } as any)
     renderPage()
 
-    expect(await screen.findByText('目前無法讀取策略選股結果。')).toBeInTheDocument()
+    expect(await screen.findByText('目前無法讀取策略選股結果')).toBeInTheDocument()
     expect(screen.queryByText('未執行', { selector: 'span' })).not.toBeInTheDocument()
     expect(screen.queryByText(/這支策略本輪沒有執行/)).not.toBeInTheDocument()
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, ListChecks, BellRing, Globe, Loader2, Trash2 } from 'lucide-react'
+import { Plus, Loader2, Trash2 } from 'lucide-react'
 import { api, type MonitorRule, type TaiwanRealtimeQuote } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { markSeen, leaveMonitorPage } from '@/lib/monitorBadge'
@@ -11,8 +11,13 @@ import { GenericRulesList } from '@/components/monitor/GenericRulesList'
 import { RuleEditor } from '@/components/monitor/RuleEditor'
 import { Modal } from '@/components/Modal'
 import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
+import { PageHeader } from '@/components/PageHeader'
 
 const MONITOR_ALERTS_PARAMS = { days: 7, limit: 500 }
+
+// Zero flex-basis: a long list scrolls inside the card instead of stretching the row.
+const LIST_BODY = 'min-h-[320px] flex-[1_1_0px] overflow-auto'
 
 export function Monitor() {
   const qc = useQueryClient()
@@ -64,75 +69,54 @@ export function Monitor() {
     return () => leaveMonitorPage()
   }, [])
 
+  const clearAlertsDisabled = total === 0 || alertsQuery.isPending || clearAlertsMut.isPending
+
   return (
     <div className="flex flex-col h-full">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-3 pb-1 border-b border-border/40 bg-surface/50">
-        <div>
-          <h1 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <BellRing className="h-5 w-5 text-accent" />
-            即時監控中心
-          </h1>
-          <p className="text-xs text-muted">台股盤中即時行情、深度五檔與邊緣規則觸發</p>
-        </div>
-        <div className="flex items-center gap-1.5 rounded-xl bg-elevated/60 px-3 py-1.5 border border-border/60 text-xs font-semibold text-accent">
-          <Globe className="h-3.5 w-3.5" />
-          台股即時監控 (TWSE / TPEx)
-        </div>
-      </div>
+      <PageHeader title="監控中心" />
 
-      <div className="flex-1 min-h-0 overflow-auto px-5 py-4">
-        {/* ===== 台股即時監控區塊 ===== */}
-        <div className="mx-auto flex min-h-full max-w-7xl flex-col gap-4">
-          {/* Benchmarks: TWSE weighted index and TPEx index */}
+      <div className="flex-1 min-h-0 overflow-auto px-6 py-4">
+        <div className="flex min-h-full flex-col gap-4">
           <TaiwanIndexBar />
 
-          {/* 上部: 台股即時行情 + 五檔盤口 */}
-          <div className="h-auto">
-            <TaiwanQuotePanel
-              onAddRuleForSymbol={(q: TaiwanRealtimeQuote) => openNewRule({
-                name: `${q.name} 監控`,
-                type: 'price',
-                scope: 'symbols',
-                symbols: [q.symbol],
-              })}
-            />
-          </div>
-
-          {/* 下部: 左右雙欄 (左: 警報觸發記錄, 右: 監控規則列表) */}
-          {/* min-h keeps both panels usable once the index cards take vertical space. */}
-          <div className="flex min-h-[300px] flex-1 flex-col gap-4 lg:flex-row">
-            {/* 左欄: 台股告警觸發紀錄 */}
-            <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface/40 shadow-lg shadow-black/5">
-              <div className="flex items-center justify-between border-b border-border/60 bg-surface/60 px-4 py-2.5">
-                <SectionHeader icon={BellRing} title="台股觸發記錄" />
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-3xs font-medium text-muted">
-                    {total == null ? '— 筆事件' : `${total} 筆事件`}
-                  </span>
-                  <button
+          <TaiwanQuotePanel
+            className="flex-1"
+            onAddRuleForSymbol={(q: TaiwanRealtimeQuote) => openNewRule({
+              name: `${q.name} 監控`,
+              type: 'price',
+              scope: 'symbols',
+              symbols: [q.symbol],
+            })}
+          >
+            <div className="grid flex-1 gap-4 xl:grid-cols-2">
+              <Card
+                className="flex flex-col"
+                title="觸發記錄"
+                description={total == null ? undefined : <span className="tabular-nums">{total} 筆</span>}
+                actions={
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     onClick={() => {
                       const scope = total == null ? '全部' : `全部 ${total} 筆`
                       if (window.confirm(`確定清空${scope}觸發記錄?\n\n此操作無法復原。規則本身與冷卻狀態不受影響。`)) {
                         clearAlertsMut.mutate()
                       }
                     }}
-                    disabled={total === 0 || alertsQuery.isPending || clearAlertsMut.isPending}
+                    disabled={clearAlertsDisabled}
                     title={total === 0 ? '目前沒有觸發記錄' : '清空全部觸發記錄'}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-border/60 bg-surface text-muted transition-[color,border-color,box-shadow] hover:border-danger/40 hover:text-danger hover:shadow-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border/60 disabled:hover:text-muted"
+                    className="hover:text-danger"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-              <div className="min-h-0 flex-1 overflow-auto p-3.5">
+                    清空
+                  </Button>
+                }
+                bodyClassName={LIST_BODY}
+              >
                 {alertsQuery.isError && (
-                  <div role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
-                    <span>{alertsQuery.data ? '觸發記錄讀取失敗，以下為上次讀到的內容。' : '觸發記錄讀取失敗，目前無法確認是否有新的觸發。'}</span>
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      onClick={() => alertsQuery.refetch()}
-                    >
+                  <div role="alert" className="mb-2 flex items-center justify-between gap-2 rounded border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+                    <span>{alertsQuery.data ? '觸發記錄讀取失敗，以下為上次讀到的內容' : '觸發記錄讀取失敗，目前無法確認是否有新的觸發'}</span>
+                    <Button variant="secondary" size="xs" onClick={() => alertsQuery.refetch()}>
                       重試
                     </Button>
                   </div>
@@ -140,36 +124,29 @@ export function Monitor() {
                 {alertsQuery.data ? (
                   <TaiwanAlertsList alerts={alertsQuery.data.alerts ?? []} />
                 ) : alertsQuery.isPending && (
-                  <div className="flex items-center justify-center gap-2 p-12 text-xs text-muted">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                  <div className="flex items-center gap-2 text-xs text-muted">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     正在讀取觸發記錄…
                   </div>
                 )}
-              </div>
-            </section>
+              </Card>
 
-            {/* 右欄: 監控規則管理 — 統一列表 + 統一編輯器, 不再區分「台股/訊號」兩組引擎 */}
-            <section className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-surface/40 shadow-lg shadow-black/5 lg:w-[420px] lg:shrink-0">
-              <div className="flex items-center justify-between border-b border-border/60 bg-surface/60 px-4 py-2.5">
-                <div className="flex items-center gap-1.5">
-                  <SectionHeader icon={ListChecks} title="監控規則" />
-                  <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-3xs font-medium text-muted">
-                    {ruleCount} 條
-                  </span>
-                </div>
-                <button
-                  onClick={() => openNewRule()}
-                  title="新建監控規則"
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-border/60 bg-surface text-muted transition-[color,border-color,box-shadow] hover:border-accent/40 hover:text-accent hover:shadow-sm cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="min-h-0 flex-1 overflow-auto p-3.5">
-                <GenericRulesList onEdit={openEditRule} />
-              </div>
-            </section>
-          </div>
+              <Card
+                className="flex flex-col"
+                title="監控規則"
+                description={<span className="tabular-nums">{ruleCount} 條</span>}
+                actions={
+                  <Button variant="ghost" size="xs" onClick={() => openNewRule()} title="新建監控規則">
+                    <Plus className="h-3.5 w-3.5" />
+                    新增
+                  </Button>
+                }
+                bodyClassName={LIST_BODY}
+              >
+                <GenericRulesList onEdit={openEditRule} onCreate={() => openNewRule()} />
+              </Card>
+            </div>
+          </TaiwanQuotePanel>
         </div>
       </div>
 
@@ -187,15 +164,6 @@ export function Monitor() {
           />
         </Modal>
       )}
-    </div>
-  )
-}
-
-function SectionHeader({ icon: Icon, title }: { icon: any; title: string }) {
-  return (
-    <div className="flex items-center gap-1.5 shrink-0">
-      <Icon className="h-4 w-4 text-accent" />
-      <h2 className="text-sm font-semibold text-foreground whitespace-nowrap">{title}</h2>
     </div>
   )
 }

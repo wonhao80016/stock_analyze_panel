@@ -19,7 +19,7 @@ import {
   resolveWatchlistGroupColor,
   type WatchlistGroupColorOption,
 } from '@/lib/watchlist-group-colors'
-import { boardTag } from '@/components/stock-table/primitives'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { GroupStatsSettings } from '@/components/GroupStatsSettings'
 
 /**
@@ -120,7 +120,6 @@ const GroupCard = React.memo(function GroupCard({
             const pct = rowPct(r)
             const price = r.close
             const cls = priceColorClass(pct)
-            const board = boardTag(r.symbol)
             return (
               <button
                 key={r.symbol}
@@ -134,14 +133,10 @@ const GroupCard = React.memo(function GroupCard({
                     {i + 1}
                   </span>
                 )}
-                <span className="shrink-0 font-mono text-xs text-foreground">{r.symbol}</span>
+                <span className="shrink-0 font-mono text-xs text-foreground">{symbolCode(r.symbol)}</span>
                 <span className="flex min-w-0 flex-1 items-center gap-1">
                   <span className="min-w-0 truncate text-xs text-secondary">{r.name}</span>
-                  {board && (
-                    <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-3xs font-medium leading-none ${board.color}`}>
-                      {board.label}
-                    </span>
-                  )}
+                  <MarketMark symbol={r.symbol} />
                 </span>
                 <span className={`shrink-0 font-mono text-xs tabular-nums ${cls}`}>{fmtPrice(price)}</span>
                 <span className={`w-[52px] shrink-0 text-right font-mono text-xs font-medium tabular-nums ${cls}`}>

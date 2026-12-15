@@ -1,9 +1,6 @@
-// Phase 7K — TaiwanScreener 異常訊號面板導航正確性回歸測試
-// 涵蓋：異常訊號面板列連結指向真實已註冊路由 /stocks/:symbol（保留交易所後綴），
-// 不再指向不存在的 /taiwan/stocks/:symbol；主篩選表格既有正確連結行為不受影響。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react'
-import { MemoryRouter, Routes, Route, useSearchParams } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useLocation, useSearchParams } from 'react-router-dom'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
 import { TaiwanScreener } from './TaiwanScreener'
 import { api } from '@/lib/api'
@@ -118,11 +115,20 @@ function buildAbnormalDiagnostics(items: any[]) {
   return { items, universe_count: items.length, generated_at: '2026-08-28T16:00:00+08:00' }
 }
 
-function renderScreener() {
+const ABNORMAL_TAB = '/taiwan-screener?tab=abnormal'
+const INDUSTRY_TAB = '/taiwan-screener?tab=industry'
+
+function LocationProbe() {
+  const location = useLocation()
+  return <div data-testid="location">{location.pathname}{location.search}</div>
+}
+
+function renderScreener(entry = '/taiwan-screener') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/taiwan-screener']}>
+      <MemoryRouter initialEntries={[entry]}>
+        <LocationProbe />
         <Routes>
           <Route path="/taiwan-screener" element={<TaiwanScreener />} />
           <Route
@@ -189,28 +195,28 @@ afterEach(() => {
 // 標的一律以彈出視窗開啟, 不再離開當前頁面導向 /stocks/:symbol。
 describe('Abnormal diagnostics panel opens the preview card', () => {
   it('renders the TWSE row as a button, not a route link', async () => {
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     expect(await screen.findByRole('button', { name: /台積電/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /台積電/ })).toBeNull()
   })
 
   it('renders the TPEx row as a button, not a route link', async () => {
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     expect(await screen.findByRole('button', { name: /元太/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /元太/ })).toBeNull()
   })
 
   it('clicking a row never navigates to the stock detail route', async () => {
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     fireEvent.click(await screen.findByRole('button', { name: /台積電/ }))
     await waitFor(() => expect(screen.queryByTestId('detail-mock')).toBeNull())
   })
 
   it('main screener table exposes the symbol as a button too', async () => {
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
-    expect(screen.getAllByRole('button', { name: '2330.TWSE' }).length).toBeGreaterThan(0)
-    expect(screen.queryByRole('link', { name: '2330.TWSE' })).toBeNull()
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
+    expect(screen.getAllByRole('button', { name: '2330' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: '2330' })).toBeNull()
   })
 })
 
@@ -223,7 +229,7 @@ describe('Indicator publication notice', () => {
 
   it('shows no notice when indicators are published', async () => {
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
     expect(screen.queryByText('技術指標更新中，暫以空值顯示')).toBeNull()
   })
 
@@ -244,7 +250,7 @@ describe('Indicator publication notice', () => {
 describe('Main results row direct actions (Phase 8C-A)', () => {
   it('offers 加入自選/加入比較/新增監控/回測/研究 without leaving the page first', async () => {
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
 
     expect(await screen.findByRole('button', { name: '將 2330.TWSE 加入自選' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '將 2330.TWSE 加入比較' })).toBeInTheDocument()
@@ -305,26 +311,26 @@ describe('Main results row direct actions (Phase 8C-A)', () => {
     fireEvent.click(monitorButton)
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: '加入監控' })).toBeInTheDocument()
-    expect(within(dialog).getByText('2330.TWSE')).toBeInTheDocument()
+    expect(within(dialog).getByText('2330')).toBeInTheDocument()
   })
 })
 
 describe('Abnormal diagnostics panel state UX (Phase 7L)', () => {
   it('shows a loading row when the query is pending with no cached data', async () => {
     vi.mocked(api.taiwanAbnormalDiagnostics).mockReturnValue(new Promise(() => {}) as any)
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     expect(await screen.findByText('正在載入異常診斷…')).toBeInTheDocument()
   })
 
   it('shows an error row when the query rejects with no cached data', async () => {
     vi.mocked(api.taiwanAbnormalDiagnostics).mockRejectedValue(new Error('network error'))
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     expect(await screen.findByText('異常診斷載入失敗，請稍後再試')).toBeInTheDocument()
   })
 
   it('error state exposes an accessible alert, with no stack trace/raw exception text', async () => {
     vi.mocked(api.taiwanAbnormalDiagnostics).mockRejectedValue(new Error('some internal detail'))
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     const alertEl = await screen.findByRole('alert')
     expect(alertEl).toHaveTextContent('異常診斷載入失敗，請稍後再試')
     expect(screen.queryByText(/some internal detail/)).not.toBeInTheDocument()
@@ -332,26 +338,26 @@ describe('Abnormal diagnostics panel state UX (Phase 7L)', () => {
 
   it('shows an explicit empty-success row when items is []', async () => {
     vi.mocked(api.taiwanAbnormalDiagnostics).mockResolvedValue(buildAbnormalDiagnostics([]) as any)
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     expect(await screen.findByText('目前沒有偵測到異常訊號')).toBeInTheDocument()
   })
 
   it('empty-success state is not an alert', async () => {
     vi.mocked(api.taiwanAbnormalDiagnostics).mockResolvedValue(buildAbnormalDiagnostics([]) as any)
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     await screen.findByText('目前沒有偵測到異常訊號')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('empty-success state does not use red error styling', async () => {
     vi.mocked(api.taiwanAbnormalDiagnostics).mockResolvedValue(buildAbnormalDiagnostics([]) as any)
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     const cell = await screen.findByText('目前沒有偵測到異常訊號')
     expect(cell.className).not.toMatch(/text-danger/)
   })
 
   it('renders populated abnormal-diagnostics rows on a successful non-empty response', async () => {
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
     expect(await screen.findByRole('button', { name: /台積電/ })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: /元太/ })).toBeInTheDocument()
   })
@@ -360,7 +366,7 @@ describe('Abnormal diagnostics panel state UX (Phase 7L)', () => {
     vi.mocked(api.taiwanAbnormalDiagnostics).mockResolvedValueOnce(
       buildAbnormalDiagnostics([buildAbnormalSignal({ symbol: '2330.TWSE', code: '2330', name: '台積電' })]) as any,
     )
-    const queryClient = renderScreener()
+    const queryClient = renderScreener(ABNORMAL_TAB)
     await screen.findByRole('button', { name: /台積電/ })
 
     // Simulate a background refetch (same query key, still 'ALL' filter — no user action needed
@@ -407,22 +413,23 @@ function buildIndustryIntelligence(industries: ReturnType<typeof buildIndustryMe
 }
 
 describe('Filter hierarchy — basic vs. advanced (Phase 8C-C)', () => {
-  it('basic filters render by default: market/instrument/change-pct/price/volume/amount', async () => {
+  it('basic filters render by default: market/instrument/industry/change-pct/price/volume/amount', async () => {
     renderScreener()
-    expect(await screen.findByText('市場交易所')).toBeInTheDocument()
-    expect(screen.getByText('標的型態')).toBeInTheDocument()
-    expect(screen.getByText('漲跌幅區間 (%)')).toBeInTheDocument()
-    expect(screen.getByText('價格區間 (TWD)')).toBeInTheDocument()
-    expect(screen.getByText('成交量區間 (張)')).toBeInTheDocument()
-    expect(screen.getByText('成交金額區間 (百萬 TWD)')).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: '市場' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '類型' })).toBeInTheDocument()
+    expect(screen.getByLabelText('產業')).toHaveValue('ALL')
+    expect(screen.getByRole('group', { name: '漲跌幅 (%)' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '價格 (元)' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '成交量 (張)' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '成交金額 (百萬元)' })).toBeInTheDocument()
   })
 
   it('advanced filters are collapsed by default (RSI/institutional/margin fields not shown)', async () => {
     renderScreener()
-    await screen.findByText('市場交易所')
-    expect(screen.queryByText('RSI (14) 區間')).not.toBeInTheDocument()
-    expect(screen.queryByText('外資買賣超區間 (張)')).not.toBeInTheDocument()
-    expect(screen.queryByText('券資比區間 (%)')).not.toBeInTheDocument()
+    await screen.findByRole('group', { name: '市場' })
+    expect(screen.queryByText('RSI')).not.toBeInTheDocument()
+    expect(screen.queryByText('外資買賣超 (張)')).not.toBeInTheDocument()
+    expect(screen.queryByText('券資比 (%)')).not.toBeInTheDocument()
     const toggle = screen.getByRole('button', { name: /進階條件/ })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
@@ -433,12 +440,12 @@ describe('Filter hierarchy — basic vs. advanced (Phase 8C-C)', () => {
     fireEvent.click(toggle)
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('技術面')).toBeInTheDocument()
-    expect(screen.getByText('法人')).toBeInTheDocument()
-    expect(screen.getByText('籌碼與融資券')).toBeInTheDocument()
-    expect(screen.getByText('RSI (14) 區間')).toBeInTheDocument()
-    expect(screen.getByText('外資買賣超區間 (張)')).toBeInTheDocument()
-    expect(screen.getByText('券資比區間 (%)')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '技術面' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '法人' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '籌碼與融資券' })).toBeInTheDocument()
+    expect(screen.getByText('RSI')).toBeInTheDocument()
+    expect(screen.getByText('外資買賣超 (張)')).toBeInTheDocument()
+    expect(screen.getByText('券資比 (%)')).toBeInTheDocument()
 
     // 原本站上 MA20 按鈕行為未被破壞
     const ma20Button = screen.getByRole('button', { name: '站上 MA20 (月線)' })
@@ -447,6 +454,13 @@ describe('Filter hierarchy — basic vs. advanced (Phase 8C-C)', () => {
       const lastCall = vi.mocked(api.taiwanScreenerRun).mock.calls.at(-1)![0] as any
       expect(lastCall.above_ma20).toBe(true)
     })
+    expect(ma20Button).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('the collapsed advanced toggle counts the advanced conditions in effect', async () => {
+    renderScreener()
+    fireEvent.click(await screen.findByRole('button', { name: '強勢股' }))
+    expect(await screen.findByRole('button', { name: /進階條件\s*已設 2/ })).toHaveAttribute('aria-expanded', 'false')
   })
 })
 
@@ -461,40 +475,37 @@ describe('Quick presets (Phase 8C-C)', () => {
       expect(lastCall.above_ma20).toBe(true)
       expect(lastCall.momentum_5d_min).toBeCloseTo(0.02)
     })
-    expect(await screen.findByRole('button', { name: '✓ 強勢股', pressed: true })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '強勢股', pressed: true })).toBeInTheDocument()
   })
 
   it('clicking an already-active preset clears just its own fields', async () => {
     renderScreener()
     const preset = await screen.findByRole('button', { name: '放量股' })
     fireEvent.click(preset)
-    const active = await screen.findByRole('button', { name: '✓ 放量股' })
-    expect(active).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('button', { name: '放量股', pressed: true })).toBeInTheDocument()
+    await waitFor(() => expect(lastRunPayload().vol_ratio_5d_min).toBe(2))
 
-    fireEvent.click(active)
-    // 已清除: 按鈕回到未 active 的原始標籤與 aria-pressed=false
-    // (以 UI 狀態驗證, 不看 network mock 呼叫次數 — react-query 對「回到與初次
-    // 掛載時完全相同的預設 payload」可能命中既有快取而不重新呼叫 queryFn)。
-    expect(await screen.findByRole('button', { name: '放量股' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.queryByRole('button', { name: '✓ 放量股' })).not.toBeInTheDocument()
+    fireEvent.click(preset)
+    // Asserted on UI state: returning to the initial payload may be answered from the query cache.
+    expect(await screen.findByRole('button', { name: '放量股', pressed: false })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '放量股', pressed: true })).not.toBeInTheDocument()
   })
 
-  it('重置所有篩選 clears an active preset and returns to default filter state', async () => {
+  it('重置 clears an active preset and returns to default filter state', async () => {
     renderScreener()
     const preset = await screen.findByRole('button', { name: '法人買超' })
     fireEvent.click(preset)
-    await screen.findByRole('button', { name: '✓ 法人買超' })
+    await screen.findByRole('button', { name: '法人買超', pressed: true })
 
-    fireEvent.click(screen.getByRole('button', { name: '重置所有篩選' }))
-    const reverted = await screen.findByRole('button', { name: '法人買超' })
-    expect(reverted).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.queryByRole('button', { name: '✓ 法人買超' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '重置' }))
+    expect(await screen.findByRole('button', { name: '法人買超', pressed: false })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '法人買超', pressed: true })).not.toBeInTheDocument()
   })
 
   it('row actions (自選/比較/監控/研究) remain available after applying a preset', async () => {
     renderScreener()
     fireEvent.click(await screen.findByRole('button', { name: '突破轉強' }))
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
     expect(screen.getByRole('button', { name: '將 2330.TWSE 加入自選' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '將 2330.TWSE 加入比較' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '為 2330.TWSE 新增監控' })).toBeInTheDocument()
@@ -506,7 +517,7 @@ describe('Industry name display (Phase 8C-C)', () => {
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(
       buildIndustryIntelligence([buildIndustryMetric({ industry: '半導體業' })]) as any,
     )
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
     // 產業名稱按鈕的可存取名稱直接就是可讀中文名稱, 而不是像 "24"/"91" 這種
     // 數字代碼 — 確認 UI 消費既有 industry-intelligence API 回傳的 industry
     // 欄位時原樣顯示, 沒有在前端另外做代碼轉換或截斷。
@@ -517,11 +528,15 @@ describe('Industry name display (Phase 8C-C)', () => {
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(
       buildIndustryIntelligence([buildIndustryMetric({ industry: 'UNCLASSIFIED' })]) as any,
     )
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
     fireEvent.click(await screen.findByRole('button', { name: '未分類' }))
     expect(screen.queryByText('UNCLASSIFIED')).not.toBeInTheDocument()
     await waitFor(() => expect(lastRunPayload().industry).toBe('UNCLASSIFIED'))
+    expect(screen.getByRole('tab', { name: '條件選股' })).toHaveAttribute('aria-selected', 'true')
+    const select = screen.getByLabelText('產業') as HTMLSelectElement
+    expect(select).toHaveValue('UNCLASSIFIED')
+    expect(select.selectedOptions[0]).toHaveTextContent('未分類')
   })
 
   it('shows 未分類 for an abnormal-diagnostics stock without industry (the route lists stocks only)', async () => {
@@ -529,7 +544,7 @@ describe('Industry name display (Phase 8C-C)', () => {
       buildAbnormalSignal({ symbol: '910322.TWSE', code: '910322', name: '康師傅-DR', industry: null }),
       buildAbnormalSignal(),
     ]) as any)
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
 
     const tdrRow = (await screen.findByRole('button', { name: /康師傅-DR/ })).closest('tr') as HTMLElement
     const tsmcRow = screen.getByRole('button', { name: /台積電/ }).closest('tr') as HTMLElement
@@ -540,16 +555,16 @@ describe('Industry name display (Phase 8C-C)', () => {
   it('industry intelligence table defaults to top 10 rows with an expand control for the rest', async () => {
     const many = Array.from({ length: 15 }, (_, i) => buildIndustryMetric({ industry: `產業${i + 1}` }))
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(buildIndustryIntelligence(many) as any)
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
     await screen.findByRole('button', { name: '產業1' })
     expect(screen.queryByRole('button', { name: '產業15' })).not.toBeInTheDocument()
-    const expandButton = screen.getByRole('button', { name: /顯示全部 15 檔/ })
+    const expandButton = screen.getByRole('button', { name: '顯示全部 15 類' })
     expect(expandButton).toHaveAttribute('aria-expanded', 'false')
 
     fireEvent.click(expandButton)
     expect(await screen.findByRole('button', { name: '產業15' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '收合 ▴' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: '收合' })).toHaveAttribute('aria-expanded', 'true')
   })
 })
 
@@ -562,7 +577,7 @@ describe('Industry and abnormal data-quality badges', () => {
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(
       withStatus(buildIndustryIntelligence([buildIndustryMetric()]), 'partial') as any,
     )
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
     await screen.findByRole('button', { name: '半導體業' })
     expect(screen.getByText('產業資料尚未完整，以下結果僅供參考')).toBeInTheDocument()
@@ -572,7 +587,7 @@ describe('Industry and abnormal data-quality badges', () => {
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(
       withStatus(buildIndustryIntelligence([buildIndustryMetric()]), 'provisional') as any,
     )
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
     await screen.findByRole('button', { name: '半導體業' })
     expect(screen.getByText('產業統計為盤後初值，晚間定稿')).toBeInTheDocument()
@@ -583,7 +598,7 @@ describe('Industry and abnormal data-quality badges', () => {
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(
       buildIndustryIntelligence([buildIndustryMetric()]) as any,
     )
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
     await screen.findByRole('button', { name: '半導體業' })
     expect(screen.queryByText('產業資料尚未完整，以下結果僅供參考')).not.toBeInTheDocument()
@@ -595,7 +610,7 @@ describe('Industry and abnormal data-quality badges', () => {
       ...buildAbnormalDiagnostics([buildAbnormalSignal()]),
       data_quality: { overall_status: 'partial', universe_supported_count: 100, evaluated_symbol_count: 99 },
     } as any)
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
 
     await screen.findByRole('button', { name: /台積電/ })
     expect(screen.getByText('異常偵測資料尚未完整，以下結果僅供參考')).toBeInTheDocument()
@@ -606,7 +621,7 @@ describe('Industry and abnormal data-quality badges', () => {
       ...buildAbnormalDiagnostics([buildAbnormalSignal()]),
       data_quality: { overall_status: 'provisional', universe_supported_count: 100, evaluated_symbol_count: 100 },
     } as any)
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
 
     await screen.findByRole('button', { name: /台積電/ })
     expect(screen.getByText('異常偵測為盤後初值，晚間定稿')).toBeInTheDocument()
@@ -620,7 +635,7 @@ describe('Industry and abnormal data-quality badges', () => {
       ...buildAbnormalDiagnostics([buildAbnormalSignal()]),
       data_quality: dataQuality,
     } as any)
-    renderScreener()
+    renderScreener(ABNORMAL_TAB)
 
     await screen.findByRole('button', { name: /台積電/ })
     expect(screen.queryByText('異常偵測資料尚未完整，以下結果僅供參考')).not.toBeInTheDocument()
@@ -631,7 +646,7 @@ describe('Industry and abnormal data-quality badges', () => {
 describe('Results table density (Phase 8C-C)', () => {
   it('default view hides secondary technical/institutional columns behind 更多欄位', async () => {
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
     expect(screen.queryByText('投信買賣超')).not.toBeInTheDocument()
     expect(screen.queryByText('RSI (14)')).not.toBeInTheDocument()
 
@@ -646,7 +661,7 @@ describe('Results table density (Phase 8C-C)', () => {
     response.items[0].rsi_14 = 0
     vi.mocked(api.taiwanScreenerRun).mockResolvedValue(response as any)
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('button', { name: /更多欄位/ }))
 
     const rsi = await screen.findByText('0.0')
@@ -677,38 +692,50 @@ function buildMarketIntelligence(overrides: Partial<Record<string, any>> = {}) {
   }
 }
 
-describe('Market institutional amounts', () => {
-  it('shows foreign, trust and dealer net amounts in 100-million TWD and a dash when one is missing', async () => {
+describe('Market flow line on the industry tab', () => {
+  it('shows trust and dealer net amounts in 100-million TWD and a dash when one is missing', async () => {
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence({
       institutional: { trade_date: '2026-09-08', foreign_net_amount: 39_016_214_118, investment_trust_net_amount: -2_203_631_373, dealer_net_amount: null, total_net_amount: null, twse: null, tpex: null, status: 'current' },
     }) as any)
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
-    await screen.findByText('交易日: 2026-09-08')
-    expect(screen.getByText('+390.16 億元')).toBeInTheDocument()
+    await screen.findByText('交易日 2026-09-08')
     expect(screen.getByText('-22.04 億元')).toBeInTheDocument()
     expect(within(screen.getByText('自營商買賣超').parentElement as HTMLElement).getByText('—')).toBeInTheDocument()
+    // Foreign net, breadth and limit counts are the dashboard's market summary.
+    expect(screen.queryByText('+390.16 億元')).not.toBeInTheDocument()
   })
 
-  it('orders the seven stat cards so three columns put the institutional cards on one row', async () => {
-    vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence() as any)
-    renderScreener()
+  it('lists only the market figures the dashboard summary does not show', async () => {
+    vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence({
+      by_exchange: { twse: { turnover: 300_000_000_000 }, tpex: { turnover: 80_000_000_000 } },
+      margin: { trade_date: '2026-09-08', row_count: 1, margin_balance: null, margin_balance_change: -1_500_000, short_balance: null, short_balance_change: null, aggregate_short_margin_ratio: 3.456, status: 'current' },
+    }) as any)
+    renderScreener(INDUSTRY_TAB)
 
-    await screen.findByText('交易日: 2026-09-08')
-    const grid = (screen.getByText('自營商買賣超').parentElement as HTMLElement).parentElement as HTMLElement
-    const labels = Array.from(grid.children).map((card) => card.querySelector('span')?.textContent)
-    expect(labels).toEqual(['全市場漲跌家數', '漲跌停家數', '交易所成交額', '外資買賣超', '投信買賣超', '自營商買賣超', '融資餘額增減'])
-    const columns = grid.className.split(' ').filter((c) => c.includes('grid-cols-'))
-    expect(columns).toEqual(['grid-cols-2', 'sm:grid-cols-3', 'lg:grid-cols-4', '2xl:grid-cols-7'])
+    await screen.findByText('交易日 2026-09-08')
+    const labels = Array.from(document.querySelectorAll('dl dt')).map(dt => dt.textContent)
+    expect(labels).toEqual(['上市成交', '上櫃成交', '成交檔數', '投信買賣超', '自營商買賣超', '融資增減', '券資比'])
+    expect(within(screen.getByText('上市成交').parentElement as HTMLElement).getByText('3000 億')).toBeInTheDocument()
+    expect(within(screen.getByText('融資增減').parentElement as HTMLElement).getByText('-1,500 張')).toBeInTheDocument()
+    expect(within(screen.getByText('券資比').parentElement as HTMLElement).getByText('3.46%')).toBeInTheDocument()
+    expect(screen.queryByText('全市場漲跌家數')).not.toBeInTheDocument()
+    expect(screen.queryByText('漲跌停家數')).not.toBeInTheDocument()
+  })
+
+  it('does not fetch the market snapshot on the default tab', async () => {
+    renderScreener()
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
+    expect(api.taiwanMarketIntelligence).not.toHaveBeenCalled()
   })
 })
 
 describe('Market Intelligence date honesty (Data Freshness & Source Labels batch)', () => {
   it('shows an explicit "no complete data" notice when data_quality.overall_status is not complete, instead of silently presenting all-zero stats as today\'s real market', async () => {
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence() as any)
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
-    await screen.findByText('交易日: 2026-09-08')
+    await screen.findByText('交易日 2026-09-08')
     expect(screen.getByText('尚無完整市場資料，以下統計非今日實際行情')).toBeInTheDocument()
   })
 
@@ -716,9 +743,9 @@ describe('Market Intelligence date honesty (Data Freshness & Source Labels batch
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(
       buildMarketIntelligence({ data_quality: { target_trade_date: '2026-09-08', previous_trade_date: '2026-09-05', overall_status: 'complete', universe_supported_symbols: 2375, daily_snapshot_symbols: 2375, missing_symbols_count: 0 } }) as any,
     )
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
-    await screen.findByText('交易日: 2026-09-08')
+    await screen.findByText('交易日 2026-09-08')
     expect(screen.queryByText('尚無完整市場資料，以下統計非今日實際行情')).not.toBeInTheDocument()
     expect(screen.queryByText('盤後初值，晚間定稿')).not.toBeInTheDocument()
   })
@@ -727,9 +754,9 @@ describe('Market Intelligence date honesty (Data Freshness & Source Labels batch
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(
       buildMarketIntelligence({ data_quality: { target_trade_date: '2026-09-08', previous_trade_date: '2026-09-05', overall_status: 'provisional', universe_supported_symbols: 2377, daily_snapshot_symbols: 2336, missing_symbols_count: 41 } }) as any,
     )
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
-    await screen.findByText('交易日: 2026-09-08')
+    await screen.findByText('交易日 2026-09-08')
     expect(screen.getByText('盤後初值，晚間定稿')).toBeInTheDocument()
     expect(screen.queryByText('尚無完整市場資料，以下統計非今日實際行情')).not.toBeInTheDocument()
   })
@@ -738,9 +765,9 @@ describe('Market Intelligence date honesty (Data Freshness & Source Labels batch
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(
       buildMarketIntelligence({ data_quality: { target_trade_date: '2026-09-08', previous_trade_date: '2026-09-05', overall_status: 'partial', universe_supported_symbols: 2377, daily_snapshot_symbols: 2300, missing_symbols_count: 77 } }) as any,
     )
-    renderScreener()
+    renderScreener(INDUSTRY_TAB)
 
-    await screen.findByText('交易日: 2026-09-08')
+    await screen.findByText('交易日 2026-09-08')
     expect(screen.getByText('尚無完整市場資料，以下統計非今日實際行情')).toBeInTheDocument()
     expect(screen.queryByText('盤後初值，晚間定稿')).not.toBeInTheDocument()
   })
@@ -817,7 +844,7 @@ describe('Volume pattern filters', () => {
     await openAdvancedFilters()
     fireEvent.click(screen.getByRole('button', { name: '倍量' }))
     await waitFor(() => expect(lastRunPayload().volume_patterns).toEqual(['vp_double']))
-    fireEvent.click(screen.getByRole('button', { name: '重置所有篩選' }))
+    fireEvent.click(screen.getByRole('button', { name: '重置' }))
     expect(screen.getByRole('button', { name: '倍量' })).toHaveAttribute('aria-pressed', 'false')
   })
 
@@ -842,7 +869,7 @@ describe('Volume pattern filters', () => {
 describe('Volume pattern results column', () => {
   it('places the column right after volume', async () => {
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
     const headers = resultsTable().getAllByRole('columnheader').map(h => h.textContent)
     const index = headers.indexOf('量價型態')
     expect(index).toBeGreaterThan(0)
@@ -852,8 +879,8 @@ describe('Volume pattern results column', () => {
   it('shows matched pattern names in definition order with formula tooltips', async () => {
     vi.mocked(api.taiwanScreenerRun).mockResolvedValue(withPatterns(['vp_up_stall', 'vp_double']) as any)
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
-    const cell = volumePatternCell('2330.TWSE')
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
+    const cell = volumePatternCell('2330')
     expect(cell).toHaveTextContent('倍量放量滯漲')
     expect(within(cell).getByText('倍量')).toHaveAttribute('title', '今日量 ≥ 前一交易日量 2 倍；兩日皆須有成交（量 > 0）')
   })
@@ -861,14 +888,14 @@ describe('Volume pattern results column', () => {
   it('shows a dash when the row matched no pattern', async () => {
     vi.mocked(api.taiwanScreenerRun).mockResolvedValue(withPatterns([]) as any)
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
-    expect(volumePatternCell('2330.TWSE')).toHaveTextContent(/^—$/)
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
+    expect(volumePatternCell('2330')).toHaveTextContent(/^—$/)
   })
 
   it('shows a dash when the response omits the field', async () => {
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
-    expect(volumePatternCell('2330.TWSE')).toHaveTextContent(/^—$/)
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
+    expect(volumePatternCell('2330')).toHaveTextContent(/^—$/)
   })
 
   it('keeps empty-state rows spanning every column', async () => {
@@ -890,7 +917,7 @@ describe('Volume pattern publication notice', () => {
     renderScreener()
     expect(await screen.findByText('量價型態尚未發佈')).toHaveAttribute('role', 'status')
     expect(screen.queryByText('技術指標更新中，暫以空值顯示')).toBeNull()
-    expect(volumePatternCell('2330.TWSE')).toHaveTextContent(/^—$/)
+    expect(volumePatternCell('2330')).toHaveTextContent(/^—$/)
   })
 
   it('shows both notices when indicators and volume patterns are degraded', async () => {
@@ -906,7 +933,95 @@ describe('Volume pattern publication notice', () => {
   it('shows no notice when volume patterns are published', async () => {
     vi.mocked(api.taiwanScreenerRun).mockResolvedValue(withPatterns([], { degraded_sections: [] }) as any)
     renderScreener()
-    await waitFor(() => expect(screen.getAllByText('2330.TWSE').length).toBeGreaterThan(0))
+    await waitFor(() => expect(screen.getAllByText('2330').length).toBeGreaterThan(0))
     expect(screen.queryByText('量價型態尚未發佈')).toBeNull()
+  })
+})
+
+describe('Page tabs', () => {
+  it('opens on 條件選股 with the results on the first panel', async () => {
+    renderScreener()
+    expect(screen.getByRole('heading', { level: 1, name: '台股選股' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '條件選股' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('button', { name: '2330' })).toBeInTheDocument()
+    expect(api.taiwanAbnormalDiagnostics).not.toHaveBeenCalled()
+  })
+
+  it('switches to 異常異動 through ?tab= and keeps the filter state', async () => {
+    renderScreener()
+    fireEvent.click(await screen.findByRole('button', { name: '上市 (TWSE)' }))
+    await waitFor(() => expect(lastRunPayload().exchange).toBe('TWSE'))
+
+    fireEvent.click(screen.getByRole('tab', { name: '異常異動' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/taiwan-screener?tab=abnormal')
+    expect(screen.getByRole('tab', { name: '異常異動' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('button', { name: /元太/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '上市 (TWSE)' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: '條件選股' }))
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/taiwan-screener$/)
+    expect(screen.getByRole('button', { name: '上市 (TWSE)' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('deep-links to 產業輪動', async () => {
+    vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(
+      buildIndustryIntelligence([buildIndustryMetric({ industry: '半導體業' })]) as any,
+    )
+    renderScreener(INDUSTRY_TAB)
+    expect(screen.getByRole('tab', { name: '產業輪動' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('button', { name: '半導體業' })).toHaveAttribute('title', '套用為選股產業條件')
+  })
+
+  it('applying an industry from 產業輪動 returns to the results with the filter set', async () => {
+    vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(
+      buildIndustryIntelligence([buildIndustryMetric({ industry: '半導體業' })]) as any,
+    )
+    renderScreener(INDUSTRY_TAB)
+    fireEvent.click(await screen.findByRole('button', { name: '半導體業' }))
+    await waitFor(() => expect(lastRunPayload().industry).toBe('半導體業'))
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/taiwan-screener$/)
+    expect(screen.getByLabelText('產業')).toHaveValue('半導體業')
+  })
+
+  it('the industry select filters without visiting 產業輪動', async () => {
+    vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(
+      buildIndustryIntelligence([buildIndustryMetric({ industry: '半導體業' }), buildIndustryMetric({ industry: '航運業' })]) as any,
+    )
+    renderScreener()
+    const select = await screen.findByLabelText('產業')
+    await screen.findByRole('option', { name: '航運業' })
+    fireEvent.change(select, { target: { value: '航運業' } })
+    await waitFor(() => expect(lastRunPayload().industry).toBe('航運業'))
+  })
+})
+
+describe('Data freshness on the results', () => {
+  it('shows the data dates in the header with the target date and schedule as a tooltip', async () => {
+    renderScreener()
+    const stamp = (await screen.findByText('日線')).closest('[title]') as HTMLElement
+    expect(stamp).toHaveTextContent('日線 2026-08-28')
+    expect(stamp).toHaveTextContent('法人 2026-08-28')
+    expect(stamp).toHaveTextContent('資券 2026-08-28')
+    await waitFor(() => expect(stamp.getAttribute('title')).toContain('應有最新交易日 2026-08-28'))
+    expect(stamp.getAttribute('title')).toContain('交易日 16:30 自動更新（Asia/Taipei）')
+  })
+
+  it('shows no staleness note when every dataset is current', async () => {
+    renderScreener()
+    await screen.findByRole('button', { name: '2330' })
+    await waitFor(() => expect(api.taiwanDataStatus).toHaveBeenCalled())
+    expect(screen.queryByText(/資料尚未完全更新/)).not.toBeInTheDocument()
+  })
+
+  it('names the stale and missing datasets above the results', async () => {
+    vi.mocked(api.taiwanDataStatus).mockResolvedValue({
+      ...buildDataStatus(),
+      is_fully_current: false,
+      daily_status: 'stale',
+      daily_days_behind: 2,
+      margin_status: 'unavailable',
+    } as any)
+    renderScreener()
+    expect(await screen.findByText('資料尚未完全更新：日線待更新 2 日、資券無資料')).toBeInTheDocument()
   })
 })

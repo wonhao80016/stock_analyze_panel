@@ -6,7 +6,7 @@
 // 涵蓋：市場強弱摘要、產業強弱 top/bottom、自選股快覽 (empty/populated)、
 // 市場或產業查詢失敗時 Dashboard 仍可渲染不白屏。
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Dashboard } from './Dashboard'
@@ -90,11 +90,13 @@ vi.mock('@/lib/api', async (importOriginal) => ({
     taiwanIndustryIntelligence: vi.fn().mockResolvedValue(null),
     watchlistEnriched: vi.fn().mockResolvedValue({ rows: [], as_of: null, elapsed_ms: 0 }),
     screenerCached: vi.fn().mockResolvedValue({ as_of: null, results: {}, today_ever_matched: null, today_ever_rows: null, updated_at: null }),
+    screenerCachedSummary: vi.fn().mockResolvedValue(null),
     screenerStrategies: vi.fn().mockResolvedValue({ presets: [], load_errors: [] }),
   },
 }))
 
 vi.mock('@/components/StockPreviewDialog', () => ({ StockPreviewDialog: () => null }))
+vi.mock('@/components/monitor/TaiwanIndexBar', () => ({ TaiwanIndexBar: () => <div data-testid="index-bar" /> }))
 
 function renderDashboard() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -115,14 +117,49 @@ describe('Dashboard — Legacy A-share removal (Phase 8C-D)', () => {
   it('renders Taiwan content only: no legacy A-share board, no legacy divider, no legacy API calls', async () => {
     renderDashboard()
 
-    expect(await screen.findByText('台股資料狀態')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '看板' })).toBeInTheDocument()
     expect(screen.queryByText('市场看板')).not.toBeInTheDocument()
     expect(screen.queryByText('中國 A 股（選配）')).not.toBeInTheDocument()
     expect(screen.queryByText('上证指数')).not.toBeInTheDocument()
     // 監控中心是市場中立功能, 不受 legacy 移除影響
-    expect(screen.getByText('監控中心')).toBeInTheDocument()
+    expect(await screen.findByText('最近警報')).toBeInTheDocument()
     // legacy A 股 API 不應存在於 api mock 上, 更不會被呼叫
     expect((api as any).overviewMarket).toBeUndefined()
+  })
+})
+
+describe('Dashboard — page structure', () => {
+  it('shows the trade date once, in the page header', async () => {
+    vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence() as any)
+    renderDashboard()
+
+    const header = (await screen.findByRole('heading', { level: 1, name: '看板' })).closest('header') as HTMLElement
+    expect(await within(header).findByText('交易日 2026-09-05')).toBeInTheDocument()
+    expect(screen.getAllByText(/2026-09-05/)).toHaveLength(1)
+  })
+
+  it('puts the index bar in the market strip', async () => {
+    renderDashboard()
+
+    const region = await screen.findByRole('region', { name: '今日市場強弱' })
+    expect(region.parentElement).toContainElement(screen.getByTestId('index-bar'))
+  })
+
+  it('has no data-status footer card or duplicated nav links', async () => {
+    renderDashboard()
+
+    expect(await screen.findByText('最近警報')).toBeInTheDocument()
+    expect(screen.queryByText('台股資料狀態')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '台股選股' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '多股比較' })).not.toBeInTheDocument()
+  })
+
+  it('links each section to the page that owns it', async () => {
+    renderDashboard()
+
+    expect(await screen.findByRole('link', { name: '前往自選股' })).toHaveAttribute('href', '/watchlist')
+    expect(screen.getByRole('link', { name: '監控中心' })).toHaveAttribute('href', '/monitor')
+    expect(screen.getByRole('link', { name: '查看全部策略' })).toHaveAttribute('href', '/strategies')
   })
 })
 
@@ -131,12 +168,14 @@ describe('Dashboard — Market Clarity (Phase 8C-B)', () => {
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence() as any)
     renderDashboard()
 
-    expect(await screen.findByText('今日市場強弱')).toBeInTheDocument()
+    const region = await screen.findByRole('region', { name: '今日市場強弱' })
     // 600 advance / (600+300+50) = 66.7% >= 55% -> 偏強
-    expect(await screen.findByText('偏強')).toBeInTheDocument()
-    expect(screen.getByText('600')).toBeInTheDocument()
-    expect(screen.getByText('300')).toBeInTheDocument()
-    expect(screen.getByText('監控中心')).toBeInTheDocument()
+    expect(await within(region).findByText('偏強')).toBeInTheDocument()
+    expect(within(region).getByText('600')).toBeInTheDocument()
+    expect(within(region).getByText('300')).toBeInTheDocument()
+    expect(within(region).getByRole('img', { name: '上漲 600 檔, 平盤 50 檔, 下跌 300 檔' })).toBeInTheDocument()
+    expect(within(region).getByText('3500.00億')).toBeInTheDocument()
+    expect(screen.getByText('最近警報')).toBeInTheDocument()
   })
 
   it('shows the market foreign net buy amount in 100-million TWD from the official summary', async () => {
@@ -188,18 +227,66 @@ describe('Dashboard — Market Clarity (Phase 8C-B)', () => {
     renderDashboard()
 
     expect(await screen.findByText('尚未加入任何自選股')).toBeInTheDocument()
-    expect(screen.getByText('前往自選股 →')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '前往自選股' })).toHaveAttribute('href', '/watchlist')
   })
 
   it('populated watchlist shows quick-glance rows sorted by absolute change', async () => {
     vi.mocked(api.watchlistEnriched).mockResolvedValue(buildWatchlistEnriched([
       { symbol: '2330.TWSE', name: '台積電', close: 900, change_pct: 0.01 },
-      { symbol: '2317.TWSE', name: '鴻海', close: 100, change_pct: 0.08 },
+      { symbol: '2317.TWSE', name: '鴻海', close: 100, change_pct: -0.08 },
     ]) as any)
     renderDashboard()
 
     expect(await screen.findByText('台積電')).toBeInTheDocument()
-    expect(screen.getByText('鴻海')).toBeInTheDocument()
+    const card = screen.getByRole('heading', { name: '自選股動態' }).closest('section') as HTMLElement
+    const rows = within(card).getAllByRole('button', { name: /^查看 .* 走勢$/ })
+    expect(rows.map(r => r.getAttribute('aria-label'))).toEqual(['查看 鴻海 走勢', '查看 台積電 走勢'])
+    expect(rows[0]).toHaveTextContent('2317')
+    expect(rows[0]).not.toHaveTextContent('.TWSE')
+    expect(within(rows[0]).getByTitle('2317.TWSE')).toBeInTheDocument()
+    expect(rows[0]).toHaveTextContent('-8.00%')
+    expect(screen.getByText('共 2 檔')).toBeInTheDocument()
+  })
+
+  it('watchlist shows at most 8 movers', async () => {
+    vi.mocked(api.watchlistEnriched).mockResolvedValue(buildWatchlistEnriched(
+      Array.from({ length: 10 }, (_, i) => ({ symbol: `${1100 + i}.TWSE`, name: `自選${i}`, close: 10, change_pct: i / 100 })),
+    ) as any)
+    renderDashboard()
+
+    expect(await screen.findByText('自選9')).toBeInTheDocument()
+    expect(screen.getByText('自選2')).toBeInTheDocument()
+    expect(screen.queryByText('自選1')).not.toBeInTheDocument()
+    expect(screen.queryByText('自選0')).not.toBeInTheDocument()
+  })
+
+  it('recent alerts list strategy and price events with their source and time', async () => {
+    vi.mocked(api.alertsList).mockResolvedValue({
+      alerts: [
+        { ts: Date.UTC(2026, 8, 5, 5, 30), source: 'strategy', type: 'pool_entry', symbol: '2330.TWSE', name: '台積電', message: '策略「深跌止穩反彈」選中', price: 900, change_pct: 0.02, signals: ['signal_boll_breakout_upper'] },
+        { ts: Date.UTC(2026, 8, 5, 5, 0), source: 'price', type: 'price_above', symbol: '2317.TWSE', name: '鴻海', message: '突破 100', price: 101, change_pct: -0.01 },
+      ],
+    } as any)
+    renderDashboard()
+
+    const card = (await screen.findByRole('heading', { name: '最近警報' })).closest('section') as HTMLElement
+    expect(await within(card).findByText('台積電')).toBeInTheDocument()
+    expect(within(card).getByText('進入選股結果')).toBeInTheDocument()
+    expect(within(card).getByText('「深跌止穩反彈」')).toBeInTheDocument()
+    expect(within(card).getByText(/突破布林上軌/)).toBeInTheDocument()
+    expect(within(card).getByText('+2.00%')).toHaveClass('text-bull')
+    expect(within(card).getByText('價格')).toBeInTheDocument()
+    expect(within(card).getByText('突破 100')).toBeInTheDocument()
+    expect(within(card).getByText('-1.00%')).toHaveClass('text-bear')
+    expect(within(card).getByTitle('查看 2330.TWSE 日K')).toBeInTheDocument()
+  })
+
+  it('industry card collapses to one line when nothing is comparable', async () => {
+    vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(buildIndustryIntelligence([]) as any)
+    renderDashboard()
+
+    expect(await screen.findByText('尚無可比較的產業資料')).toBeInTheDocument()
+    expect(screen.queryByText('最強')).not.toBeInTheDocument()
   })
 
   it('industry card shows the incomplete-data badge when overall_status is partial', async () => {
@@ -211,7 +298,7 @@ describe('Dashboard — Market Clarity (Phase 8C-B)', () => {
     renderDashboard()
 
     expect(await screen.findByText('半導體業')).toBeInTheDocument()
-    expect(screen.getByText('產業資料尚未完整，以下結果僅供參考')).toBeInTheDocument()
+    expect(screen.getByText('產業資料尚未完整，僅供參考')).toBeInTheDocument()
   })
 
   it('industry card shows the provisional badge when overall_status is provisional', async () => {
@@ -224,7 +311,7 @@ describe('Dashboard — Market Clarity (Phase 8C-B)', () => {
 
     expect(await screen.findByText('半導體業')).toBeInTheDocument()
     expect(screen.getByText('產業統計為盤後初值，晚間定稿')).toBeInTheDocument()
-    expect(screen.queryByText('產業資料尚未完整，以下結果僅供參考')).not.toBeInTheDocument()
+    expect(screen.queryByText('產業資料尚未完整，僅供參考')).not.toBeInTheDocument()
   })
 
   it('industry card shows no badge when overall_status is complete', async () => {
@@ -234,7 +321,7 @@ describe('Dashboard — Market Clarity (Phase 8C-B)', () => {
     renderDashboard()
 
     expect(await screen.findByText('半導體業')).toBeInTheDocument()
-    expect(screen.queryByText('產業資料尚未完整，以下結果僅供參考')).not.toBeInTheDocument()
+    expect(screen.queryByText('產業資料尚未完整，僅供參考')).not.toBeInTheDocument()
     expect(screen.queryByText('產業統計為盤後初值，晚間定稿')).not.toBeInTheDocument()
   })
 
@@ -243,22 +330,22 @@ describe('Dashboard — Market Clarity (Phase 8C-B)', () => {
     vi.mocked(api.taiwanIndustryIntelligence).mockRejectedValue(new Error('network error'))
     renderDashboard()
 
-    expect(await screen.findByText('目前無法讀取市場強弱資料,不影響其他功能使用。')).toBeInTheDocument()
-    expect(await screen.findByText('目前無法讀取產業強弱資料,不影響其他功能使用。')).toBeInTheDocument()
+    expect(await screen.findByText('市場強弱資料暫時無法讀取')).toBeInTheDocument()
+    expect(await screen.findByText('產業強弱資料暫時無法讀取')).toBeInTheDocument()
     // 其餘區塊仍正常渲染, 未白屏
-    expect(screen.getByText('監控中心')).toBeInTheDocument()
-    expect(screen.getByText('台股資料狀態')).toBeInTheDocument()
+    expect(screen.getByText('最近警報')).toBeInTheDocument()
+    expect(screen.getByText('自選股動態')).toBeInTheDocument()
   })
 })
 
-// DAILY_USE_CORE_UX_FIXES (P1-1) — 「今日市場強弱」不可把 data_quality
-// 不完整時的 0/0/0 當成正式市場結果呈現; 完整資料時(即使真的全 0)則照實顯示。
+// Incomplete market data never reads as the official result: zeros collapse to one notice,
+// partial counts keep the notice and carry no strength label.
 describe('Dashboard — Market data honesty (DAILY_USE_CORE_UX_FIXES P1-1)', () => {
   it('A. complete data renders normally, without the incomplete-data notice', async () => {
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence() as any)
     renderDashboard()
 
-    expect(await screen.findByText('今日市場強弱')).toBeInTheDocument()
+    await screen.findByRole('region', { name: '今日市場強弱' })
     expect(await screen.findByText('600')).toBeInTheDocument()
     expect(screen.queryByText(/今日市場資料尚未完整/)).not.toBeInTheDocument()
   })
@@ -269,12 +356,11 @@ describe('Dashboard — Market data honesty (DAILY_USE_CORE_UX_FIXES P1-1)', () 
     }) as any)
     renderDashboard()
 
-    expect(await screen.findByText(/今日市場資料尚未完整/)).toBeInTheDocument()
-    expect(screen.getByText(/前一交易日：2026-09-03/)).toBeInTheDocument()
+    expect(await screen.findByText('今日市場資料尚未完整，前一交易日 2026-09-03')).toBeInTheDocument()
     expect(screen.queryByText(/已知最新資料|最新資料日期|非今日實際行情/)).not.toBeInTheDocument()
   })
 
-  it('C. partial data with all-zero totals still shows the notice, not a bare 0/0/0 result', async () => {
+  it('C. partial data with all-zero totals shows only the notice, no zero tiles or empty bar', async () => {
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence({
       market_totals: {
         supported_count: 2375, snapshot_row_count: 0, traded_count: 0,
@@ -285,12 +371,15 @@ describe('Dashboard — Market data honesty (DAILY_USE_CORE_UX_FIXES P1-1)', () 
     }) as any)
     renderDashboard()
 
-    expect(await screen.findByText(/今日市場資料尚未完整/)).toBeInTheDocument()
-    // 0/0/0 本身仍可顯示(誠實反映 API 回傳值), 但必須伴隨明確提示, 而非唯一線索
-    expect(screen.getAllByText('0').length).toBeGreaterThan(0)
+    const region = await screen.findByRole('region', { name: '今日市場強弱' })
+    expect(await within(region).findByText(/今日市場資料尚未完整/)).toBeInTheDocument()
+    expect(within(region).queryByText('0')).not.toBeInTheDocument()
+    expect(within(region).queryByText('漲停 / 跌停')).not.toBeInTheDocument()
+    expect(within(region).queryByText('成交額')).not.toBeInTheDocument()
+    expect(within(region).queryByRole('img')).not.toBeInTheDocument()
   })
 
-  it('D. strength label (偏強/偏弱/中性) is suppressed while data is incomplete, even if the ratio would otherwise qualify', async () => {
+  it('D. partial data with counts shows them beside the notice, without a strength label (偏強/偏弱/中性)', async () => {
     // advance 600 / (600+300+50) ≈ 66.7% -> 若資料完整會判為偏強, 但這裡
     // overall_status = partial, 不應顯示任何 deterministic 強弱結論。
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence({
@@ -298,7 +387,11 @@ describe('Dashboard — Market data honesty (DAILY_USE_CORE_UX_FIXES P1-1)', () 
     }) as any)
     renderDashboard()
 
-    expect(await screen.findByText(/今日市場資料尚未完整/)).toBeInTheDocument()
+    const region = await screen.findByRole('region', { name: '今日市場強弱' })
+    expect(await within(region).findByText('今日市場資料尚未完整，前一交易日 2026-09-03')).toBeInTheDocument()
+    expect(within(region).getByText('600')).toBeInTheDocument()
+    expect(within(region).getByText('漲停 / 跌停')).toBeInTheDocument()
+    expect(within(region).getByRole('img')).toBeInTheDocument()
     expect(screen.queryByText('偏強')).not.toBeInTheDocument()
     expect(screen.queryByText('偏弱')).not.toBeInTheDocument()
     expect(screen.queryByText('中性')).not.toBeInTheDocument()
@@ -311,8 +404,10 @@ describe('Dashboard — Market data honesty (DAILY_USE_CORE_UX_FIXES P1-1)', () 
     renderDashboard()
 
     expect(await screen.findByText('市場統計為盤後初值，晚間定稿')).toBeInTheDocument()
+    expect(screen.getByText('600')).toBeInTheDocument()
+    expect(screen.queryByText('偏強')).not.toBeInTheDocument()
     expect(screen.queryByText(/今日市場資料尚未完整/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/前一交易日：/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/前一交易日/)).not.toBeInTheDocument()
   })
 
   it('F. unavailable data keeps the incomplete-data notice', async () => {
@@ -324,11 +419,27 @@ describe('Dashboard — Market data honesty (DAILY_USE_CORE_UX_FIXES P1-1)', () 
     expect(await screen.findByText(/今日市場資料尚未完整/)).toBeInTheDocument()
     expect(screen.queryByText('市場統計為盤後初值，晚間定稿')).not.toBeInTheDocument()
   })
+
+  it('G. complete data with no counted stocks shows one line instead of zero tiles', async () => {
+    vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(buildMarketIntelligence({
+      market_totals: {
+        supported_count: 2375, snapshot_row_count: 0, traded_count: 0,
+        advance_count: 0, decline_count: 0, flat_count: 0, uncompared_count: 0,
+        upper_limit_count: 0, lower_limit_count: 0, turnover: 0,
+      },
+    }) as any)
+    renderDashboard()
+
+    const region = await screen.findByRole('region', { name: '今日市場強弱' })
+    expect(await within(region).findByText('今日尚無漲跌統計')).toBeInTheDocument()
+    expect(within(region).queryByText('0')).not.toBeInTheDocument()
+    expect(within(region).queryByRole('img')).not.toBeInTheDocument()
+  })
 })
 
-// 策略當日推薦卡 — 讀 /api/screener/cached (盤後 run_all 寫入的快取)。
-// 快取為空時必須給出可理解的 empty state, 不可白屏或顯示假資料。
-describe('Dashboard — 策略當日推薦卡', () => {
+// The consensus card reads /api/screener/cached, written by the after-close run_all.
+// An empty cache must render an empty state, never a blank page or fake rows.
+describe('Dashboard — 多策略共同選中', () => {
   it('快取為空時顯示 empty state 而非假資料', async () => {
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(null as any)
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(null as any)
@@ -363,10 +474,12 @@ describe('Dashboard — 策略當日推薦卡', () => {
     } as any)
     renderDashboard()
 
-    expect(await screen.findByText('深跌止穩反彈')).toBeInTheDocument()
-    expect(screen.getByText('微星')).toBeInTheDocument()
-    expect(screen.getByText('2377.TWSE')).toBeInTheDocument()
-    expect(screen.getByText('+3.10%')).toBeInTheDocument()
+    const row = await screen.findByRole('button', { name: '查看 微星 走勢' })
+    expect(row).toHaveTextContent('深跌止穩反彈')
+    expect(row).toHaveTextContent('2377')
+    expect(row).not.toHaveTextContent('.TWSE')
+    expect(row).toHaveTextContent('+3.10%')
+    expect(screen.getByRole('button', { name: '查看 緯創 走勢' })).toHaveTextContent('深跌止穩反彈')
   })
 
   it('讀取失敗時不影響其他區塊', async () => {
@@ -375,12 +488,13 @@ describe('Dashboard — 策略當日推薦卡', () => {
     vi.mocked(api.screenerCached).mockRejectedValue(new Error('network error'))
     renderDashboard()
 
-    expect(await screen.findByText('目前無法讀取策略選股結果,不影響其他功能使用。')).toBeInTheDocument()
+    expect(await screen.findByText('策略選股結果暫時無法讀取')).toBeInTheDocument()
+    expect(screen.getByText('自選股動態')).toBeInTheDocument()
   })
 })
 
-// 策略計算方式 — 後端 /api/strategies 已帶 description/params/entry_signals,
-// 卡片必須讓使用者看得到, 否則「當日推薦」是一個無法檢驗的黑盒。
+// /api/strategies already carries description, params and entry_signals; the dashboard
+// shows them as a tooltip on the strategy name and leaves the full text to /strategies.
 describe('Dashboard — 策略計算方式', () => {
   const preset = {
     id: 'bollinger_squeeze',
@@ -394,10 +508,10 @@ describe('Dashboard — 策略計算方式', () => {
     stop_loss: 0.08,
   }
 
-  function mockPicks() {
+  function mockPicks(presetOverrides: Record<string, unknown> = {}) {
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(null as any)
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(null as any)
-    vi.mocked(api.screenerStrategies).mockResolvedValue({ presets: [preset], load_errors: [] } as any)
+    vi.mocked(api.screenerStrategies).mockResolvedValue({ presets: [{ ...preset, ...presetOverrides }], load_errors: [] } as any)
     vi.mocked(api.screenerCached).mockResolvedValue({
       as_of: '2026-09-21',
       results: {
@@ -413,20 +527,19 @@ describe('Dashboard — 策略計算方式', () => {
     } as any)
   }
 
-  it('預設收合, 點開後顯示說明、進場訊號、風控與參數', async () => {
+  it('策略名稱的提示帶出說明、進場訊號、風控與參數', async () => {
     mockPicks()
     renderDashboard()
 
-    expect(await screen.findByText('布林收斂突破')).toBeInTheDocument()
-    expect(screen.queryByText(preset.description)).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: '布林收斂突破 的計算方式' }))
-
-    expect(await screen.findByText(preset.description)).toBeInTheDocument()
+    const name = await screen.findByText('布林收斂突破')
+    const title = name.getAttribute('title') ?? ''
+    expect(title).toContain(preset.description)
     // 訊號 id 必須翻成中文, 不可把 signal_* 原樣丟給使用者
-    expect(screen.getByText(/突破布林上軌/)).toBeInTheDocument()
-    expect(screen.getByText(/停損 8\.0%/)).toBeInTheDocument()
-    expect(screen.getByText(/帶寬分位回看天數: 80/)).toBeInTheDocument()
+    expect(title).toMatch(/突破布林上軌/)
+    expect(title).not.toMatch(/signal_/)
+    expect(title).toMatch(/停損 8\.0%/)
+    expect(title).toMatch(/帶寬分位回看天數: 80/)
+    expect(screen.queryByText(preset.description)).not.toBeInTheDocument()
   })
 
   it('個股以名稱呈現, 代號只作為次要資訊', async () => {
@@ -434,75 +547,80 @@ describe('Dashboard — 策略計算方式', () => {
     renderDashboard()
 
     expect(await screen.findByText('台灣類比')).toBeInTheDocument()
-    expect(screen.getByText('3467.TPEX')).toBeInTheDocument()
+    const code = screen.getByTitle('3467.TPEX')
+    expect(code).toHaveTextContent('3467')
+    expect(code).not.toHaveTextContent('.TPEX')
+    expect(within(code).getByTitle('上櫃')).toHaveTextContent('櫃')
     expect(screen.getByRole('button', { name: '查看 台灣類比 走勢' })).toBeInTheDocument()
+  })
+
+  it('不建議的策略在名稱旁標出, 提示寫原因', async () => {
+    mockPicks({ not_recommended: { reason: '回測期望值為負' } })
+    renderDashboard()
+
+    const marker = await screen.findByText('不建議')
+    expect(marker).toHaveAttribute('title', '回測期望值為負')
+    expect(marker.closest('button')).toHaveTextContent('台灣類比')
   })
 })
 
-// 卡片預設每個策略只列 3 檔, 但 /api/screener/cached 回傳的是全部。
-// 沒有展開入口時, 其餘選股在前端記憶體裡卻無處可看。
-describe('Dashboard — 策略選股展開', () => {
-  const rows = Array.from({ length: 5 }, (_, i) => ({
-    symbol: `100${i}.TWSE`,
-    name: `標的${i}`,
-    close: 10 + i,
-    change_pct: 0.01,
-  }))
+describe('Dashboard — 多策略去重與排序', () => {
+  function pick(symbol: string, name: string, change_pct: number, extra: Record<string, unknown> = {}) {
+    return { symbol, name, close: 100, change_pct, ...extra }
+  }
 
-  function mockFive() {
+  function mockResults(results: Record<string, any[]>, presets: { id: string; name: string }[]) {
     vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(null as any)
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(null as any)
-    vi.mocked(api.screenerStrategies).mockResolvedValue({
-      presets: [{ id: 'lorentzian_knn', name: 'Lorentzian KNN 分類' }] as any,
-      load_errors: [],
-    } as any)
+    vi.mocked(api.screenerStrategies).mockResolvedValue({ presets, load_errors: [] } as any)
     vi.mocked(api.screenerCached).mockResolvedValue({
       as_of: '2026-09-21',
-      results: { lorentzian_knn: { total: rows.length, as_of: '2026-09-21', rows } },
-      today_ever_matched: null,
-      today_ever_rows: null,
+      results: Object.fromEntries(Object.entries(results).map(([sid, rows]) => [sid, { total: rows.length, as_of: '2026-09-21', rows }])),
       updated_at: null,
     } as any)
   }
 
-  it('預設只列前 3 檔, 點檔數後列出全部', async () => {
-    mockFive()
+  it('同一檔只列一次, 依選中策略數再依漲跌幅排序, 並列出所有選中策略', async () => {
+    mockResults({
+      a: [pick('1001.TWSE', '甲', 0.01), pick('1002.TWSE', '乙', 0.05), pick('1003.TWSE', '丙', 0.02)],
+      b: [pick('1001.TWSE', '甲', 0.01), pick('1003.TWSE', '丙', 0.02)],
+      c: [pick('1001.TWSE', '甲', 0.01)],
+    }, [{ id: 'a', name: '策略A' }, { id: 'b', name: '策略B' }, { id: 'c', name: '策略C' }])
     renderDashboard()
 
-    expect(await screen.findByText('標的0')).toBeInTheDocument()
-    expect(screen.getByText('標的2')).toBeInTheDocument()
-    expect(screen.queryByText('標的3')).not.toBeInTheDocument()
-    expect(screen.queryByText('標的4')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: '展開 Lorentzian KNN 分類 全部 5 檔' }))
-
-    expect(await screen.findByText('標的3')).toBeInTheDocument()
-    expect(screen.getByText('標的4')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: '收合 Lorentzian KNN 分類 的選股清單' }))
-    expect(screen.queryByText('標的4')).not.toBeInTheDocument()
+    await screen.findByRole('button', { name: '查看 甲 走勢' })
+    const card = screen.getByRole('heading', { name: '多策略共同選中' }).closest('section') as HTMLElement
+    const rows = within(card).getAllByRole('button', { name: /^查看 .* 走勢$/ })
+    expect(rows.map(r => r.getAttribute('aria-label'))).toEqual(['查看 甲 走勢', '查看 丙 走勢', '查看 乙 走勢'])
+    expect(rows[0]).toHaveTextContent('策略A、策略B、策略C')
+    expect(within(rows[0]).getByTitle('3 支策略選中')).toHaveTextContent('3')
+    expect(rows[2]).toHaveTextContent('策略A')
+    expect(rows[2]).not.toHaveTextContent('策略B')
   })
 
-  it('選股數未超過顯示上限時不給展開入口, 避免點了沒反應', async () => {
-    vi.mocked(api.taiwanMarketIntelligence).mockResolvedValue(null as any)
-    vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(null as any)
-    vi.mocked(api.screenerStrategies).mockResolvedValue({
-      presets: [{ id: 'pullback_resume', name: '回檔續勢' }] as any,
-      load_errors: [],
-    } as any)
-    vi.mocked(api.screenerCached).mockResolvedValue({
-      as_of: '2026-09-21',
-      results: { pullback_resume: { total: 2, as_of: '2026-09-21', rows: rows.slice(0, 2) } },
-      today_ever_matched: null,
-      today_ever_rows: null,
-      updated_at: null,
-    } as any)
+  it('最多列 8 檔', async () => {
+    mockResults({
+      a: Array.from({ length: 10 }, (_, i) => pick(`${2000 + i}.TWSE`, `標的${i}`, i / 100)),
+    }, [{ id: 'a', name: '策略A' }])
     renderDashboard()
 
-    expect(await screen.findByText('標的0')).toBeInTheDocument()
-    expect(screen.getByText('標的1')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /展開/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /收合/ })).not.toBeInTheDocument()
+    expect(await screen.findByText('標的9')).toBeInTheDocument()
+    expect(screen.getByText('標的2')).toBeInTheDocument()
+    expect(screen.queryByText('標的1')).not.toBeInTheDocument()
+    expect(screen.queryByText('標的0')).not.toBeInTheDocument()
+    expect(screen.getByText('2026-09-21 · 10 檔')).toBeInTheDocument()
+  })
+
+  it('不同策略給的分級不同時, 列出較強的分級', async () => {
+    mockResults({
+      a: [pick('1001.TWSE', '甲', 0.01, { grade: 'watch', grade_reason: 'outside_top_n' })],
+      b: [pick('1001.TWSE', '甲', 0.01, { grade: 'buy', grade_reason: null })],
+    }, [{ id: 'a', name: '策略A' }, { id: 'b', name: '策略B' }])
+    renderDashboard()
+
+    const row = await screen.findByRole('button', { name: '查看 甲 走勢' })
+    expect(within(row).getByText('買進')).toBeInTheDocument()
+    expect(within(row).queryByText('觀察')).not.toBeInTheDocument()
   })
 })
 
@@ -540,8 +658,12 @@ describe('Dashboard — 策略分級與大盤濾鏡', () => {
     } as any)
   }
 
+  function helpIcon() {
+    return screen.getByTitle(new RegExp(INVESTMENT_DISCLAIMER))
+  }
+
   function statusLine() {
-    return screen.getByText(INVESTMENT_DISCLAIMER).closest('p') as HTMLElement
+    return helpIcon().closest('p') as HTMLElement
   }
 
   it('買進與觀察各自顯示徽章, 觀察的滑鼠提示說明原因', async () => {
@@ -579,7 +701,8 @@ describe('Dashboard — 策略分級與大盤濾鏡', () => {
       '加權指數 2026-09-30 收盤 21000.50 低於 20 日均線 21500.25（價格指數，不含股利）',
     )
     expect(screen.queryByText('買進')).not.toBeInTheDocument()
-    expect(statusLine()).toHaveTextContent('大盤：跌破 20 日均線，買進已降為觀察')
+    expect(statusLine()).toHaveTextContent('大盤跌破 MA20，買進降為觀察')
+    expect(helpIcon().title).toContain('大盤：跌破 20 日均線，買進已降為觀察')
   })
 
   it('未跌破時顯示對應文字並附投資風險提示', async () => {
@@ -587,8 +710,9 @@ describe('Dashboard — 策略分級與大盤濾鏡', () => {
     renderDashboard()
 
     await screen.findByText('買進')
-    expect(statusLine()).toHaveTextContent('大盤：未跌破 20 日均線')
-    expect(statusLine()).toHaveTextContent(INVESTMENT_DISCLAIMER)
+    expect(statusLine()).toHaveTextContent('大盤未跌破 MA20')
+    expect(helpIcon().title).toContain('大盤：未跌破 20 日均線')
+    expect(screen.queryByText(INVESTMENT_DISCLAIMER)).not.toBeInTheDocument()
   })
 
   it('大盤狀態無法判定時說明濾鏡未套用', async () => {
@@ -601,7 +725,8 @@ describe('Dashboard — 策略分級與大盤濾鏡', () => {
     await screen.findByText('買進')
     expect(statusLine()).toHaveTextContent('大盤狀態無法判定，濾鏡未套用')
     expect(screen.getByText('大盤狀態無法判定，濾鏡未套用')).toHaveAttribute('title', '加權指數近 20 個交易日有缺漏')
-    expect(screen.queryByText(/大盤狀態依/)).not.toBeInTheDocument()
+    expect(statusLine()).not.toHaveTextContent('收盤')
+    expect(helpIcon().title).not.toContain('大盤狀態依')
   })
 
   it('MA20 未跌破而 MA60 跌破時並列 MA60 狀態, 分級不變', async () => {
@@ -614,8 +739,9 @@ describe('Dashboard — 策略分級與大盤濾鏡', () => {
     renderDashboard()
 
     expect((await screen.findByText('買進')).closest('button')).toHaveTextContent('微星')
-    expect(statusLine()).toHaveTextContent('大盤：未跌破 20 日均線')
-    expect(statusLine()).toHaveTextContent('加權指數 MA60：跌破（回測大盤濾網依此判斷）')
+    expect(statusLine()).toHaveTextContent('大盤未跌破 MA20')
+    expect(statusLine()).toHaveTextContent('MA60 跌破')
+    expect(helpIcon().title).toContain('加權指數 MA60：跌破（回測大盤濾網依此判斷）')
   })
 
   it('盤中覆蓋的結果註明大盤狀態依哪一天收盤', async () => {
@@ -623,7 +749,8 @@ describe('Dashboard — 策略分級與大盤濾鏡', () => {
     renderDashboard()
 
     await screen.findByText('買進')
-    expect(statusLine()).toHaveTextContent('（大盤狀態依 2026-09-30 收盤）')
+    expect(statusLine()).toHaveTextContent('依 2026-09-30 收盤')
+    expect(helpIcon().title).toContain('大盤狀態依 2026-09-30 收盤')
   })
 
   it('快取為空時仍顯示大盤狀態列', async () => {
@@ -647,6 +774,6 @@ describe('Dashboard — 策略分級與大盤濾鏡', () => {
 
     expect(await screen.findByText('微星')).toBeInTheDocument()
     expect(screen.queryByText('買進')).not.toBeInTheDocument()
-    expect(screen.queryByText(INVESTMENT_DISCLAIMER)).not.toBeInTheDocument()
+    expect(screen.queryByTitle(new RegExp(INVESTMENT_DISCLAIMER))).not.toBeInTheDocument()
   })
 })

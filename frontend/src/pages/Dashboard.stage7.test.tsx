@@ -45,6 +45,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 }))
 
 vi.mock('@/components/StockPreviewDialog', () => ({ StockPreviewDialog: () => null }))
+vi.mock('@/components/monitor/TaiwanIndexBar', () => ({ TaiwanIndexBar: () => null }))
 
 function mockDefaults() {
   vi.mocked(api.taiwanDataStatus).mockResolvedValue(dataStatus() as any)
@@ -98,7 +99,7 @@ describe('Dashboard — 監控小組件的查詢鍵 (B293)', () => {
   })
 })
 
-describe('Dashboard — 策略當日推薦卡的計數與連結 (B295, B296)', () => {
+describe('Dashboard — 多策略共同選中的計數與連結 (B295, B296)', () => {
   it('標頭以去重後的個股數顯示, 不把多支策略的同一檔重複計算', async () => {
     mockDefaults()
     vi.mocked(api.screenerCached).mockResolvedValue({
@@ -115,17 +116,18 @@ describe('Dashboard — 策略當日推薦卡的計數與連結 (B295, B296)', (
     expect(screen.queryByText('2026-09-17 · 3 檔')).not.toBeInTheDocument()
   })
 
-  it('「還有 N 個策略」連到策略庫', async () => {
+  it('超出顯示上限的選股由「查看全部策略」連到策略庫', async () => {
     mockDefaults()
     const results: Record<string, unknown> = {}
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 9; i++) {
       results[`s${i}`] = { total: 1, as_of: '2026-09-17', rows: [pick(`${2300 + i}.TWSE`, `股${i}`)] }
     }
     vi.mocked(api.screenerCached).mockResolvedValue({ as_of: '2026-09-17', results, updated_at: null } as any)
     renderDashboard()
 
-    const link = await screen.findByRole('link', { name: '還有 1 個策略有選股結果 →' })
-    expect(link).toHaveAttribute('href', '/strategies')
+    expect(await screen.findByText('2026-09-17 · 9 檔')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^查看 股\d 走勢$/ })).toHaveLength(8)
+    expect(screen.getByRole('link', { name: '查看全部策略' })).toHaveAttribute('href', '/strategies')
   })
 })
 

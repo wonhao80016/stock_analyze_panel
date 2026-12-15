@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api, type TaiwanRealtimeQuote } from '@/lib/api'
 import { useQuoteStreamStatus } from '@/lib/useQuoteStream'
@@ -57,15 +57,15 @@ async function renderPanel(row: TaiwanRealtimeQuote) {
   vi.mocked(api.watchlistList).mockResolvedValue({ symbols: [{ symbol: row.symbol }] } as never)
   vi.mocked(api.taiwanQuotes).mockResolvedValue({ quotes: [row], count: 1 } as never)
   mountPanel()
-  await screen.findByText(row.symbol)
+  await screen.findByTitle('開啟個股視窗')
 }
 
 describe('TaiwanQuotePanel price-limit labels', () => {
   it('shows the decimal price_limit_pct as a percentage', async () => {
     await renderPanel(quote({ price_limit_pct: 0.1, is_no_limit: false, limit_up: 5695, limit_down: 4665 }))
 
-    expect(screen.getByText('漲停價 (+10%)')).toBeInTheDocument()
-    expect(screen.getByText('跌停價 (-10%)')).toBeInTheDocument()
+    expect(screen.getByText('漲停 +10%')).toBeInTheDocument()
+    expect(screen.getByText('跌停 -10%')).toBeInTheDocument()
     expect(screen.queryByText(/0\.1%/)).not.toBeInTheDocument()
     expect(screen.getByText('5695.00')).toBeInTheDocument()
     expect(screen.getByText('4665.00')).toBeInTheDocument()
@@ -74,34 +74,35 @@ describe('TaiwanQuotePanel price-limit labels', () => {
   it('shows a leveraged ETF as 20%', async () => {
     await renderPanel(quote({ symbol: '00631L.TWSE', name: '元大台灣50正2', price_limit_pct: 0.2, is_no_limit: false }))
 
-    expect(screen.getByText('漲停價 (+20%)')).toBeInTheDocument()
+    expect(screen.getByText('漲停 +20%')).toBeInTheDocument()
   })
 
   it('marks an instrument without limits', async () => {
     await renderPanel(quote({ symbol: '00885.TWSE', name: '富邦越南', price_limit_pct: null, is_no_limit: true }))
 
-    expect(screen.getByText(/^無漲跌幅限制/)).toBeInTheDocument()
-    expect(screen.getByText('漲停價 (無限制)')).toBeInTheDocument()
+    expect(screen.getByText('漲停 無限制')).toBeInTheDocument()
+    expect(screen.getByText('跌停 無限制')).toBeInTheDocument()
   })
 
   it('marks an unknown rule instead of calling it unlimited', async () => {
     await renderPanel(quote({ symbol: '00998A.TPEX', name: '未確認ETF', price_limit_pct: null, is_no_limit: false }))
 
-    expect(screen.getByText('漲跌幅規則未知')).toBeInTheDocument()
-    expect(screen.getByText('漲停價 (未知)')).toBeInTheDocument()
-    expect(screen.queryByText('漲停價 (無限制)')).not.toBeInTheDocument()
+    expect(screen.getByText('漲停 未知')).toBeInTheDocument()
+    expect(screen.getByText('跌停 未知')).toBeInTheDocument()
+    expect(screen.queryByText('漲停 無限制')).not.toBeInTheDocument()
   })
 })
 
 describe('TaiwanQuotePanel intraday volume', () => {
-  it('labels a realtime quote as board-lot volume and shows its missing amount as a dash', async () => {
+  it('notes board-lot volume on the volume label and hides a missing amount', async () => {
     await renderPanel(quote({
       amount: null as never,
       source_meta: { source: 'twse:mis', status: 'realtime', is_stale: false, is_realtime: true } as never,
     }))
 
-    expect(screen.getByText('盤中為整股量（不含零股、鉅額、盤後定價）')).toBeInTheDocument()
-    expect(screen.getByText('成交金額').nextElementSibling).toHaveTextContent('—')
+    expect(screen.getByText('成交量')).toHaveAttribute('title', '盤中為整股量（不含零股、鉅額、盤後定價）')
+    expect(screen.queryByText('盤中為整股量（不含零股、鉅額、盤後定價）')).not.toBeInTheDocument()
+    expect(screen.queryByText('成交金額')).not.toBeInTheDocument()
   })
 
   it('shows an official snapshot without the label', async () => {
@@ -109,7 +110,7 @@ describe('TaiwanQuotePanel intraday volume', () => {
       source_meta: { source: 'twse:official', status: 'official_snapshot', is_stale: false, is_realtime: false } as never,
     }))
 
-    expect(screen.queryByText('盤中為整股量（不含零股、鉅額、盤後定價）')).not.toBeInTheDocument()
+    expect(screen.getByText('成交量')).not.toHaveAttribute('title')
     expect(screen.getByText('成交金額').nextElementSibling).toHaveTextContent('520.00 萬')
   })
 })
@@ -123,7 +124,7 @@ describe('TaiwanQuotePanel selected symbol without a quote (B276)', () => {
 
     expect(await screen.findByText('此標的暫無報價')).toBeInTheDocument()
     expect(screen.queryByTitle('開啟個股視窗')).not.toBeInTheDocument()
-    expect(screen.queryByText('針對此標的建立監控規則')).not.toBeInTheDocument()
+    expect(screen.queryByText('建立監控規則')).not.toBeInTheDocument()
   })
 
   it('builds the rule for the symbol on screen', async () => {
@@ -136,7 +137,7 @@ describe('TaiwanQuotePanel selected symbol without a quote (B276)', () => {
     mountPanel(onAdd)
 
     fireEvent.click(await screen.findByRole('button', { name: /聯發科/ }))
-    fireEvent.click(await screen.findByText('針對此標的建立監控規則'))
+    fireEvent.click(await screen.findByText('建立監控規則'))
 
     expect(onAdd).toHaveBeenCalledTimes(1)
     expect(onAdd.mock.calls[0][0].symbol).toBe('2454.TWSE')
@@ -241,5 +242,38 @@ describe('TaiwanQuotePanel outside the Taiwan session (P3-c)', () => {
 
     expect(vi.mocked(api.taiwanQuotes).mock.calls.length).toBeGreaterThan(beforeOpen)
     expect(screen.getByText('即時行情未開啟，每 10 秒更新一次')).toBeInTheDocument()
+  })
+})
+
+describe('TaiwanQuotePanel terminal layout', () => {
+  it('lists the watchlist vertically and marks the selected row', async () => {
+    vi.mocked(api.watchlistList).mockResolvedValue({ symbols: [{ symbol: '2330.TWSE' }, { symbol: '8069.TPEX' }] } as never)
+    vi.mocked(api.taiwanQuotes).mockResolvedValue({
+      quotes: [quote({ symbol: '2330.TWSE', name: '台積電' }), quote({ symbol: '8069.TPEX', name: '元太', exchange: 'TPEX' })],
+      count: 2,
+    } as never)
+    mountPanel()
+
+    const list = await screen.findByRole('region', { name: '報價清單' })
+    const first = await within(list).findByRole('button', { name: /台積電/ })
+    const second = within(list).getByRole('button', { name: /元太/ })
+    expect(first).toHaveAttribute('aria-current', 'true')
+    expect(second).not.toHaveAttribute('aria-current')
+    expect(within(second).getByTitle('上櫃')).toHaveTextContent('櫃')
+
+    fireEvent.click(second)
+    expect(second).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('heading', { name: '元太' })).toBeInTheDocument()
+    expect(screen.getByTitle('開啟個股視窗')).toHaveTextContent('8069')
+  })
+
+  it('switches the volume unit from the quote header', async () => {
+    await renderPanel(quote({ volume: 32_245_000 }))
+    expect(screen.getByText('成交量').nextElementSibling).toHaveTextContent('32,245 張')
+
+    const units = screen.getByRole('group', { name: '成交量單位' })
+    fireEvent.click(within(units).getByRole('button', { name: '股' }))
+
+    expect(screen.getByText('成交量').nextElementSibling).toHaveTextContent('32,245,000 股')
   })
 })

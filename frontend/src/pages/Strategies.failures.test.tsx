@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Strategies } from './Strategies'
@@ -57,12 +57,17 @@ describe('策略庫 — 計算失敗', () => {
     mockCache({ high_turnover_surge: { error: 'unsupported matrix feature: turnover_rate' } })
     renderPage()
 
-    expect(
-      await screen.findByText('此策略本次計算失敗：unsupported matrix feature: turnover_rate'),
-    ).toBeInTheDocument()
-    expect(screen.getByText('計算失敗')).toBeInTheDocument()
-    expect(screen.getByText('未執行')).toBeInTheDocument()
-    expect(screen.getAllByText(/這支策略本輪沒有執行/)).toHaveLength(1)
+    const failedRow = await screen.findByRole('button', { name: '高換手拉升 的細節' })
+    expect(within(failedRow).getByText('計算失敗')).toHaveAttribute('title', 'unsupported matrix feature: turnover_rate')
+    expect(within(screen.getByRole('button', { name: '超跌反彈 的細節' })).getByText('未執行')).toBeInTheDocument()
+
+    fireEvent.click(failedRow)
+    expect(screen.getByText('此策略本次計算失敗：unsupported matrix feature: turnover_rate')).toBeInTheDocument()
+    expect(screen.queryByText(/這支策略本輪沒有執行/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '超跌反彈 的細節' }))
+    expect(screen.getByText(/這支策略本輪沒有執行/)).toBeInTheDocument()
+    expect(screen.queryByText(/此策略本次計算失敗/)).not.toBeInTheDocument()
   })
 
   it('計算失敗有自己的篩選, 不算進未執行', async () => {

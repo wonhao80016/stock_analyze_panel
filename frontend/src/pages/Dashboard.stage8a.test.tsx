@@ -21,6 +21,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   },
 }))
 
+vi.mock('@/components/monitor/TaiwanIndexBar', () => ({ TaiwanIndexBar: () => null }))
+
 vi.mock('@/components/StockPreviewDialog', () => {
   preview.loads += 1
   return {

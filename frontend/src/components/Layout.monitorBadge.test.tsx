@@ -20,6 +20,7 @@ vi.mock('@/lib/api', () => ({
     intradayRefresh: vi.fn().mockResolvedValue({}),
     authStatus: vi.fn().mockResolvedValue({ configured: true, authenticated: true }),
     authLogout: vi.fn().mockResolvedValue({ ok: true }),
+    taiwanDataStatus: vi.fn().mockResolvedValue({ daily_as_of: null, institutional_as_of: null, margin_as_of: null, daily_status: 'unavailable', institutional_status: 'unavailable', margin_status: 'unavailable' }),
   },
 }))
 

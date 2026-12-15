@@ -48,3 +48,20 @@ describe('limit streak cells carry the indicator date', () => {
     }
   })
 })
+
+describe('symbolCode / MarketMark', () => {
+  it('drops the market suffix', async () => {
+    const { symbolCode } = await import('./primitives')
+    expect(symbolCode('2330.TWSE')).toBe('2330')
+    expect(symbolCode('8069.TPEX')).toBe('8069')
+    expect(symbolCode('t00')).toBe('t00')
+  })
+
+  it('marks TPEX only', async () => {
+    const { MarketMark } = await import('./primitives')
+    const { container, rerender } = render(<MarketMark symbol="8069.TPEX" />)
+    expect(container.textContent).toBe('櫃')
+    rerender(<MarketMark symbol="2330.TWSE" />)
+    expect(container.textContent).toBe('')
+  })
+})

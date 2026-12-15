@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MarketFilterNote, PickGradeBadge } from './PickGrade'
+import { INVESTMENT_DISCLAIMER } from '@/lib/disclaimer'
 
 describe('PickGradeBadge', () => {
   it('tags a limit-up-locked pick without changing its grade', () => {
@@ -112,5 +113,33 @@ describe('MarketFilterNote MA60', () => {
     render(<MarketFilterNote grading={grading} />)
 
     expect(screen.queryByText(/MA60/)).not.toBeInTheDocument()
+  })
+})
+
+describe('MarketFilterNote compact', () => {
+  const regime = {
+    as_of: '2026-09-30', index_symbol: 't00.TWSE', close: 20000, ma: 21000, window: 60,
+    above_ma: false, status: 'ok' as const, reason: null,
+  }
+
+  it('tones only the state words and moves the disclaimer into the info tooltip', () => {
+    render(<MarketFilterNote compact grading={{ top_n: 5, market_filter: 'applied' }} marketRegime={regime} />)
+
+    const states = screen.getAllByText('跌破')
+    expect(states).toHaveLength(2)
+    states.forEach(state => expect(state).toHaveClass('text-warning'))
+    expect(screen.getByText(/買進降為觀察/)).not.toHaveClass('text-warning')
+    expect(screen.queryByText(INVESTMENT_DISCLAIMER)).not.toBeInTheDocument()
+    const help = screen.getByRole('img')
+    expect(help.title).toContain(INVESTMENT_DISCLAIMER)
+    expect(help.title).toContain('大盤：跌破 20 日均線，買進已降為觀察')
+    expect(help.title).toContain('加權指數 MA60：跌破（回測大盤濾網依此判斷）')
+  })
+
+  it('keeps passing states neutral', () => {
+    render(<MarketFilterNote compact grading={{ top_n: 5, market_filter: 'passed' }} marketRegime={{ ...regime, close: 22000, above_ma: true }} />)
+
+    expect(screen.getByText('未跌破')).not.toHaveClass('text-warning')
+    expect(screen.getByText('站上')).not.toHaveClass('text-warning')
   })
 })

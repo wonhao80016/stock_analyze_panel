@@ -1,15 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import {
-  AlertTriangle,
-  Bell,
-  Clock,
-  Flame,
-  X,
-} from 'lucide-react'
+import { AlertTriangle, Bell, Flame, X, type LucideIcon } from 'lucide-react'
 import { api, type AlertEvent } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { useStockPreview } from '@/components/StockPreviewProvider'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 
 import { cn } from '@/lib/cn'
 import { fmtPct } from '@/lib/format'
@@ -18,28 +13,10 @@ interface TaiwanAlertsListProps {
   alerts: AlertEvent[]
 }
 
-const SEVERITY_CONFIG: Record<string, { bar: string; icon: any; iconCls: string; badgeCls: string; label: string }> = {
-  info: {
-    bar: 'bg-accent/40',
-    icon: Bell,
-    iconCls: 'text-accent',
-    badgeCls: 'bg-accent/10 text-accent border-accent/20',
-    label: '一般 (INFO)',
-  },
-  warn: {
-    bar: 'bg-warning',
-    icon: AlertTriangle,
-    iconCls: 'text-warning',
-    badgeCls: 'bg-warning/10 text-warning border-warning/20',
-    label: '提醒 (WARN)',
-  },
-  critical: {
-    bar: 'bg-danger',
-    icon: Flame,
-    iconCls: 'text-danger',
-    badgeCls: 'bg-danger/10 text-danger border-danger/20',
-    label: '緊急 (CRITICAL)',
-  },
+const SEVERITY_CONFIG: Record<string, { bar: string; icon: LucideIcon; iconCls: string; label: string }> = {
+  info: { bar: 'bg-accent/40', icon: Bell, iconCls: 'text-muted', label: '一般' },
+  warn: { bar: 'bg-warning', icon: AlertTriangle, iconCls: 'text-warning', label: '提醒' },
+  critical: { bar: 'bg-danger', icon: Flame, iconCls: 'text-danger', label: '緊急' },
 }
 
 const TAIPEI_ALERT_TIME = new Intl.DateTimeFormat('en-CA', {
@@ -70,78 +47,60 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
   })
 
   if (!alerts || alerts.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-center text-muted">
-        <div className="rounded-full bg-elevated/40 p-3 mb-2">
-          <Bell className="h-6 w-6 text-muted/60" />
-        </div>
-        <p className="text-xs font-medium">尚無即時觸發告警紀錄</p>
-        <p className="text-3xs text-muted mt-0.5">盤中監控規則符合條件時，將第一時間在此處推播</p>
-      </div>
-    )
+    return <p className="text-xs text-muted">尚無觸發記錄，規則符合條件時會列在這裡</p>
   }
 
   return (
-    <div className="space-y-2">
+    <div className="divide-y divide-border">
       {alerts.map((alert, idx) => {
         const recordId = typeof alert.id === 'string' && alert.id ? alert.id : undefined
         const key = recordId ?? `${alert.rule_id || 'rule'}_${alert.ts ?? ''}_${idx}`
         const sev = (alert.severity || 'warn').toLowerCase()
         const sevCfg = SEVERITY_CONFIG[sev] || SEVERITY_CONFIG.warn
         const SevIcon = sevCfg.icon
-        const isTaiwan = alert.symbol?.includes('.TWSE') || alert.symbol?.includes('.TPEX')
 
         return (
           <motion.div
             key={key}
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="group relative flex overflow-hidden rounded-xl border border-border/70 bg-surface/80 shadow-sm hover:border-accent/40 transition-colors p-3 text-xs"
+            className="group relative flex gap-2.5 py-2.5 text-xs first:pt-0 last:pb-0"
           >
-            {/* 左側彩色指示條 */}
-            <div className={cn('absolute left-0 top-0 bottom-0 w-1', sevCfg.bar)} />
+            <div aria-hidden="true" className={cn('w-0.5 shrink-0 rounded-full', sevCfg.bar)} />
 
-            <div className="ml-1.5 flex flex-1 flex-col gap-1">
-              {/* 頂部: 時間、標的、嚴重等級、來源 */}
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1 font-mono text-2xs text-muted" title="台灣時間 (Asia/Taipei)">
-                    <Clock className="h-3 w-3" />
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="font-mono text-2xs tabular-nums text-muted" title="台灣時間 (Asia/Taipei)">
                     {formatAlertTime(alert.ts)}
                   </span>
                   {alert.symbol && (
                     <button
                       type="button"
                       onClick={() => openPreview(alert.symbol!, alert.name ?? undefined)}
-                      className="font-mono font-medium text-accent hover:underline flex items-center gap-0.5 cursor-pointer"
+                      aria-label={alert.name ? `${alert.symbol} ${alert.name}` : alert.symbol}
+                      title={alert.symbol}
+                      className="flex min-w-0 items-center gap-1 hover:text-accent"
                     >
-                      {alert.symbol}
-                      {alert.name && <span className="text-foreground ml-1 font-sans font-medium">({alert.name})</span>}
+                      <span className="font-mono tabular-nums text-foreground">{symbolCode(alert.symbol)}</span>
+                      {alert.name && <span className="truncate text-secondary">{alert.name}</span>}
                     </button>
                   )}
-                  {isTaiwan && (
-                    <span className="rounded bg-elevated px-1 py-0.2 text-3xs font-medium text-secondary border border-border">
-                      台股即時
-                    </span>
-                  )}
+                  {alert.symbol && <MarketMark symbol={alert.symbol} />}
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-3xs font-medium', sevCfg.badgeCls)}>
+                <div className="flex items-center gap-2 text-3xs">
+                  <span className={cn('inline-flex items-center gap-1', sevCfg.iconCls)}>
                     <SevIcon className="h-3 w-3" />
                     {sevCfg.label}
                   </span>
-                  {alert.source && (
-                    <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted">
-                      {alert.source}
-                    </span>
-                  )}
+                  {alert.source && <span className="text-muted">{alert.source}</span>}
                   {recordId && (
                     <button
                       onClick={() => deleteMut.mutate(recordId)}
                       disabled={deleteMut.isPending}
                       title="刪除這筆記錄"
-                      className="inline-flex h-5 w-5 items-center justify-center rounded border border-transparent text-muted opacity-0 transition-[color,border-color,opacity] hover:border-danger/40 hover:text-danger group-hover:opacity-100 cursor-pointer disabled:cursor-not-allowed"
+                      className="inline-flex h-5 w-5 items-center justify-center rounded text-muted opacity-0 transition-[color,opacity] hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 disabled:cursor-not-allowed"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -149,19 +108,15 @@ export function TaiwanAlertsList({ alerts }: TaiwanAlertsListProps) {
                 </div>
               </div>
 
-              {/* 中間: 訊息內文 */}
-              <div className="text-foreground/90 font-medium leading-relaxed my-0.5">
-                {alert.message}
-              </div>
+              <div className="leading-relaxed text-foreground">{alert.message}</div>
 
-              {/* 底部數值標籤 (若有) */}
               {(alert.price != null || alert.change_pct != null) && (
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-2xs text-muted border-t border-border/40 font-mono">
+                <div className="flex flex-wrap items-center gap-3 font-mono text-2xs tabular-nums text-muted">
                   {alert.price != null && (
-                    <span>價格: <strong className="text-foreground font-semibold">{alert.price.toFixed(2)}</strong></span>
+                    <span>價格 <span className="text-foreground">{alert.price.toFixed(2)}</span></span>
                   )}
                   {alert.change_pct != null && (
-                    <span className={alert.change_pct > 0 ? 'text-bull font-semibold' : 'text-bear font-semibold'}>
+                    <span className={alert.change_pct > 0 ? 'text-bull' : alert.change_pct < 0 ? 'text-bear' : 'text-secondary'}>
                       {fmtPct(alert.change_pct)}
                     </span>
                   )}

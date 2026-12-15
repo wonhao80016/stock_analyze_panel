@@ -488,10 +488,12 @@ describe('策略回測工作區', () => {
     expect(screen.getByText('60.00%')).toBeInTheDocument()
     expect(screen.getAllByText('1 筆')).toHaveLength(2)
     expect(screen.getByTestId('equity-chart')).toBeInTheDocument()
-    expect(screen.getByRole('cell', { name: '2330.TWSE' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '2330' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '訊號出場' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: '張數' })).toBeInTheDocument()
     expect(screen.getByText(/年化報酬依回測期間的實際日曆天數以複利換算/)).toBeInTheDocument()
+    expect(screen.getByText(/年化報酬依回測期間/).closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByText('計算說明').tagName).toBe('SUMMARY')
     expect(screen.getByText(/Sharpe 先從每期報酬扣除無風險利率/)).toBeInTheDocument()
     expect(screen.getByText(/每年報酬期數＝報酬期數 ÷（日曆天數 ÷ 365.25）/)).toBeInTheDocument()
     expect(screen.getByText(/本次使用 1.50%/)).toBeInTheDocument()
@@ -532,7 +534,7 @@ describe('策略回測工作區', () => {
     fireEvent.change(screen.getByLabelText('交易單位'), { target: { value: 'board_lot' } })
     submit()
 
-    expect(await screen.findByRole('cell', { name: '0050.TWSE' })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: '0050' })).toBeInTheDocument()
     expect(screen.getByText(/@ 188\.65/)).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: /^5,000\s*→\s*20,000$/ })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: /^5\s*→\s*20$/ })).toBeInTheDocument()
@@ -600,7 +602,7 @@ describe('策略回測工作區', () => {
     fireEvent.change(screen.getByLabelText('交易單位'), { target: { value: 'board_lot' } })
     submit()
 
-    expect(await screen.findByRole('cell', { name: '2330.TWSE' })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: '2330' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '3,000' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '3' })).toBeInTheDocument()
     expect(screen.getAllByRole('cell').filter((cell) => cell.textContent?.includes('→'))).toHaveLength(0)
@@ -632,7 +634,7 @@ describe('策略回測工作區', () => {
     fireEvent.change(screen.getByLabelText('交易單位'), { target: { value: 'odd_lot' } })
     submit()
 
-    expect(await screen.findByRole('cell', { name: '2330.TWSE' })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: '2330' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: '股數' })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: '張數' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('cell', { name: '98' })).toHaveLength(1)
@@ -663,6 +665,47 @@ describe('策略回測工作區', () => {
     await waitUntilReady()
 
     expect(screen.getByText(/買進與賣出各另計 0\.05% 滑價/)).toBeInTheDocument()
+  })
+
+  it('進階設定預設收合, 並在摘要列出目前值', async () => {
+    mockStrategies()
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+
+    const details = screen.getByText('進階設定').closest('details')!
+    expect(details).not.toHaveAttribute('open')
+    expect(details).toContainElement(screen.getByLabelText('佣金折扣'))
+    expect(details).toContainElement(screen.getByLabelText('最低手續費'))
+    expect(details).toContainElement(screen.getByLabelText('最少持有交易日'))
+    expect(details).toContainElement(screen.getByLabelText('ATR 停損倍數'))
+    expect(details).toContainElement(screen.getByLabelText('無風險利率（年）'))
+    expect(screen.getByText('折扣 1・低消 1・持有 ≥1 日・ATR 無')).toBeInTheDocument()
+    expect(screen.queryByText('已調整')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('進階設定'))
+    expect(details).toHaveAttribute('open')
+  })
+
+  it.each([
+    ['佣金折扣', '0.6', '1'],
+    ['最低手續費', '20', '1'],
+    ['最少持有交易日', '2', '1'],
+    ['ATR 停損倍數', '3', ''],
+    ['無風險利率（年）', '0.015', '0'],
+  ])('進階設定的 %s 不是預設值時自動展開且不能收合', async (label, changed, original) => {
+    mockStrategies()
+    renderPage('/backtest?strategy_id=momentum&symbol=2330.TWSE')
+    await waitUntilReady()
+    const details = screen.getByText('進階設定').closest('details')!
+
+    fireEvent.change(screen.getByLabelText(label), { target: { value: changed } })
+    expect(details).toHaveAttribute('open')
+    expect(screen.getByText('已調整')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('進階設定'))
+    expect(details).toHaveAttribute('open')
+
+    fireEvent.change(screen.getByLabelText(label), { target: { value: original } })
+    expect(screen.queryByText('已調整')).not.toBeInTheDocument()
   })
 
   it('期間不足時年化報酬與 Sharpe 顯示為不可計算', async () => {
@@ -801,7 +844,7 @@ describe('策略回測工作區', () => {
 
     expect(await screen.findByText('基準指數報酬')).toBeInTheDocument()
     expect(screen.getByText('基準指數報酬').nextElementSibling).toHaveTextContent('+5.00%')
-    expect(screen.getByText('基準指數報酬').nextElementSibling).toHaveClass('text-danger')
+    expect(screen.getByText('基準指數報酬').nextElementSibling).toHaveClass('text-bull')
     expect(screen.getByText('超額報酬').nextElementSibling).toHaveTextContent('+7.50%')
     expect(screen.getByText(/發行量加權股價指數為價格指數，不含息，以 2025-01-02 收盤為起點；超額報酬＝總報酬－發行量加權股價指數報酬。/)).toBeInTheDocument()
     expect(screen.getByText(/策略報酬含股利而基準不含，相較含息基準，超額報酬每年約高估大盤的股利殖利率/)).toBeInTheDocument()
@@ -980,7 +1023,7 @@ describe('策略回測工作區', () => {
     await waitUntilReady()
     submit()
 
-    expect(await screen.findByText('以下標的未納入回測：0000.TWSE（證券主檔查無）、00998A.TWSE（漲跌幅規則未確認）')).toBeInTheDocument()
+    expect(await screen.findByText('以下標的未納入回測：0000（證券主檔查無）、00998A（漲跌幅規則未確認）')).toBeInTheDocument()
     expect(screen.queryByText(/security_master_missing|price_limit_unknown/)).not.toBeInTheDocument()
   })
 
@@ -1001,7 +1044,7 @@ describe('策略回測工作區', () => {
     await waitUntilReady()
     submit()
 
-    expect(await screen.findByText('以下標的未納入回測：7799.TWSE（上市日不明）')).toBeInTheDocument()
+    expect(await screen.findByText('以下標的未納入回測：7799（上市日不明）')).toBeInTheDocument()
     expect(screen.queryByText(/listing_date_unknown|原因不明/)).not.toBeInTheDocument()
   })
 

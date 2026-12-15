@@ -138,12 +138,16 @@ function renderCard(props: Partial<Parameters<typeof TaiwanPositioning>[0]> = {}
 }
 
 describe('TaiwanPositioning', () => {
-  it('labels the card as current reference with the universe size', () => {
+  it('keeps the universe size and method notes in the 計算說明 disclosure', () => {
     renderCard()
     expect(screen.getByRole('heading', { name: '體質與估值定位' })).toBeInTheDocument()
-    expect(screen.getByText('目前參考')).toBeInTheDocument()
-    expect(screen.getByText(/共 1,850 檔/)).toBeInTheDocument()
-    expect(screen.getByText(/回溯取得，可能為更正後數值/)).toBeInTheDocument()
+    expect(screen.queryByText('目前參考')).toBeNull()
+    const method = screen.getByTestId('positioning-method')
+    expect(method.tagName).toBe('DETAILS')
+    expect(within(method).getByText('計算說明')).toBeInTheDocument()
+    expect(method).toHaveTextContent('共 1,850 檔')
+    expect(method).toHaveTextContent('回溯取得，可能為更正後數值')
+    expect(method).toHaveTextContent('本益比、股價淨值比反向計分')
   })
 
   it('renders dimension grades and five-segment bars', () => {
@@ -254,7 +258,7 @@ describe('TaiwanPositioning industry ranking', () => {
     expect(within(foreign).getByText('-1.20%')).toHaveClass('text-bear')
     expect(within(foreign).getByText('期別混雜')).toBeInTheDocument()
     expect(within(ret).queryByText('期別混雜')).toBeNull()
-    expect(block).toHaveTextContent('投信買賣超為 0')
+    expect(screen.getByTestId('positioning-method')).toHaveTextContent('投信買賣超為 0')
   })
 
   it('leaves the valuation metrics out of the industry section', () => {
@@ -329,6 +333,7 @@ describe('TaiwanPositioning industry ranking', () => {
     renderCard({ response: response({ industry: industry({ applicable: false, not_applicable_reason: 'unclassified', industry: null, members: null, metrics: [], peers: [] }) }) })
     expect(screen.getByTestId('industry-not-applicable')).toHaveTextContent('未分類')
     expect(screen.queryByTestId('industry-peers')).toBeNull()
+    expect(screen.getByTestId('positioning-method')).not.toHaveTextContent('同產業排名第 1 名')
   })
 
   it('links the top peers and a compare page with the stock first', () => {

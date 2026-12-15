@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   FileText,
   Loader2,
-  Scale,
 } from 'lucide-react'
 import {
   api,
@@ -21,7 +20,9 @@ import { formatVolume, useVolumeUnit } from '@/lib/volumeUnit'
 import { useCompareSymbols, MAX_COMPARE_SYMBOLS, MIN_COMPARE_SYMBOLS } from '@/lib/useCompareSymbols'
 import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { DatePicker } from '@/components/DatePicker'
+import { PageHeader } from '@/components/PageHeader'
 
 /** 台股多標的客觀比較頁 (Phase 7G / 7H / 7I)。
  * URL 查詢參數 (?symbols=A,B&date=YYYY-MM-DD) 為選取狀態之唯一真實來源，
@@ -170,61 +171,71 @@ export function TaiwanStockCompare() {
   }, [data, dailyAsOf])
 
   return (
-    <div className="flex flex-col min-h-screen bg-base text-foreground pb-12">
-      {/* 頂部導航列 */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={goBack}
-            className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-base px-2.5 py-1 text-xs font-medium text-muted hover:border-accent/50 hover:text-foreground transition-colors cursor-pointer"
-          >
+    <div className="w-full">
+      <PageHeader
+        title="多股比較"
+        right={
+          <Button variant="ghost" size="sm" onClick={goBack}>
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>返回</span>
-          </button>
-          <div className="h-4 w-px bg-border" />
-          <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-accent" />
-            <span className="text-sm font-semibold">台股多標的客觀比較</span>
-          </div>
-        </div>
-      </div>
+            返回
+          </Button>
+        }
+      />
 
-      <div className="max-w-6xl mx-auto w-full px-4 py-5 space-y-5">
-        {/* 標的選擇器 */}
-        <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-foreground">
-              選擇比較標的（{selected.length}/{MAX_COMPARE_SYMBOLS}，至少需 {MIN_COMPARE_SYMBOLS} 檔）
+      <div className="space-y-4 px-6 py-4">
+        <Card
+          title={<span title="依本機資料計算，不經 AI">比較</span>}
+          description={
+            <span className="tabular-nums">
+              {selected.length}/{MAX_COMPARE_SYMBOLS} 檔，至少 {MIN_COMPARE_SYMBOLS} 檔
             </span>
-          </div>
-
-          {/* 已選標的 chips */}
-          <div className="flex flex-wrap gap-2">
+          }
+          actions={canCompare && (
+            <div className="flex items-center gap-2">
+              <span className="text-2xs text-muted">比較日期</span>
+              <DatePicker
+                value={explicitDate || ''}
+                onChange={v => setDate(v)}
+                max={fmtDate(new Date())}
+                placeholder="最新"
+                align="right"
+              />
+              {explicitDate && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setDate(null)}
+                  title="回到最新模式"
+                  aria-label="回到最新模式"
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
+          )}
+          bodyClassName="space-y-4"
+        >
+          <div className="flex flex-wrap items-center gap-2">
             {selected.map(sym => (
               <span
                 key={sym}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-mono font-medium text-accent"
+                title={sym}
+                className="inline-flex h-7 items-center gap-1.5 rounded-btn border border-accent/40 bg-accent/10 px-2.5 font-mono text-xs font-medium text-accent"
               >
-                {sym}
+                {symbolCode(sym)}
+                <MarketMark symbol={sym} className="font-sans" />
                 <button
                   onClick={() => removeSymbol(sym)}
-                  className="hover:text-danger transition-colors cursor-pointer"
+                  className="transition-colors hover:text-foreground cursor-pointer"
                   aria-label={`移除 ${sym}`}
                 >
                   <X className="h-3 w-3" />
                 </button>
               </span>
             ))}
-            {selected.length === 0 && (
-              <span className="text-2xs text-muted py-1">尚未選擇任何標的，請於下方搜尋新增</span>
-            )}
-          </div>
-
-          {/* 搜尋新增 */}
-          {canAddMore && (
-            <div className="relative">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
+            {canAddMore && (
+              <div className="relative min-w-[200px] flex-1">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -234,328 +245,290 @@ export function TaiwanStockCompare() {
                   }}
                   onFocus={() => setIsSearchOpen(true)}
                   placeholder="搜尋台股代號或名稱以加入比較..."
-                  className="w-full rounded-lg border border-border bg-base pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                  className="h-7 w-full rounded-input border border-border bg-base pl-8 pr-3 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
                 />
-              </div>
-              {isSearchOpen && searchQuery.trim() && (
-                <div className="absolute top-full left-0 mt-1.5 w-full max-h-72 overflow-y-auto rounded-xl border border-border bg-elevated p-1.5 shadow-2xl z-50">
-                  {searchQueryResult.isLoading && (
-                    <div className="p-4 text-center text-xs text-muted">搜尋中...</div>
-                  )}
-                  {searchQueryResult.data?.results?.length === 0 && (
-                    <div className="p-4 text-center text-xs text-muted">查無符合標的</div>
-                  )}
-                  {searchQueryResult.data?.results?.map((item: TaiwanSearchResult) => (
-                    <button
-                      key={item.symbol}
-                      onClick={() => handleAddSymbol(item.symbol)}
-                      disabled={selected.includes(item.symbol.toUpperCase())}
-                      className="flex w-full items-center justify-between rounded-lg p-2 text-left hover:bg-surface transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-medium text-accent">{item.symbol}</span>
-                        <span className="text-xs font-medium text-foreground">{item.name}</span>
-                      </div>
-                      <span className="text-3xs text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* 確定性比較表 */}
-        {canCompare && (
-          <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-foreground">確定性客觀比較（純本地計算，非 AI）</h3>
-              <div className="flex items-center gap-1.5">
-                <span className="text-2xs text-muted">比較日期</span>
-                <DatePicker
-                  value={explicitDate || ''}
-                  onChange={v => setDate(v)}
-                  max={fmtDate(new Date())}
-                  placeholder="最新"
-                  align="right"
-                />
-                {explicitDate && (
-                  <button
-                    type="button"
-                    onClick={() => setDate(null)}
-                    title="回到最新模式"
-                    className="rounded-lg border border-border/60 bg-base p-1 text-muted hover:border-accent/50 hover:text-accent transition-colors cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {comparisonQuery.isLoading && (
-              <div className="py-8 text-center text-xs text-muted">載入比較資料中...</div>
-            )}
-            {comparisonQuery.isError && (
-              <div className="p-3 bg-danger/5 border border-danger/30 rounded-lg text-xs text-danger flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{comparisonErrorMessage}</span>
-              </div>
-            )}
-
-            {data && (
-              <>
-                {data.unsupported_symbols.length > 0 && (
-                  <div className="p-2.5 bg-warning/5 border border-warning/30 rounded-lg text-2xs text-warning">
-                    無法解析之代碼：{data.unsupported_symbols.join(', ')}
+                {isSearchOpen && searchQuery.trim() && (
+                  <div className="absolute left-0 top-full z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-card border border-border bg-elevated p-1 shadow-lg">
+                    {searchQueryResult.isLoading && (
+                      <div className="p-4 text-center text-xs text-muted">搜尋中...</div>
+                    )}
+                    {searchQueryResult.data?.results?.length === 0 && (
+                      <div className="p-4 text-center text-xs text-muted">查無符合標的</div>
+                    )}
+                    {searchQueryResult.data?.results?.map((item: TaiwanSearchResult) => (
+                      <button
+                        key={item.symbol}
+                        onClick={() => handleAddSymbol(item.symbol)}
+                        disabled={selected.includes(item.symbol.toUpperCase())}
+                        className="flex w-full items-center justify-between rounded-md p-2 text-left transition-colors hover:bg-surface cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span title={item.symbol} className="font-mono text-xs font-medium text-accent">{symbolCode(item.symbol)}</span>
+                          <span className="text-xs font-medium text-foreground">{item.name}</span>
+                        </div>
+                        <span className="text-3xs text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
+                      </button>
+                    ))}
                   </div>
                 )}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs border-collapse min-w-[600px]">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="sticky left-0 bg-surface text-left py-2 pr-3 font-semibold text-muted min-w-[140px]">
-                          比較維度
-                        </th>
-                        {data.instruments.map(inst => (
-                          <th key={inst.symbol} className="text-left py-2 px-3 font-mono font-medium text-foreground min-w-[140px]">
-                            <div>{inst.context.identity.name}</div>
-                            <div className="text-3xs text-muted font-normal">{inst.symbol}</div>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/40">
-                      <tr>
-                        <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">標的類型</td>
-                        {data.instruments.map(inst => (
-                          <td key={inst.symbol} className="py-2 px-3">
-                            {inst.context.identity.instrument_type === 'etf' ? 'ETF' : '股票'}
-                            {inst.context.etf_context.leverage_multiplier != null && (
-                              <span className="ml-1 text-3xs text-muted">
-                                (槓桿 {inst.context.etf_context.leverage_multiplier}x)
-                              </span>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">收盤價</td>
-                        {data.instruments.map(inst => (
-                          <td key={inst.symbol} className="py-2 px-3 font-mono">
-                            {fmtNum(inst.context.price_context.close)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">5 日報酬率</td>
-                        {data.instruments.map(inst => (
-                          <td key={inst.symbol} className="py-2 px-3 font-mono">
-                            {fmtPct(inst.context.price_context.return_5d)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">20 日報酬率</td>
-                        {data.instruments.map(inst => (
-                          <td key={inst.symbol} className="py-2 px-3 font-mono">
-                            {fmtPct(inst.context.price_context.return_20d)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">RSI(14)</td>
-                        {data.instruments.map(inst => (
-                          <td key={inst.symbol} className="py-2 px-3 font-mono">
-                            {fmtNum(inst.context.technical_context.rsi14)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">外資買賣超 (1日)</td>
-                        {data.instruments.map(inst => (
-                          <td key={inst.symbol} className="py-2 px-3 font-mono">
-                            {inst.context.institutional_context.foreign_net_1d == null
-                              ? NO_DATA
-                              : formatVolume(inst.context.institutional_context.foreign_net_1d, volumeUnit)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">本益比 (PE)</td>
-                        {data.instruments.map(inst => (
-                          <td key={inst.symbol} className="py-2 px-3 font-mono">
-                            {inst.context.fundamentals_context.status === 'not_applicable'
-                              ? 'ETF 不適用'
-                              : fmtNum(inst.context.fundamentals_context.pe)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">異常訊號數</td>
-                        {data.instruments.map(inst => (
-                          <td key={inst.symbol} className="py-2 px-3 font-mono">
-                            {inst.diagnostic_item == null ? '未評估' : inst.diagnostic_item.signal_count}
-                          </td>
-                        ))}
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                {freshnessCaption && (
-                  <p
-                    className={cn(
-                      'text-3xs',
-                      freshnessCaption.tone === 'amber' ? 'text-warning' : 'text-muted',
-                    )}
-                  >
-                    {freshnessCaption.text}（所有標的共用同一交易日資料，無前視偏誤）
-                  </p>
-                )}
-              </>
+              </div>
             )}
           </div>
-        )}
 
-        {!canCompare && (
-          <div className="py-10 text-center text-xs text-muted border border-dashed border-border/40 rounded-2xl bg-surface/40">
-            請至少選擇 {MIN_COMPARE_SYMBOLS} 檔標的以開始比較
-          </div>
-        )}
+          {!canCompare && (
+            <p className="py-8 text-center text-xs text-muted">
+              {selected.length === 0 ? '尚未選擇標的，' : ''}至少選擇 {MIN_COMPARE_SYMBOLS} 檔標的以開始比較
+            </p>
+          )}
 
-        {/* AI 客觀比較卡片 (獨立於確定性比較，需使用者主動觸發) */}
+          {canCompare && comparisonQuery.isLoading && (
+            <div className="py-8 text-center text-xs text-muted">載入比較資料中...</div>
+          )}
+          {canCompare && comparisonQuery.isError && (
+            <div className="flex items-center gap-2 rounded-md border border-danger/30 bg-danger/5 p-3 text-xs text-danger">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{comparisonErrorMessage}</span>
+            </div>
+          )}
+
+          {canCompare && data && (
+            <>
+              {data.unsupported_symbols.length > 0 && (
+                <p className="rounded-md border border-warning/30 bg-warning/5 p-2 text-2xs text-warning">
+                  無法解析之代碼：{data.unsupported_symbols.join(', ')}
+                </p>
+              )}
+              <div className="-mx-5 overflow-x-auto px-5">
+                <table className="w-full min-w-[600px] border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="sticky left-0 min-w-[140px] bg-surface py-2 pr-3 text-left font-medium text-muted">
+                        比較維度
+                      </th>
+                      {data.instruments.map(inst => (
+                        <th key={inst.symbol} className="min-w-[140px] px-3 py-2 text-left font-medium text-foreground">
+                          <div>{inst.context.identity.name}</div>
+                          <div title={inst.symbol} className="flex items-center gap-1 font-mono text-3xs font-normal text-muted">
+                            {symbolCode(inst.symbol)}
+                            <MarketMark symbol={inst.symbol} className="font-sans" />
+                          </div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/40">
+                    <tr>
+                      <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">標的類型</td>
+                      {data.instruments.map(inst => (
+                        <td key={inst.symbol} className="px-3 py-2">
+                          {inst.context.identity.instrument_type === 'etf' ? 'ETF' : '股票'}
+                          {inst.context.etf_context.leverage_multiplier != null && (
+                            <span className="ml-1 text-3xs text-muted">
+                              (槓桿 {inst.context.etf_context.leverage_multiplier}x)
+                            </span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">收盤價</td>
+                      {data.instruments.map(inst => (
+                        <td key={inst.symbol} className="px-3 py-2 font-mono tabular-nums">
+                          {fmtNum(inst.context.price_context.close)}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">5 日報酬率</td>
+                      {data.instruments.map(inst => (
+                        <td key={inst.symbol} className="px-3 py-2 font-mono tabular-nums">
+                          {fmtPct(inst.context.price_context.return_5d)}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">20 日報酬率</td>
+                      {data.instruments.map(inst => (
+                        <td key={inst.symbol} className="px-3 py-2 font-mono tabular-nums">
+                          {fmtPct(inst.context.price_context.return_20d)}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">RSI(14)</td>
+                      {data.instruments.map(inst => (
+                        <td key={inst.symbol} className="px-3 py-2 font-mono tabular-nums">
+                          {fmtNum(inst.context.technical_context.rsi14)}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">外資買賣超 (1日)</td>
+                      {data.instruments.map(inst => (
+                        <td key={inst.symbol} className="px-3 py-2 font-mono tabular-nums">
+                          {inst.context.institutional_context.foreign_net_1d == null
+                            ? NO_DATA
+                            : formatVolume(inst.context.institutional_context.foreign_net_1d, volumeUnit)}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">本益比 (PE)</td>
+                      {data.instruments.map(inst => (
+                        <td key={inst.symbol} className="px-3 py-2 font-mono tabular-nums">
+                          {inst.context.fundamentals_context.status === 'not_applicable'
+                            ? 'ETF 不適用'
+                            : fmtNum(inst.context.fundamentals_context.pe)}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="sticky left-0 bg-surface py-2 pr-3 text-muted">異常訊號數</td>
+                      {data.instruments.map(inst => (
+                        <td key={inst.symbol} className="px-3 py-2 font-mono tabular-nums">
+                          {inst.diagnostic_item == null ? '未評估' : inst.diagnostic_item.signal_count}
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              {freshnessCaption && (
+                <p
+                  className={cn(
+                    'text-2xs tabular-nums',
+                    freshnessCaption.tone === 'amber' ? 'text-warning' : 'text-muted',
+                  )}
+                >
+                  {freshnessCaption.text}・所有標的共用同一交易日資料
+                </p>
+              )}
+            </>
+          )}
+        </Card>
+
         {canCompare && data && (
           <Card
-            title="AI 客觀比較報告"
+            title="AI 解讀"
             icon={FileText}
-            description={
-              <>
-                僅依上方確定性資料進行客觀比較解讀，絕不給予優劣排序或投資建議
-                <span className="ml-2 font-mono text-2xs text-muted">無優劣排序、無投資建議</span>
-              </>
-            }
+            description="只依上表資料，不排序、不給建議"
             actions={
               <Button variant="primary" size="sm" onClick={handleGenerateAiComparison} disabled={isAiLoading}>
                 {isAiLoading ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    正在客觀比較中...
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    生成中
                   </>
                 ) : (
-                  aiComparison ? '重新生成 AI 客觀比較' : '生成 AI 客觀比較'
+                  aiComparison ? '重新生成' : '生成 AI 解讀'
                 )}
               </Button>
             }
             bodyClassName="space-y-4"
           >
             {aiError && (
-              <div className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-xs text-danger flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
+              <div className="flex items-center gap-2 rounded-md border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>{aiError}</span>
               </div>
             )}
 
             {!aiComparison && !isAiLoading && !aiError && (
-              <div className="py-8 text-center text-xs">
-                <FileText className="w-6 h-6 mx-auto mb-2 text-muted" strokeWidth={1.5} />
-                <p className="font-medium text-secondary">尚未生成 AI 客觀比較</p>
-                <p className="text-2xs text-muted mt-1">點擊上方按鈕以進行封閉事實邊界之客觀比較解讀 (不自動呼叫)</p>
-              </div>
+              <p className="py-6 text-center text-xs text-muted">尚未生成 AI 解讀</p>
             )}
 
             {aiComparison && (
               <div className="space-y-4 text-xs">
-                <div className="bg-base p-3.5 rounded-lg border border-border">
-                  <span className="text-xs font-semibold text-foreground block mb-1">比較摘要</span>
-                  <p className="text-foreground leading-relaxed text-xs">{aiComparison.comparison_overview}</p>
-                </div>
+                <section>
+                  <h3 className="mb-1 text-xs font-medium text-foreground">比較摘要</h3>
+                  <p className="leading-relaxed text-foreground">{aiComparison.comparison_overview}</p>
+                </section>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {aiComparison.price_technical_comparison && (
-                    <div className="bg-base p-3 rounded-lg border border-border">
-                      <span className="text-xs font-semibold text-foreground block mb-1">量價與技術位階比較</span>
-                      <p className="text-foreground text-2xs leading-normal">{aiComparison.price_technical_comparison}</p>
-                    </div>
-                  )}
-                  {aiComparison.institutional_comparison && (
-                    <div className="bg-base p-3 rounded-lg border border-border">
-                      <span className="text-xs font-semibold text-foreground block mb-1">三大法人籌碼比較</span>
-                      <p className="text-foreground text-2xs leading-normal">{aiComparison.institutional_comparison}</p>
-                    </div>
-                  )}
-                  {aiComparison.margin_comparison && (
-                    <div className="bg-base p-3 rounded-lg border border-border">
-                      <span className="text-xs font-semibold text-foreground block mb-1">融資融券比較</span>
-                      <p className="text-foreground text-2xs leading-normal">{aiComparison.margin_comparison}</p>
-                    </div>
-                  )}
-                  {aiComparison.fundamentals_comparison && (
-                    <div className="bg-base p-3 rounded-lg border border-border">
-                      <span className="text-xs font-semibold text-foreground block mb-1">基本面 / ETF 屬性比較</span>
-                      <p className="text-foreground text-2xs leading-normal">{aiComparison.fundamentals_comparison}</p>
-                    </div>
-                  )}
-                  {aiComparison.abnormal_diagnostics_comparison && (
-                    <div className="bg-base p-3 rounded-lg border border-border md:col-span-2">
-                      <span className="text-xs font-semibold text-foreground block mb-1">異常訊號比較</span>
-                      <p className="text-foreground text-2xs leading-normal">{aiComparison.abnormal_diagnostics_comparison}</p>
-                    </div>
-                  )}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {aiComparison.price_technical_comparison && (
+                  <section>
+                    <h3 className="mb-1 text-xs font-medium text-foreground">量價與技術位階比較</h3>
+                    <p className="text-xs leading-relaxed text-secondary">{aiComparison.price_technical_comparison}</p>
+                  </section>
+                )}
+                {aiComparison.institutional_comparison && (
+                  <section>
+                    <h3 className="mb-1 text-xs font-medium text-foreground">三大法人籌碼比較</h3>
+                    <p className="text-xs leading-relaxed text-secondary">{aiComparison.institutional_comparison}</p>
+                  </section>
+                )}
+                {aiComparison.margin_comparison && (
+                  <section>
+                    <h3 className="mb-1 text-xs font-medium text-foreground">融資融券比較</h3>
+                    <p className="text-xs leading-relaxed text-secondary">{aiComparison.margin_comparison}</p>
+                  </section>
+                )}
+                {aiComparison.fundamentals_comparison && (
+                  <section>
+                    <h3 className="mb-1 text-xs font-medium text-foreground">基本面 / ETF 屬性比較</h3>
+                    <p className="text-xs leading-relaxed text-secondary">{aiComparison.fundamentals_comparison}</p>
+                  </section>
+                )}
+                {aiComparison.abnormal_diagnostics_comparison && (
+                  <section className="md:col-span-2">
+                    <h3 className="mb-1 text-xs font-medium text-foreground">異常訊號比較</h3>
+                    <p className="text-xs leading-relaxed text-secondary">{aiComparison.abnormal_diagnostics_comparison}</p>
+                  </section>
+                )}
                 </div>
 
                 {aiComparison.key_observations.length > 0 && (
-                  <div className="bg-base p-3.5 rounded-lg border border-border space-y-2">
-                    <span className="text-xs font-semibold text-foreground block">重點客觀比較觀察</span>
-                    <div className="space-y-2">
+                  <section>
+                    <h3 className="mb-2 text-xs font-medium text-foreground">重點客觀比較觀察</h3>
+                    <ul className="divide-y divide-border/60">
                       {aiComparison.key_observations.map((obs, idx) => (
-                        <div key={idx} className="flex flex-col gap-1 bg-surface p-2 rounded border border-border">
-                          <span className="text-foreground text-xs leading-normal">{obs.text}</span>
-                          <div className="flex flex-wrap gap-1 mt-0.5">
+                        <li key={idx} className="space-y-1 py-2">
+                          <p className="leading-relaxed text-foreground">{obs.text}</p>
+                          <div className="flex flex-wrap gap-1">
                             {obs.evidence_refs.map((ref, rIdx) => (
-                              <span key={rIdx} className="text-3xs font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
+                              <span key={rIdx} className="rounded border border-border px-1.5 font-mono text-3xs text-secondary">
                                 證據: {ref}
                               </span>
                             ))}
                           </div>
-                        </div>
+                        </li>
                       ))}
-                    </div>
-                  </div>
+                    </ul>
+                  </section>
                 )}
 
                 {aiComparison.risk_factors.length > 0 && (
-                  <div className="bg-base p-3.5 rounded-lg border border-border space-y-2">
-                    <span className="text-xs font-semibold text-foreground block">數據揭示之風險特徵</span>
-                    <div className="space-y-2">
+                  <section>
+                    <h3 className="mb-2 text-xs font-medium text-foreground">數據揭示之風險特徵</h3>
+                    <ul className="divide-y divide-border/60">
                       {aiComparison.risk_factors.map((rsk, idx) => (
-                        <div key={idx} className="flex flex-col gap-1 bg-surface p-2 rounded border border-border">
-                          <span className="text-foreground text-xs leading-normal">{rsk.text}</span>
-                          <div className="flex flex-wrap gap-1 mt-0.5">
+                        <li key={idx} className="space-y-1 py-2">
+                          <p className="leading-relaxed text-foreground">{rsk.text}</p>
+                          <div className="flex flex-wrap gap-1">
                             {rsk.evidence_refs.map((ref, rIdx) => (
-                              <span key={rIdx} className="text-3xs font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
+                              <span key={rIdx} className="rounded border border-border px-1.5 font-mono text-3xs text-secondary">
                                 依據: {ref}
                               </span>
                             ))}
                           </div>
-                        </div>
+                        </li>
                       ))}
-                    </div>
-                  </div>
+                    </ul>
+                  </section>
                 )}
 
                 {aiComparison.missing_information.length > 0 && (
-                  <div className="bg-base p-2.5 rounded-lg border border-border text-2xs text-muted">
-                    <span className="text-xs font-semibold text-foreground block mb-1">系統數據覆蓋度說明</span>
-                    <ul className="list-disc list-inside space-y-0.5 font-mono text-3xs">
+                  <section className="text-2xs text-muted">
+                    <h3 className="mb-1 text-xs font-medium text-foreground">系統數據覆蓋度說明</h3>
+                    <ul className="list-inside list-disc space-y-0.5">
                       {aiComparison.missing_information.map((item, idx) => (
                         <li key={idx}>{item}</li>
                       ))}
                     </ul>
-                  </div>
+                  </section>
                 )}
 
-                <div className="p-2.5 border border-border rounded text-3xs text-muted text-center">
-                  {aiComparison.disclaimer}
-                </div>
+                <p className="border-t border-border pt-3 text-3xs text-muted">{aiComparison.disclaimer}</p>
               </div>
             )}
           </Card>

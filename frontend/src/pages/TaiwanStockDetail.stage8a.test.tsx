@@ -69,11 +69,11 @@ function dataStatus(asOf: string) {
   return { daily_as_of: asOf, institutional_as_of: asOf, margin_as_of: asOf }
 }
 
-function renderDetail(symbol = '2330.TWSE') {
+function renderDetail(symbol = '2330.TWSE', tab?: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/stocks/${symbol}`]}>
+      <MemoryRouter initialEntries={[`/stocks/${symbol}${tab ? `?tab=${tab}` : ''}`]}>
         <Routes>
           <Route path="/stocks/:symbol" element={<TaiwanStockDetail />} />
         </Routes>
@@ -120,7 +120,7 @@ describe('positioning is asked for ordinary stocks only', () => {
       identity: { symbol: '2330.TWSE', code: '2330', name: '台積電', exchange: 'TWSE', instrument_type: 'etf', is_supported: true },
     } as any)
     vi.mocked(api.taiwanDataStatus).mockResolvedValue(dataStatus('2026-10-20') as any)
-    renderDetail()
+    renderDetail('2330.TWSE', 'fundamentals')
     await screen.findByRole('heading', { name: '台積電' })
     await act(async () => {})
 
@@ -135,7 +135,7 @@ describe('positioning is asked for ordinary stocks only', () => {
       identity: { symbol: 't00.TWSE', code: 't00', name: '發行量加權股價指數', exchange: 'TWSE', instrument_type: 'index', is_supported: true },
     } as any)
     vi.mocked(api.taiwanDataStatus).mockResolvedValue(dataStatus('2026-10-20') as any)
-    renderDetail('t00.TWSE')
+    renderDetail('t00.TWSE', 'fundamentals')
     await screen.findByRole('heading', { name: '發行量加權股價指數' })
     await act(async () => {})
 
@@ -151,7 +151,7 @@ describe('signal statistics are asked for listings only', () => {
       identity: { symbol: '2330.TWSE', code: '2330', name: '台積電', exchange: 'TWSE', instrument_type: 'etf', is_supported: true },
     } as any)
     vi.mocked(api.taiwanDataStatus).mockResolvedValue(dataStatus('2026-10-20') as any)
-    renderDetail()
+    renderDetail('2330.TWSE', 'signals')
     await screen.findByRole('heading', { name: '台積電' })
 
     await vi.waitFor(() => expect(api.taiwanSignalStats).toHaveBeenCalledWith('2330.TWSE'))
@@ -164,7 +164,7 @@ describe('signal statistics are asked for listings only', () => {
       identity: { symbol: 't00.TWSE', code: 't00', name: '發行量加權股價指數', exchange: 'TWSE', instrument_type: 'index', is_supported: true },
     } as any)
     vi.mocked(api.taiwanDataStatus).mockResolvedValue(dataStatus('2026-10-20') as any)
-    renderDetail('t00.TWSE')
+    renderDetail('t00.TWSE', 'signals')
     await screen.findByRole('heading', { name: '發行量加權股價指數' })
     await act(async () => {})
 
@@ -174,14 +174,14 @@ describe('signal statistics are asked for listings only', () => {
 })
 
 describe('B064 detail refresh after the post-close publication', () => {
-  async function afterClose(nextAsOf: string) {
+  async function afterClose(nextAsOf: string, tab?: string) {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(new Date('2026-10-21T12:00:00Z'))
     vi.mocked(api.taiwanStockDetail).mockResolvedValue(detail('closed') as any)
     vi.mocked(api.taiwanDataStatus)
       .mockResolvedValueOnce(dataStatus('2026-10-20') as any)
       .mockResolvedValue(dataStatus(nextAsOf) as any)
-    renderDetail()
+    renderDetail('2330.TWSE', tab)
     await screen.findByRole('heading', { name: '台積電' })
     await vi.waitFor(() => expect(api.taiwanDataStatus).toHaveBeenCalledTimes(1))
     await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
@@ -196,34 +196,47 @@ describe('B064 detail refresh after the post-close publication', () => {
   })
 
   it('reloads the current signals when a dataset date moves', async () => {
-    await afterClose('2026-10-21')
+    await afterClose('2026-10-21', 'signals')
 
     await vi.waitFor(() => expect(api.taiwanCurrentSignals).toHaveBeenCalledTimes(2))
   })
 
   it('reloads the positioning when a dataset date moves', async () => {
-    await afterClose('2026-10-21')
+    await afterClose('2026-10-21', 'fundamentals')
 
     await vi.waitFor(() => expect(api.taiwanPositioning).toHaveBeenCalledTimes(2))
   })
 
   it('reloads the signal statistics when a dataset date moves', async () => {
-    await afterClose('2026-10-21')
+    await afterClose('2026-10-21', 'signals')
 
     await vi.waitFor(() => expect(api.taiwanSignalStats).toHaveBeenCalledTimes(2))
   })
 
   it('keeps the signal statistics when nothing new was published', async () => {
-    await afterClose('2026-10-20')
+    await afterClose('2026-10-20', 'signals')
 
     expect(api.taiwanSignalStats).toHaveBeenCalledTimes(1)
   })
 
   it('stays quiet when nothing new was published', async () => {
-    await afterClose('2026-10-20')
+    await afterClose('2026-10-20', 'signals')
 
     expect(api.taiwanStockDetail).toHaveBeenCalledTimes(1)
     expect(api.taiwanCurrentSignals).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the positioning when nothing new was published', async () => {
+    await afterClose('2026-10-20', 'fundamentals')
+
     expect(api.taiwanPositioning).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks a closed tab stale without asking until it opens', async () => {
+    await afterClose('2026-10-21')
+
+    await vi.waitFor(() => expect(api.taiwanStockDetail).toHaveBeenCalledTimes(2))
+    expect(api.taiwanCurrentSignals).not.toHaveBeenCalled()
+    expect(api.taiwanPositioning).not.toHaveBeenCalled()
   })
 })

@@ -199,7 +199,7 @@ describe('RuleEditor — 分時訊號能力、指數切換與成交量單位', (
 
     fireEvent.click(screen.getByRole('button', { name: '指數' }))
     fireEvent.change(screen.getByPlaceholderText('搜尋代號或名稱新增標的…'), { target: { value: 'IX' } })
-    fireEvent.click(await screen.findByRole('button', { name: /IX0001\.TWSE/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /IX0001/ }))
     fireEvent.click(screen.getByRole('button', { name: '儲存' }))
 
     await waitFor(() => expect(monitorRuleSave).toHaveBeenCalledTimes(1))
@@ -230,7 +230,7 @@ describe('RuleEditor — 分時訊號能力、指數切換與成交量單位', (
     expect(fieldOptions).not.toContain('vol_ratio_5d')
 
     fireEvent.change(screen.getByPlaceholderText('搜尋代號或名稱新增標的…'), { target: { value: 't00' } })
-    fireEvent.click(await screen.findByRole('button', { name: /t00\.TWSE/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /t00/ }))
     fireEvent.click(screen.getByRole('button', { name: '儲存' }))
 
     await waitFor(() => expect(monitorRuleSave).toHaveBeenCalledTimes(1))
@@ -256,7 +256,7 @@ describe('RuleEditor — 分時訊號能力、指數切換與成交量單位', (
     fireEvent.click(screen.getByRole('button', { name: '指數' }))
     expect(screen.queryByRole('button', { name: '接近漲停' })).toBeNull()
     fireEvent.change(screen.getByPlaceholderText('搜尋代號或名稱新增標的…'), { target: { value: 't00' } })
-    fireEvent.click(await screen.findByRole('button', { name: /t00\.TWSE/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /t00/ }))
     fireEvent.click(screen.getByRole('button', { name: '儲存' }))
 
     await waitFor(() => expect(monitorRuleSave).toHaveBeenCalledTimes(1))

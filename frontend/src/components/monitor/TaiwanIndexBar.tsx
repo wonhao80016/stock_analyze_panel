@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { TrendingDown, TrendingUp } from 'lucide-react'
 import { api, type TaiwanRealtimeQuote } from '@/lib/api'
 
 import { QK } from '@/lib/queryKeys'
@@ -32,7 +31,6 @@ function IndexCard({ symbol, quote }: { symbol: string; quote?: TaiwanRealtimeQu
     : isDown
       ? 'text-bear'
       : 'text-foreground'
-  const bgCls = isUp ? 'bg-bull/10' : isDown ? 'bg-bear/10' : 'bg-surface'
 
   return (
     <button
@@ -40,24 +38,21 @@ function IndexCard({ symbol, quote }: { symbol: string; quote?: TaiwanRealtimeQu
       onClick={() => openPreview(symbol, quote?.name || FALLBACK_NAMES[symbol])}
       aria-label={`查看 ${quote?.name || FALLBACK_NAMES[symbol] || symbol}`}
       className={cn(
-        'flex flex-1 min-w-[220px] items-center gap-3 rounded-lg border border-border/80 px-3 py-1.5 text-left transition-colors hover:border-primary/60 cursor-pointer',
-        bgCls,
+        'flex min-w-0 grow basis-[27.5rem] flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-border bg-surface px-4 py-2 text-left transition-colors duration-150 ease-smooth hover:bg-elevated',
       )}
     >
       <span className="shrink-0 text-xs font-medium text-foreground">
         {quote?.name || FALLBACK_NAMES[symbol] || symbol}
       </span>
-      <span className={cn('font-mono text-base font-semibold tabular-nums', colorCls)}>
+      <span className={cn('font-mono text-base tabular-nums', colorCls)}>
         {formatPoints(quote?.last_price)}
       </span>
-      <span className={cn('font-mono text-2xs', colorCls)}>
+      <span className={cn('font-mono text-2xs tabular-nums', colorCls)}>
         {change > 0 ? '+' : ''}{formatPoints(quote?.change)}
         {' '}
         {(quote?.change_pct ?? 0) > 0 ? '+' : ''}
         {quote?.change_pct != null ? `${quote.change_pct.toFixed(2)}%` : '--'}
       </span>
-      {isUp && <TrendingUp className={cn('h-3.5 w-3.5 shrink-0', colorCls)} />}
-      {isDown && <TrendingDown className={cn('h-3.5 w-3.5 shrink-0', colorCls)} />}
       <span className="ml-auto flex shrink-0 items-center gap-2">
         {quote?.source_meta
           ? <DataQualityBadge meta={quote.source_meta} quoteTime={quote.quote_time} />
@@ -80,7 +75,7 @@ export function TaiwanIndexBar() {
 
   if (indicesQuery.isError) {
     return (
-      <div className="rounded-xl border border-border/80 bg-surface p-3 text-xs text-muted">
+      <div className="rounded-card border border-border bg-surface px-4 py-2 text-xs text-muted">
         大盤指數暫時無法取得
       </div>
     )

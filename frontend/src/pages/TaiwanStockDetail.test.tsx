@@ -3,8 +3,8 @@
 // 真的接上了它 —— 不再寫死「返回即時監控」文案/目的地, 且能在有可信 in-app
 // 來源(如監控中心)時正確返回該來源, 直接網址進入時安全落到台股選股 fallback。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TaiwanStockDetail, dailyRowsToOHLC, etfCategoryLabel, signColorClass, signPrefix } from './TaiwanStockDetail'
 import { changeBase, unadjustedClose } from '@/components/EChartsCandlestick'
@@ -22,6 +22,11 @@ vi.mock('@/lib/api', () => ({
     taiwanCurrentSignals: vi.fn().mockResolvedValue(null),
     taiwanStockResearchContext: vi.fn().mockResolvedValue(null),
     taiwanStockAIResearch: vi.fn(),
+    taiwanPositioning: vi.fn().mockResolvedValue(null),
+    taiwanQuarterlyFinancials: vi.fn().mockResolvedValue(null),
+    taiwanMonthlyRevenue: vi.fn().mockResolvedValue(null),
+    taiwanSignalStats: vi.fn().mockResolvedValue(null),
+    taiwanDataStatus: vi.fn().mockResolvedValue(null),
   },
 }))
 
@@ -56,13 +61,17 @@ function buildDetailResponse(instrumentType: string = 'stock') {
   }
 }
 
+function SearchProbe() {
+  return <div data-testid="search">{useLocation().search}</div>
+}
+
 function renderAt(entries: string[], initialIndex: number) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={entries} initialIndex={initialIndex}>
         <Routes>
-          <Route path="/stocks/:symbol" element={<TaiwanStockDetail />} />
+          <Route path="/stocks/:symbol" element={<><TaiwanStockDetail /><SearchProbe /></>} />
           <Route path="/monitor" element={<div>MONITOR PAGE</div>} />
           <Route path="/taiwan-screener" element={<div>SCREENER PAGE</div>} />
         </Routes>
@@ -154,24 +163,38 @@ describe('TaiwanStockDetail — back navigation (DAILY_USE_CORE_UX_FIXES P1-2)',
 })
 
 describe('TaiwanStockDetail — current signals', () => {
-  it('requests and shows the section for a stock', async () => {
-    renderAt(['/stocks/2330.TWSE'], 0)
+  it('requests and shows the section on the 訊號 tab', async () => {
+    renderAt(['/stocks/2330.TWSE?tab=signals'], 0)
 
     expect(await screen.findByRole('heading', { name: '目前觸發的訊號' })).toBeInTheDocument()
     expect(api.taiwanCurrentSignals).toHaveBeenCalledWith('2330.TWSE')
   })
 
+  it('waits for the 訊號 tab before asking', async () => {
+    renderAt(['/stocks/2330.TWSE'], 0)
+
+    fireEvent.click(await screen.findByRole('tab', { name: '訊號' }))
+
+    expect(await screen.findByRole('heading', { name: '目前觸發的訊號' })).toBeInTheDocument()
+    expect(api.taiwanCurrentSignals).toHaveBeenCalledTimes(1)
+  })
+
   it('neither requests nor shows it for an index', async () => {
-    renderAt(['/stocks/t00.TWSE'], 0)
+    renderAt(['/stocks/t00.TWSE?tab=signals'], 0)
 
     await screen.findAllByText('台積電')
     expect(screen.queryByRole('heading', { name: '目前觸發的訊號' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: '訊號' })).not.toBeInTheDocument()
     expect(api.taiwanCurrentSignals).not.toHaveBeenCalled()
   })
 })
 
-describe('TaiwanStockDetail — price-limit card', () => {
-  it('shows an index rule as not applicable without limit prices', async () => {
+function stat(label: string) {
+  return screen.getByText(label, { selector: 'dt' }).nextSibling as HTMLElement
+}
+
+describe('TaiwanStockDetail — price limits in the quote row', () => {
+  it('shows no limit prices for an index', async () => {
     vi.mocked(api.taiwanStockDetail).mockResolvedValue({
       ...buildDetailResponse('index'),
       price_limit: {
@@ -180,12 +203,15 @@ describe('TaiwanStockDetail — price-limit card', () => {
     } as any)
     renderAt(['/stocks/t00.TWSE'], 0)
 
-    expect(await screen.findByText('不適用（指數）')).toBeInTheDocument()
-    expect(screen.queryByText(/^漲停 /)).not.toBeInTheDocument()
-    expect(screen.queryByText(/^跌停 /)).not.toBeInTheDocument()
+    await screen.findByRole('heading', { name: '台積電' })
+    expect(screen.getByText('昨收', { selector: 'dt' })).toBeInTheDocument()
+    expect(screen.queryByText('漲停', { selector: 'dt' })).not.toBeInTheDocument()
+    expect(screen.queryByText('跌停', { selector: 'dt' })).not.toBeInTheDocument()
+    expect(screen.queryByText('成交量', { selector: 'dt' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('benchmark')).not.toBeInTheDocument()
   })
 
-  it('keeps the limit prices of an ordinary stock', async () => {
+  it('keeps the limit prices of an ordinary stock with the rule in the tooltip', async () => {
     vi.mocked(api.taiwanStockDetail).mockResolvedValue({
       ...buildDetailResponse('stock'),
       symbol: '2454.TWSE',
@@ -195,8 +221,167 @@ describe('TaiwanStockDetail — price-limit card', () => {
     } as any)
     renderAt(['/stocks/2454.TWSE'], 0)
 
-    expect(await screen.findByText('漲停 5695.00')).toBeInTheDocument()
-    expect(screen.getByText('跌停 4665.00')).toBeInTheDocument()
+    await screen.findByRole('heading', { name: '台積電' })
+    expect(stat('漲停')).toHaveTextContent('5695.00')
+    expect(stat('漲停')).toHaveClass('text-bull')
+    expect(stat('跌停')).toHaveTextContent('4665.00')
+    expect(stat('跌停')).toHaveClass('text-bear')
+    expect(stat('漲停').parentElement).toHaveAttribute('title', '漲跌幅限制 ±10%')
+  })
+
+  it('says a no-limit listing has no limit', async () => {
+    vi.mocked(api.taiwanStockDetail).mockResolvedValue({
+      ...buildDetailResponse('etf'),
+      price_limit: { is_no_limit: true, rule_type: '無漲跌幅限制', price_limit_pct: null, limit_up: null, limit_down: null },
+    } as any)
+    renderAt(['/stocks/2330.TWSE'], 0)
+
+    await screen.findByRole('heading', { name: '台積電' })
+    expect(stat('漲跌幅限制')).toHaveTextContent('無限制')
+    expect(screen.queryByText('漲停', { selector: 'dt' })).not.toBeInTheDocument()
+  })
+})
+
+describe('TaiwanStockDetail — identity and quote shown once', () => {
+  it('names the stock only in the header, not in the sticky bar', async () => {
+    vi.mocked(api.taiwanStockDetail).mockResolvedValue({
+      ...buildDetailResponse(),
+      identity: { ...buildDetailResponse().identity, industry: '半導體業' },
+    } as any)
+    renderAt(['/stocks/2330.TWSE'], 0)
+
+    await screen.findByRole('heading', { name: '台積電' })
+    expect(screen.getAllByText('台積電')).toHaveLength(1)
+    expect(screen.getAllByText('2330')).toHaveLength(1)
+    expect(screen.getByText('2330')).toHaveAttribute('title', '2330.TWSE')
+    expect(screen.queryByText('2330.TWSE')).not.toBeInTheDocument()
+    expect(screen.getAllByText('半導體業')).toHaveLength(1)
+    expect(screen.getAllByText('上市')).toHaveLength(1)
+    expect(screen.queryByText('行情時間')).not.toBeInTheDocument()
+  })
+})
+
+describe('TaiwanStockDetail — tabs', () => {
+  it('opens 走勢 first and keeps the chosen tab in the URL', async () => {
+    renderAt(['/stocks/2330.TWSE'], 0)
+
+    const chart = await screen.findByRole('tab', { name: '走勢' })
+    expect(chart).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['走勢', '基本面', '訊號', '監控與研究'])
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', chart.id)
+
+    fireEvent.click(screen.getByRole('tab', { name: '監控與研究' }))
+
+    expect(screen.getByRole('tab', { name: '監控與研究' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('search')).toHaveTextContent('?tab=research')
+    expect(screen.getByRole('heading', { name: '標的監控規則' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: '走勢' }))
+    expect(screen.getByTestId('search')).toHaveTextContent(/^$/)
+  })
+
+  it('moves between tabs with the arrow, Home and End keys', async () => {
+    renderAt(['/stocks/2330.TWSE'], 0)
+
+    const chart = await screen.findByRole('tab', { name: '走勢' })
+    expect(chart).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tab', { name: '基本面' })).toHaveAttribute('tabindex', '-1')
+
+    fireEvent.keyDown(chart, { key: 'ArrowRight' })
+    expect(screen.getByRole('tab', { name: '基本面' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: '基本面' })).toHaveFocus()
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: '基本面' }), { key: 'End' })
+    expect(screen.getByRole('tab', { name: '監控與研究' })).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: '監控與研究' }), { key: 'ArrowRight' })
+    expect(screen.getByRole('tab', { name: '走勢' })).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: '走勢' }), { key: 'ArrowLeft' })
+    expect(screen.getByRole('tab', { name: '監控與研究' })).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: '監控與研究' }), { key: 'Home' })
+    expect(screen.getByRole('tab', { name: '走勢' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('opens the tab named in the URL', async () => {
+    renderAt(['/stocks/2330.TWSE?tab=research'], 0)
+
+    expect(await screen.findByRole('tab', { name: '監控與研究' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { name: '最近警報事件' })).toBeInTheDocument()
+  })
+
+  it('offers an index only 走勢 and 監控與研究 and ignores a tab it lacks', async () => {
+    renderAt(['/stocks/t00.TWSE?tab=fundamentals'], 0)
+
+    await screen.findByRole('heading', { name: '台積電' })
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['走勢', '監控與研究'])
+    expect(screen.getByRole('tab', { name: '走勢' })).toHaveAttribute('aria-selected', 'true')
+    expect(api.taiwanCurrentData).not.toHaveBeenCalled()
+  })
+
+  it('asks for official data only once 基本面 is open', async () => {
+    renderAt(['/stocks/2330.TWSE'], 0)
+    await screen.findByRole('heading', { name: '台積電' })
+    expect(api.taiwanCurrentData).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('tab', { name: '基本面' }))
+
+    expect(await screen.findByText('官方資料，僅供目前參考，不用於歷史回測')).toBeInTheDocument()
+    expect(api.taiwanCurrentData).toHaveBeenCalledWith('2330.TWSE')
+  })
+
+  it('refreshes the official data from the section note', async () => {
+    renderAt(['/stocks/2330.TWSE?tab=fundamentals'], 0)
+    await vi.waitFor(() => expect(api.taiwanCurrentData).toHaveBeenCalledTimes(1))
+
+    const refresh = await screen.findByRole('button', { name: /更新官方資料/ })
+    await vi.waitFor(() => expect(refresh).toBeEnabled())
+    fireEvent.click(refresh)
+
+    await vi.waitFor(() => expect(api.taiwanCurrentData).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('TaiwanStockDetail — 基本面 for an ETF', () => {
+  it('leaves out the company revenue and statement cards', async () => {
+    vi.mocked(api.taiwanStockDetail).mockResolvedValue(buildDetailResponse('etf') as any)
+    renderAt(['/stocks/2330.TWSE?tab=fundamentals'], 0)
+
+    expect(await screen.findByText('官方資料，僅供目前參考，不用於歷史回測')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '月營收走勢' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '季度財報' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '體質與估值定位' })).not.toBeInTheDocument()
+  })
+})
+
+describe('TaiwanStockDetail — valuation fallback', () => {
+  function valuationData() {
+    return {
+      symbol: '2330.TWSE',
+      exchange: 'TWSE',
+      security_type: 'stock',
+      identity: {},
+      sections: {
+        valuation: {
+          dataset: 'valuation',
+          status: 'data_insufficient',
+          usage_scope: 'current_reference',
+          historically_eligible: false,
+          data: { period_end: '2026-10-28', values: { pe: 25.1, pb: 7.2, dividend_yield: 1.4 } },
+        },
+      },
+    }
+  }
+
+  it('shows P/E, P/B and yield from the official data when the positioning cannot', async () => {
+    vi.mocked(api.taiwanCurrentData).mockResolvedValueOnce(valuationData() as any)
+    vi.mocked(api.taiwanPositioning).mockRejectedValueOnce(new Error('down'))
+    renderAt(['/stocks/2330.TWSE?tab=fundamentals'], 0)
+
+    expect(await screen.findByText('定位資料暫時讀取失敗')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '估值參考' })).toBeInTheDocument()
+    expect(screen.getByText('25.1')).toBeInTheDocument()
   })
 })
 
@@ -329,7 +514,7 @@ describe('TaiwanStockDetail — depositary receipts', () => {
       par_value_raw: '美金0.0050元',
       par_value_currency: 'USD',
     }) as any)
-    renderAt(['/stocks/910322.TWSE'], 0)
+    renderAt(['/stocks/910322.TWSE?tab=fundamentals'], 0)
 
     expect(await screen.findByText('TDR原股發行股數')).toBeInTheDocument()
     expect(screen.queryByText('已發行普通股數')).not.toBeInTheDocument()
@@ -343,7 +528,7 @@ describe('TaiwanStockDetail — depositary receipts', () => {
       par_value_raw: '新台幣 10.0000元',
       par_value_currency: 'TWD',
     }) as any)
-    renderAt(['/stocks/2330.TWSE'], 0)
+    renderAt(['/stocks/2330.TWSE?tab=fundamentals'], 0)
 
     expect(await screen.findByText('已發行普通股數')).toBeInTheDocument()
     expect(screen.getByText('10 元')).toBeInTheDocument()
@@ -351,7 +536,7 @@ describe('TaiwanStockDetail — depositary receipts', () => {
   })
 })
 
-describe('TaiwanStockDetail — benchmark card', () => {
+describe('TaiwanStockDetail — benchmark in the header', () => {
   it('shows the stored benchmark close with its session date', async () => {
     vi.mocked(api.taiwanStockDetail).mockResolvedValue({
       ...buildDetailResponse(),
@@ -366,9 +551,13 @@ describe('TaiwanStockDetail — benchmark card', () => {
     } as any)
     renderAt(['/stocks/2330.TWSE'], 0)
 
-    expect(await screen.findByText('22200.00')).toBeInTheDocument()
-    expect(screen.getByText('+0.91%')).toBeInTheDocument()
-    expect(screen.getByText('2026-10-22')).toBeInTheDocument()
+    const benchmark = await screen.findByTestId('benchmark')
+    expect(benchmark).toHaveAttribute('title', 'TAIEX')
+    expect(within(benchmark).getByText('發行量加權股價指數')).toBeInTheDocument()
+    expect(within(benchmark).getByText('22200.00')).toBeInTheDocument()
+    expect(within(benchmark).getByText('+0.91%')).toHaveClass('text-bull')
+    expect(within(benchmark).getByText('2026-10-22')).toBeInTheDocument()
+    expect(screen.queryByText('所屬大盤基準')).not.toBeInTheDocument()
   })
 })
 
@@ -385,8 +574,9 @@ describe('TaiwanStockDetail — review fixes', () => {
     } as any)
     renderAt(['/stocks/2330.TWSE'], 0)
 
-    expect(await screen.findByText('2026-10-21')).toBeInTheDocument()
-    expect(screen.getByText('非最新交易日')).toBeInTheDocument()
+    const benchmark = await screen.findByTestId('benchmark')
+    expect(within(benchmark).getByText('2026-10-21')).toBeInTheDocument()
+    expect(within(benchmark).getByText('非最新交易日')).toBeInTheDocument()
   })
 
   it('shows -- for an alert without a trigger price', async () => {
@@ -399,7 +589,7 @@ describe('TaiwanStockDetail — review fixes', () => {
           trigger_price: 24.3, trigger_value: 0, message: 'm2', triggered_at: '2026-10-22T10:01:00' },
       ],
     } as any)
-    renderAt(['/stocks/2330.TWSE'], 0)
+    renderAt(['/stocks/2330.TWSE?tab=research'], 0)
 
     expect(await screen.findByText('觸發價 --')).toBeInTheDocument()
     expect(screen.getByText('觸發價 24.30')).toBeInTheDocument()

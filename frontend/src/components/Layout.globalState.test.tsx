@@ -30,6 +30,7 @@ vi.mock('@/lib/api', () => ({
     intradayRefresh: vi.fn(),
     authStatus: vi.fn(),
     authLogout: vi.fn(),
+    taiwanDataStatus: vi.fn(),
   },
 }))
 
@@ -107,6 +108,10 @@ beforeEach(() => {
   vi.mocked(api.intradayRefresh).mockResolvedValue({} as any)
   vi.mocked(api.authStatus).mockResolvedValue({ configured: true, authenticated: true } as any)
   vi.mocked(api.authLogout).mockResolvedValue({ ok: true } as any)
+  vi.mocked(api.taiwanDataStatus).mockResolvedValue({
+    daily_as_of: null, institutional_as_of: null, margin_as_of: null,
+    daily_status: 'unavailable', institutional_status: 'unavailable', margin_status: 'unavailable',
+  } as any)
   vi.mocked(useSettings).mockReturnValue({ data: undefined } as any)
   vi.mocked(useVersion).mockReturnValue({ data: undefined } as any)
   vi.mocked(useToggleRealtimeQuotes).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as any)

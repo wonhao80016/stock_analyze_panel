@@ -1,18 +1,27 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { TaiwanCurrentDataResponse, TaiwanDataSection, TaiwanUsageScope } from '@/lib/api'
-import { cn } from '@/lib/cn'
+import { Card } from '@/components/Card'
+
+/** Figures other cards on the page already show; a covered figure is not repeated here. */
+export type ReferenceCoverage = {
+  /** Months the monthly revenue history lists with a revenue figure. */
+  revenueMonths?: readonly string[]
+  /** Quarter ends the quarterly table lists with cumulative figures. */
+  quarterEnds?: readonly string[]
+  /** The positioning card shows P/E, P/B and dividend yield. */
+  valuation?: boolean
+}
 
 type Props = {
   response?: TaiwanCurrentDataResponse
   securityClass?: 'tdr' | null
   isLoading: boolean
   isError: boolean
-  isFetching: boolean
-  onRetry: () => void
+  covered?: ReferenceCoverage
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  official: '官方資料',
   unsupported: '不適用',
   error: '暫時讀取失敗',
 }
@@ -34,27 +43,23 @@ function present(value: unknown): value is string | number {
   return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
 }
 
-// Company records keep their figures under `values`, where `reason` explains a missing capability.
-function hasValues(section: TaiwanDataSection) {
-  const data = record(section.data)
-  const values = 'values' in data ? record(data.values) : data
-  return Object.entries(values).some(([key, value]) => key !== 'reason' && present(value))
-}
-
-// The usage badge already marks a current reference, so this badge only tells whether official figures arrived.
-function statusLabel(section: TaiwanDataSection): string | null {
-  if (section.status === 'data_insufficient' && section.usage_scope === 'current_reference') {
-    return hasValues(section) ? STATUS_LABELS.official : null
-  }
-  return STATUS_LABELS[section.status] ?? section.status
-}
-
 // retrieved_at carries the Taipei offset, so its leading characters are Taipei wall-clock time.
 function capitalSourceDetail(section?: TaiwanDataSection) {
   const retrievedAt = record(section?.data).retrieved_at
   if (!section || !present(retrievedAt)) return null
   const kind = section.source?.endsWith(':share_capital_store') ? '即時查詢失敗，改用盤後存檔' : '即時查詢'
   return `${kind} ${String(retrievedAt).slice(0, 16).replace('T', ' ')}`
+}
+
+export function provenanceText(section: TaiwanDataSection, sourceDetail?: string | null) {
+  const usage = [USAGE_LABELS[section.usage_scope], section.historically_eligible ? null : '不供歷史回測']
+    .filter(Boolean)
+    .join('・')
+  return [
+    `來源：${section.provider || section.source || '--'}${sourceDetail ? `・${sourceDetail}` : ''}`,
+    section.available_at ? `可用時間：${section.available_at}` : '未提供可驗證的首次公開時間',
+    usage,
+  ].join('\n')
 }
 
 function numberValue(value: unknown): number | null {
@@ -112,8 +117,18 @@ function DataRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-border/50 py-1.5 last:border-0">
       <span className="text-muted">{label}</span>
-      <span className="text-right font-mono font-medium text-foreground">{value}</span>
+      <span className="text-right font-mono tabular-nums text-foreground">{value}</span>
     </div>
+  )
+}
+
+function SectionTitle({ title, section, sourceDetail }: { title: string; section: TaiwanDataSection; sourceDetail?: string | null }) {
+  const status = STATUS_LABELS[section.status]
+  return (
+    <span className="flex cursor-help items-center gap-2" title={provenanceText(section, sourceDetail)} data-testid={`reference-${section.dataset}`}>
+      {title}
+      {status && <span className="text-2xs font-normal text-muted">{status}</span>}
+    </span>
   )
 }
 
@@ -126,46 +141,85 @@ function SectionCard({
   title: string
   section?: TaiwanDataSection
   sourceDetail?: string | null
-  children: React.ReactNode
+  children: ReactNode
 }) {
   if (!section) return null
-  const failed = section.status === 'error'
-  const status = statusLabel(section)
   return (
-    <article className="rounded-2xl border border-border bg-surface p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-medium text-foreground">{title}</h4>
-        <div className="flex flex-wrap items-center justify-end gap-1.5 text-3xs">
-          {status && (
-            <span className={cn(
-              'rounded-full px-2 py-0.5 font-medium',
-              failed ? 'bg-danger/10 text-danger' : 'bg-accent/10 text-accent',
-            )}>
-              {status}
-            </span>
-          )}
-          <span className="rounded-full bg-elevated px-2 py-0.5 text-muted">
-            {USAGE_LABELS[section.usage_scope]}
-          </span>
-          {!section.historically_eligible && (
-            <span className="rounded-full bg-elevated px-2 py-0.5 text-muted">不供歷史回測</span>
-          )}
-        </div>
-      </div>
-      {failed ? (
-        <div className="rounded-xl border border-danger/20 bg-danger/5 p-3 text-xs text-muted">
-          此項官方資料暫時無法讀取，其他區塊不受影響。
-        </div>
-      ) : children}
-      <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-border/60 pt-2 text-3xs text-muted">
-        <span>來源：{section.provider || section.source || '--'}{sourceDetail ? `・${sourceDetail}` : ''}</span>
-        <span>{section.available_at ? `可用時間：${section.available_at}` : '未提供可驗證的首次公開時間'}</span>
-      </div>
-    </article>
+    <Card title={<SectionTitle title={title} section={section} sourceDetail={sourceDetail} />}>
+      {section.status === 'error' ? (
+        <p className="text-xs text-muted">此項官方資料暫時無法讀取，其他區塊不受影響</p>
+      ) : (
+        <div className="text-xs">{children}</div>
+      )}
+    </Card>
   )
 }
 
-function StockSections({ sections, isTdr }: { sections: Record<string, TaiwanDataSection>; isTdr: boolean }) {
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-2xs text-muted">{label}</dt>
+      <dd className="mt-0.5 break-words font-mono text-sm tabular-nums text-foreground">{value}</dd>
+    </div>
+  )
+}
+
+function CapitalCard({
+  capital,
+  statement,
+  isTdr,
+}: {
+  capital?: TaiwanDataSection
+  statement?: TaiwanDataSection
+  isTdr: boolean
+}) {
+  if (!capital && !statement) return null
+  const capitalData = record(capital?.data)
+  const capitalValues = record(capitalData.values)
+  const statementData = record(statement?.data)
+  const statementValues = record(statementData.values)
+  const capitalFailed = capital?.status === 'error'
+  const statementFailed = statement?.status === 'error'
+  return (
+    <Card title="股本與權益" bodyClassName="space-y-2">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
+        {capital && !capitalFailed && (
+          <>
+            <Fact label={isTdr ? 'TDR原股發行股數' : '已發行普通股數'} value={number(capitalValues.issued_shares, 0)} />
+            <Fact label="實收資本額" value={money(capitalValues.capital_twd)} />
+            <Fact label="每股面額" value={parValue(capitalValues)} />
+            <Fact label="出表日期" value={text(capitalData.period_end)} />
+          </>
+        )}
+        {statement && !statementFailed && (
+          <>
+            <Fact label="權益總計" value={money(statementValues.equity)} />
+            <Fact label="財報期間" value={accumulationPeriod(statementData)} />
+          </>
+        )}
+      </dl>
+      {(capitalFailed || statementFailed) && (
+        <p className="text-xs text-muted">
+          {[capitalFailed && '股本', statementFailed && '財報'].filter(Boolean).join('與')}資料暫時無法讀取，其他區塊不受影響
+        </p>
+      )}
+      <p className="flex flex-wrap gap-x-4 text-2xs text-muted">
+        {capital && (
+          <span className="cursor-help" title={provenanceText(capital, capitalSourceDetail(capital))} data-testid="reference-share_capital_record">
+            股本來源{STATUS_LABELS[capital.status] ? `・${STATUS_LABELS[capital.status]}` : ''}
+          </span>
+        )}
+        {statement && (
+          <span className="cursor-help" title={provenanceText(statement)} data-testid="reference-financial_statement">
+            財報來源{STATUS_LABELS[statement.status] ? `・${STATUS_LABELS[statement.status]}` : ''}
+          </span>
+        )}
+      </p>
+    </Card>
+  )
+}
+
+function StockSections({ sections, isTdr, covered }: { sections: Record<string, TaiwanDataSection>; isTdr: boolean; covered?: ReferenceCoverage }) {
   const revenue = sections.monthly_revenue
   const revenueData = record(revenue?.data)
   const revenueValues = record(revenueData.values)
@@ -176,48 +230,53 @@ function StockSections({ sections, isTdr }: { sections: Record<string, TaiwanDat
   const valuationData = record(valuation?.data)
   const valuationValues = record(valuationData.values)
   const capital = sections.share_capital_record
-  const capitalData = record(capital?.data)
-  const capitalValues = record(capitalData.values)
+
+  const revenueCovered = present(revenueData.period_end)
+    && (covered?.revenueMonths ?? []).includes(String(revenueData.period_end))
+  const statementCovered = present(statementData.period_end)
+    && (covered?.quarterEnds ?? []).includes(String(statementData.period_end))
+  const valuationCovered = covered?.valuation === true
+
+  const showRevenue = revenue && !revenueCovered
+  const showStatement = statement && !statementCovered
+  const showValuation = valuation && !valuationCovered
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <SectionCard title="月營收" section={revenue}>
-        <div className="text-xs">
-          <DataRow label="資料月份" value={text(revenueData.period_end)} />
-          <DataRow label="當月營收" value={money(revenueValues.revenue)} />
-          <DataRow label="月增率" value={percent(revenueValues.mom)} />
-          <DataRow label="年增率" value={percent(revenueValues.yoy)} />
-          <DataRow label="累計營收" value={money(revenueValues.cumulative)} />
+    <div className="space-y-4">
+      {(showRevenue || showStatement || showValuation) && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {showValuation && (
+            <SectionCard title="估值參考" section={valuation}>
+              <DataRow label="交易日期" value={text(valuationData.period_end)} />
+              <DataRow label="本益比（P/E）" value={number(valuationValues.pe)} />
+              <DataRow label="股價淨值比（P/B）" value={number(valuationValues.pb)} />
+              <DataRow label="殖利率" value={percent(valuationValues.dividend_yield)} />
+            </SectionCard>
+          )}
+          {showRevenue && (
+            <SectionCard title="月營收" section={revenue}>
+              <DataRow label="資料月份" value={text(revenueData.period_end)} />
+              <DataRow label="當月營收" value={money(revenueValues.revenue)} />
+              <DataRow label="月增率" value={percent(revenueValues.mom)} />
+              <DataRow label="年增率" value={percent(revenueValues.yoy)} />
+              <DataRow label="累計營收" value={money(revenueValues.cumulative)} />
+            </SectionCard>
+          )}
+          {showStatement && (
+            <SectionCard title="財務報表" section={statement}>
+              <DataRow label="累計期間" value={accumulationPeriod(statementData)} />
+              <DataRow label="累計營業收入" value={money(statementValues.revenue)} />
+              <DataRow label="累計營業毛利" value={money(statementValues.gross_profit)} />
+              <DataRow label="累計毛利率" value={percent(ratioPercent(statementValues.gross_profit, statementValues.revenue))} />
+              <DataRow label="累計營業利益" value={money(statementValues.operating_income)} />
+              <DataRow label="累計本期淨利" value={money(statementValues.net_income)} />
+              <DataRow label="累計 EPS" value={number(statementValues.cumulative_eps)} />
+              <DataRow label="權益總計" value={money(statementValues.equity)} />
+            </SectionCard>
+          )}
         </div>
-      </SectionCard>
-      <SectionCard title="財務報表" section={statement}>
-        <div className="text-xs">
-          <DataRow label="累計期間" value={accumulationPeriod(statementData)} />
-          <DataRow label="累計營業收入" value={money(statementValues.revenue)} />
-          <DataRow label="累計營業毛利" value={money(statementValues.gross_profit)} />
-          <DataRow label="累計毛利率" value={percent(ratioPercent(statementValues.gross_profit, statementValues.revenue))} />
-          <DataRow label="累計營業利益" value={money(statementValues.operating_income)} />
-          <DataRow label="累計本期淨利" value={money(statementValues.net_income)} />
-          <DataRow label="累計 EPS" value={number(statementValues.cumulative_eps)} />
-          <DataRow label="權益總計" value={money(statementValues.equity)} />
-        </div>
-      </SectionCard>
-      <SectionCard title="估值參考" section={valuation}>
-        <div className="text-xs">
-          <DataRow label="交易日期" value={text(valuationData.period_end)} />
-          <DataRow label="本益比（P/E）" value={number(valuationValues.pe)} />
-          <DataRow label="股價淨值比（P/B）" value={number(valuationValues.pb)} />
-          <DataRow label="殖利率" value={percent(valuationValues.dividend_yield)} />
-        </div>
-      </SectionCard>
-      <SectionCard title="股本資料" section={capital} sourceDetail={capitalSourceDetail(capital)}>
-        <div className="text-xs">
-          <DataRow label="出表日期" value={text(capitalData.period_end)} />
-          <DataRow label={isTdr ? 'TDR原股發行股數' : '已發行普通股數'} value={number(capitalValues.issued_shares, 0)} />
-          <DataRow label="實收資本額" value={money(capitalValues.capital_twd)} />
-          <DataRow label="每股面額" value={parValue(capitalValues)} />
-        </div>
-      </SectionCard>
+      )}
+      <CapitalCard capital={capital} statement={statementCovered ? statement : undefined} isTdr={isTdr} />
     </div>
   )
 }
@@ -230,75 +289,47 @@ function EtfSections({ sections }: { sections: Record<string, TaiwanDataSection>
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <SectionCard title="ETF 基本資料" section={profile}>
-        <div className="text-xs">
-          <DataRow label="基金名稱" value={text(profileData.name)} />
-          <DataRow label="追蹤指數" value={text(profileData.benchmark)} />
-          <DataRow label="基金類型" value={text(profileData.etf_type)} />
-          <DataRow label="成立日期" value={text(profileData.inception_date)} />
-          <DataRow label="上市日期" value={text(profileData.listing_date)} />
-          <DataRow label="計價幣別" value={text(profileData.currency)} />
-        </div>
+        <DataRow label="基金名稱" value={text(profileData.name)} />
+        <DataRow label="追蹤指數" value={text(profileData.benchmark)} />
+        <DataRow label="基金類型" value={text(profileData.etf_type)} />
+        <DataRow label="成立日期" value={text(profileData.inception_date)} />
+        <DataRow label="上市日期" value={text(profileData.listing_date)} />
+        <DataRow label="計價幣別" value={text(profileData.currency)} />
       </SectionCard>
       <SectionCard title="ETF 目前快照" section={snapshot}>
-        <div className="text-xs">
-          <DataRow label="資料日期" value={text(snapshotData.as_of_date)} />
-          <DataRow label="發行單位數" value={number(snapshotData.issued_units, 0)} />
-          <DataRow label="流通單位數" value={number(snapshotData.outstanding_units, 0)} />
-          <DataRow label="資產淨值（NAV）" value={number(snapshotData.nav)} />
-          <DataRow label="資產規模（AUM）" value={money(snapshotData.aum)} />
-        </div>
-        <p className="mt-3 rounded-xl bg-base p-2.5 text-2xs leading-5 text-muted">
-          歷史 NAV、資產規模與配息目前尚未納入可安全使用的正式介面；缺值不代表為 0。
-        </p>
+        <DataRow label="資料日期" value={text(snapshotData.as_of_date)} />
+        <DataRow label="發行單位數" value={number(snapshotData.issued_units, 0)} />
+        <DataRow label="流通單位數" value={number(snapshotData.outstanding_units, 0)} />
+        <DataRow label="資產淨值（NAV）" value={number(snapshotData.nav)} />
+        <DataRow label="資產規模（AUM）" value={money(snapshotData.aum)} />
+        <p className="mt-2 text-2xs text-muted">歷史 NAV、規模與配息尚未納入；缺值不代表為 0</p>
       </SectionCard>
     </div>
   )
 }
 
-export function TaiwanReferenceData({ response, securityClass, isLoading, isError, isFetching, onRetry }: Props) {
-  return (
-    <section aria-labelledby="taiwan-reference-heading" className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 id="taiwan-reference-heading" className="text-sm font-medium text-foreground">官方基本面資料</h3>
-            <span className="rounded-full bg-accent/10 px-2 py-0.5 text-3xs font-medium text-accent">目前參考</span>
-          </div>
-          <p className="mt-1 max-w-3xl text-2xs leading-5 text-muted">
-            這些是官方目前或參考資料，不等同於可還原當時資訊的歷史資料，請勿直接用於歷史回測。
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onRetry}
-          disabled={isFetching}
-          className="flex items-center gap-1.5 rounded-lg border border-border bg-base px-2.5 py-1.5 text-xs text-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
-          更新官方資料
-        </button>
+export function TaiwanReferenceData({ response, securityClass, isLoading, isError, covered }: Props) {
+  if (isLoading) {
+    return (
+      <div className="flex min-h-20 items-center justify-center rounded-card border border-border bg-surface text-xs text-muted">
+        <RefreshCw className="mr-2 h-4 w-4 animate-spin text-accent" />
+        讀取官方參考資料中...
       </div>
-
-      {isLoading && (
-        <div className="flex min-h-28 items-center justify-center rounded-2xl border border-border bg-surface text-xs text-muted">
-          <RefreshCw className="mr-2 h-4 w-4 animate-spin text-accent" />
-          讀取官方參考資料中...
+    )
+  }
+  if (isError) {
+    return (
+      <div className="rounded-card border border-border bg-surface p-5 text-xs text-muted">
+        <div className="flex items-center gap-2 text-danger">
+          <AlertTriangle className="h-4 w-4" />
+          官方基本面資料暫時讀取失敗
         </div>
-      )}
-      {isError && (
-        <div className="rounded-2xl border border-danger/30 bg-danger/5 p-4 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-danger">
-            <AlertTriangle className="h-4 w-4" />
-            官方基本面資料暫時讀取失敗
-          </div>
-          <p className="mt-1">即時行情、K 線與監控功能仍可正常使用。</p>
-        </div>
-      )}
-      {response && !isLoading && !isError && (
-        response.security_type === 'etf'
-          ? <EtfSections sections={response.sections} />
-          : <StockSections sections={response.sections} isTdr={securityClass === 'tdr'} />
-      )}
-    </section>
-  )
+        <p className="mt-1">其他區塊不受影響</p>
+      </div>
+    )
+  }
+  if (!response) return null
+  return response.security_type === 'etf'
+    ? <EtfSections sections={response.sections} />
+    : <StockSections sections={response.sections} isTdr={securityClass === 'tdr'} covered={covered} />
 }
