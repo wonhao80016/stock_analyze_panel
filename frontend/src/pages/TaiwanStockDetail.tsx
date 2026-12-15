@@ -351,10 +351,10 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono font-medium text-accent">{symbol}</span>
             <span className="text-sm font-semibold">{data?.identity?.name || '--'}</span>
-            <span className="rounded bg-elevated px-1.5 py-0.5 text-[10px] font-mono text-muted">
+            <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs font-mono text-muted">
               {data?.identity?.exchange === 'TPEX' ? '上櫃' : '上市'}
             </span>
-            <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">
+            <span className="rounded bg-accent/10 px-1.5 py-0.5 text-3xs font-medium text-accent">
               {data?.identity?.instrument_type === 'etf' ? 'ETF' : '股票'}
             </span>
             {/* Phase 8C-A fix: ⭐ 主按鈕 1 click 直接加入未分組(canonical group_id=null,
@@ -368,7 +368,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                 disabled={toggleWatchlist.isPending}
                 title="移出自選"
                 aria-label={`將 ${symbol} 移出自選`}
-                className="flex items-center gap-1 rounded-lg border border-accent/50 bg-base px-1.5 py-0.5 text-[10px] font-medium text-accent transition-colors cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-1 rounded-lg border border-accent/50 bg-base px-1.5 py-0.5 text-3xs font-medium text-accent transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Star className="h-3 w-3 fill-current" />
                 已加自選
@@ -381,7 +381,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   disabled={toggleWatchlist.isPending}
                   title="加入自選"
                   aria-label={`將 ${symbol} 加入自選`}
-                  className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium text-muted hover:text-accent transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1 px-1.5 py-0.5 text-3xs font-medium text-muted hover:text-accent transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Star className="h-3 w-3" />
                   加入自選
@@ -403,7 +403,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                 if (merged) navigate(`/stocks/compare?symbols=${encodeURIComponent(merged.join(','))}`)
               }}
               title="加入多標的比較"
-              className="flex items-center gap-1 rounded-lg border border-border/60 bg-base px-1.5 py-0.5 text-[10px] font-medium text-muted hover:border-accent/50 hover:text-accent transition-colors cursor-pointer"
+              className="flex items-center gap-1 rounded-lg border border-border/60 bg-base px-1.5 py-0.5 text-3xs font-medium text-muted hover:border-accent/50 hover:text-accent transition-colors cursor-pointer"
             >
               <Scale className="h-3 w-3" />
               加入比較
@@ -414,7 +414,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   symbol,
                   asset_type: backtestAssetType,
                 })}`}
-                className="flex items-center gap-1 rounded-lg border border-border/60 bg-base px-1.5 py-0.5 text-[10px] font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
+                className="flex items-center gap-1 rounded-lg border border-border/60 bg-base px-1.5 py-0.5 text-3xs font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
               >
                 <BarChart3 className="h-3 w-3" />
                 回測
@@ -443,11 +443,11 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
           {/* 搜尋結果下拉選單 */}
           {isSearchOpen && searchQuery.trim() && (
             <div className="absolute top-full right-0 mt-1.5 w-72 max-h-80 overflow-y-auto rounded-xl border border-border bg-elevated p-1.5 shadow-2xl z-50">
-              <div className="flex items-center justify-between px-2 py-1 text-[11px] font-medium text-muted border-b border-border/50">
+              <div className="flex items-center justify-between px-2 py-1 text-2xs font-medium text-muted border-b border-border/50">
                 <span>搜尋結果</span>
                 <button
                   onClick={() => setIsSearchOpen(false)}
-                  className="text-[10px] hover:text-foreground cursor-pointer"
+                  className="text-3xs hover:text-foreground cursor-pointer"
                 >
                   關閉
                 </button>
@@ -472,7 +472,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                     <span className="font-mono text-xs font-medium text-accent">{item.symbol}</span>
                     <span className="text-xs font-medium text-foreground">{item.name}</span>
                   </div>
-                  <span className="text-[10px] text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
+                  <span className="text-3xs text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
                 </button>
               ))}
             </div>
@@ -506,7 +506,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
       )}
 
       {isError && data && (
-        <div className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-1.5 text-[11px] text-warning">
+        <div className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-1.5 text-2xs text-warning">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           <span>最新資料更新失敗，目前顯示上次成功取得的資料。</span>
           <button onClick={() => detailQuery.refetch()} className="ml-auto underline cursor-pointer">
@@ -544,7 +544,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
           <div className={cn(embedded ? 'grid grid-cols-1 lg:grid-cols-3 gap-4' : 'space-y-4')}>
 
           {/* 區塊 1: 核心即時報價、身分與漲跌幅限制 Header */}
-          <div className={cn('rounded-2xl border border-border bg-surface p-4 shadow-sm', embedded && 'lg:col-span-2')}>
+          <div className={cn('rounded-card border border-border bg-surface p-5', embedded && 'lg:col-span-2')}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               {/* 左側: 名稱、代號、價格 */}
               <div>
@@ -597,28 +597,28 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               <div className="flex flex-wrap items-center gap-3">
                 {/* 漲跌幅卡片 */}
                 <div className="flex flex-col rounded-xl border border-border/80 bg-base p-2.5 min-w-[140px]">
-                  <span className="text-[10px] font-medium text-muted">漲跌幅限制規則</span>
+                  <span className="text-3xs font-medium text-muted">漲跌幅限制規則</span>
                   <span className="text-xs font-medium text-foreground mt-0.5">
                     {data.price_limit.rule_type}
                   </span>
                   {!data.price_limit.is_no_limit && data.identity.instrument_type !== 'index' && (
-                    <div className="mt-1 flex items-center justify-between text-[11px] font-mono">
+                    <div className="mt-1 flex items-center justify-between text-2xs font-mono">
                       <span className="text-bull">漲停 {data.price_limit.limit_up?.toFixed(2) || '--'}</span>
                       <span className="text-bear">跌停 {data.price_limit.limit_down?.toFixed(2) || '--'}</span>
                     </div>
                   )}
                   {data.price_limit.is_no_limit && (
-                    <span className="mt-1 text-[10px] text-muted">此標的無漲跌幅限制</span>
+                    <span className="mt-1 text-3xs text-muted">此標的無漲跌幅限制</span>
                   )}
                 </div>
 
                 {/* 市場基準 Context 卡片 */}
                 <div className="flex flex-col rounded-xl border border-border/80 bg-base p-2.5 min-w-[140px]">
-                  <span className="text-[10px] font-medium text-muted">所屬大盤基準</span>
+                  <span className="text-3xs font-medium text-muted">所屬大盤基準</span>
                   <span className="text-xs font-medium text-foreground mt-0.5">
                     {data.market_context.benchmark_name} ({data.market_context.benchmark_symbol})
                   </span>
-                  <div className="mt-1 flex items-center justify-between text-[11px] font-mono">
+                  <div className="mt-1 flex items-center justify-between text-2xs font-mono">
                     <span>{data.market_context.close?.toFixed(2) || '--'}</span>
                     <span className={signColorClass(data.market_context.change_pct)}>
                       {data.market_context.change_pct != null
@@ -627,10 +627,10 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                     </span>
                   </div>
                   {data.market_context.meta?.trade_date && (
-                    <span className="mt-0.5 text-[10px] text-muted font-mono">{data.market_context.meta.trade_date}</span>
+                    <span className="mt-0.5 text-3xs text-muted font-mono">{data.market_context.meta.trade_date}</span>
                   )}
                   {data.market_context.meta?.is_stale && (
-                    <span className="text-[10px] text-warning">非最新交易日</span>
+                    <span className="text-3xs text-warning">非最新交易日</span>
                   )}
                 </div>
 
@@ -647,27 +647,27 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
             {/* 即時盤面數值 (昨收、開、高、低、成交量、金額) */}
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-3 border-t border-border/60 text-xs">
               <div>
-                <span className="text-muted text-[11px]">昨收</span>
+                <span className="text-muted text-2xs">昨收</span>
                 <p className="font-mono font-medium mt-0.5">{data.realtime.prev_close?.toFixed(2) || '--'}</p>
               </div>
               <div>
-                <span className="text-muted text-[11px]">今開</span>
+                <span className="text-muted text-2xs">今開</span>
                 <p className="font-mono font-medium mt-0.5">{data.realtime.open?.toFixed(2) || '--'}</p>
               </div>
               <div>
-                <span className="text-muted text-[11px]">最高</span>
+                <span className="text-muted text-2xs">最高</span>
                 <p className={cn('font-mono font-medium mt-0.5', data.realtime.high != null && levelColor(data.realtime.high))}>{data.realtime.high?.toFixed(2) || '--'}</p>
               </div>
               <div>
-                <span className="text-muted text-[11px]">最低</span>
+                <span className="text-muted text-2xs">最低</span>
                 <p className={cn('font-mono font-medium mt-0.5', data.realtime.low != null && levelColor(data.realtime.low))}>{data.realtime.low?.toFixed(2) || '--'}</p>
               </div>
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted text-[11px]">成交量</span>
+                  <span className="text-muted text-2xs">成交量</span>
                   <button
                     onClick={() => setVolumeUnit(volumeUnit === 'lots' ? 'shares' : 'lots')}
-                    className="text-[10px] text-accent hover:underline cursor-pointer"
+                    className="text-3xs text-accent hover:underline cursor-pointer"
                   >
                     {volumeUnit === 'lots' ? '張' : '股'}
                   </button>
@@ -675,8 +675,8 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                 <p className="font-mono font-medium mt-0.5">{formatVol(data.realtime.volume)}</p>
               </div>
               <div>
-                <span className="text-muted text-[11px]">行情時間</span>
-                <p className="font-mono text-[11px] mt-0.5 truncate text-muted" title={data.realtime.quote_time || ''}>
+                <span className="text-muted text-2xs">行情時間</span>
+                <p className="font-mono text-2xs mt-0.5 truncate text-muted" title={data.realtime.quote_time || ''}>
                   {data.realtime.quote_time ? data.realtime.quote_time.split('T')[1]?.slice(0, 8) : '--'}
                 </p>
               </div>
@@ -691,7 +691,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               className="lg:col-span-2"
               title={isIndex ? '歷史日 K 線' : '歷史日 K 線與成交量'}
               description={data.daily_history.meta?.trade_date ? (
-                <span className="text-[10px] text-muted font-mono">
+                <span className="text-3xs text-muted font-mono">
                   資料截至 {data.daily_history.meta.trade_date}
                 </span>
               ) : undefined}
@@ -737,11 +737,11 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
             )}
 
             {/* 右側 1 欄: 五檔即時盤口 */}
-            <div className="rounded-2xl border border-border bg-surface p-4 flex flex-col justify-between">
+            <div className="rounded-card border border-border bg-surface p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-medium text-foreground">五檔即時盤口 (Level 2)</h3>
-                  <span className="text-[10px] text-muted">
+                  <h3 className="text-sm font-semibold text-foreground">五檔即時盤口</h3>
+                  <span className="text-3xs text-muted">
                     單位: {volumeUnit === 'lots' ? '張 (1,000股)' : '股'}
                   </span>
                 </div>
@@ -751,7 +751,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   {data.realtime.asks && data.realtime.asks.length > 0 ? (
                     data.realtime.asks.slice().reverse().map(([price, vol], idx, levels) => (
                       <div key={`ask-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-bear/5">
-                        <span className="text-muted text-[10px]">賣 {levels.length - idx}</span>
+                        <span className="text-muted text-3xs">賣 {levels.length - idx}</span>
                         <span className={cn('font-semibold', levelColor(price))}>{price.toFixed(2)}</span>
                         <span className="text-muted">{formatVol(vol)}</span>
                       </div>
@@ -768,7 +768,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   {data.realtime.bids && data.realtime.bids.length > 0 ? (
                     data.realtime.bids.map(([price, vol], idx) => (
                       <div key={`bid-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-bull/5">
-                        <span className="text-muted text-[10px]">買 {idx + 1}</span>
+                        <span className="text-muted text-3xs">買 {idx + 1}</span>
                         <span className={cn('font-semibold', levelColor(price))}>{price.toFixed(2)}</span>
                         <span className="text-muted">{formatVol(vol)}</span>
                       </div>
@@ -782,7 +782,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               {/* 來源與新鮮度 — 來源不再原樣顯示 provider 內部識別碼
                   (如 "yahoo:chart")，改用與 Watchlist/Monitor 共用的
                   formatQuoteSource 顯示名稱。 */}
-              <div className="mt-4 pt-3 border-t border-border/60 text-[11px] text-muted flex items-center justify-between">
+              <div className="mt-4 pt-3 border-t border-border/60 text-2xs text-muted flex items-center justify-between">
                 <span>來源: {formatQuoteSource(data.realtime.meta?.source)}</span>
                 <span>{data.realtime.meta?.is_stale ? '⚠️ 資料已過期' : '即時更新正常'}</span>
               </div>
@@ -799,7 +799,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               actions={
                 <div className="flex items-center gap-1.5">
                   {data.institutional.meta?.trade_date && (
-                    <span className="text-[10px] text-muted font-mono">{data.institutional.meta.trade_date}</span>
+                    <span className="text-3xs text-muted font-mono">{data.institutional.meta.trade_date}</span>
                   )}
                   <button
                     type="button"
@@ -855,7 +855,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               actions={
                 <div className="flex items-center gap-1.5">
                   {data.margin.meta?.trade_date && (
-                    <span className="text-[10px] text-muted font-mono">{data.margin.meta.trade_date}</span>
+                    <span className="text-3xs text-muted font-mono">{data.margin.meta.trade_date}</span>
                   )}
                   <button
                     type="button"
@@ -908,12 +908,12 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
             {/* 3. 核心量化因子 */}
             <Card
               title="核心籌碼滾動因子"
-              actions={<span className="text-[10px] text-muted">法人為 5 日累計</span>}
+              actions={<span className="text-3xs text-muted">法人為 5 日累計</span>}
             >
               {data.factors.status === 'available' ? (
                 <div className="space-y-2 text-xs">
                   <div className="rounded-lg bg-base p-2 border border-border/60">
-                    <div className="flex items-center justify-between text-muted text-[11px]">
+                    <div className="flex items-center justify-between text-muted text-2xs">
                       <span>外資 5 日累計</span>
                       <span>投信 5 日累計</span>
                     </div>
@@ -928,7 +928,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   </div>
 
                   <div className="rounded-lg bg-base p-2 border border-border/60">
-                    <div className="flex items-center justify-between text-muted text-[11px]">
+                    <div className="flex items-center justify-between text-muted text-2xs">
                       <span>自營商 5 日累計</span>
                       <span>融資單日增減</span>
                     </div>
@@ -943,7 +943,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   </div>
 
                   <div className="rounded-lg bg-base p-2 border border-border/60 flex items-center justify-between">
-                    <span className="text-muted text-[11px]">當日券資比</span>
+                    <span className="text-muted text-2xs">當日券資比</span>
                     <span className="font-mono font-medium text-accent">
                       {data.factors.short_margin_ratio != null ? `${data.factors.short_margin_ratio.toFixed(2)}%` : '--'}
                     </span>
@@ -1024,7 +1024,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
             <Card
               title="標的監控規則"
               description={
-                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium text-accent">
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-3xs font-medium text-accent">
                   {data.monitor_summary.rule_count} 條
                 </span>
               }
@@ -1046,12 +1046,12 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                           <span className="font-semibold text-foreground">{r.name}</span>
                           <span className={cn('h-2 w-2 rounded-full', r.enabled ? 'bg-accent' : 'bg-muted')} />
                           {r.scope === 'all' && (
-                            <span className="rounded bg-elevated px-1.5 py-0.5 text-[9px] text-muted">全市場</span>
+                            <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted">全市場</span>
                           )}
                         </div>
-                        <p className="text-[11px] text-muted mt-0.5">{conditionSummary(r)}</p>
+                        <p className="text-2xs text-muted mt-0.5">{conditionSummary(r)}</p>
                       </div>
-                      <span className="text-[10px] font-mono uppercase bg-elevated px-2 py-0.5 rounded text-muted">
+                      <span className="text-3xs font-mono uppercase bg-elevated px-2 py-0.5 rounded text-muted">
                         {r.severity}
                       </span>
                     </div>
@@ -1067,7 +1067,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
             {/* 最近警報觸發紀錄 */}
             <Card
               title="最近警報事件"
-              actions={<span className="text-[10px] text-muted font-mono">近 7 日觸發記錄</span>}
+              actions={<span className="text-3xs text-muted font-mono">近 7 日觸發記錄</span>}
             >
               {data.recent_alerts.length > 0 ? (
                 <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -1075,10 +1075,10 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                     <div key={a.alert_id} className="rounded-xl bg-base p-2.5 border border-border/80 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-foreground">{a.rule_name}</span>
-                        <span className="text-[10px] text-muted font-mono" title="台北時間">{formatAlertTime(a.triggered_at)}</span>
+                        <span className="text-3xs text-muted font-mono" title="台北時間">{formatAlertTime(a.triggered_at)}</span>
                       </div>
-                      <p className="text-[11px] text-muted mt-1">{a.message}</p>
-                      <span className="text-[10px] text-muted font-mono">
+                      <p className="text-2xs text-muted mt-1">{a.message}</p>
+                      <span className="text-3xs text-muted font-mono">
                         {`觸發價 ${a.trigger_price != null ? a.trigger_price.toFixed(2) : '--'}`}
                       </span>
                     </div>
@@ -1093,46 +1093,46 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
 
             {/* 結構化個股研究證據上下文 (Phase 7C) */}
             {researchQuery.data && (
-              <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
+              <div className="rounded-card border border-border bg-surface p-5 space-y-3">
                 <div className="flex items-center justify-between border-b border-border/60 pb-2">
                   <div className="flex items-center gap-2">
                     <FileText className="w-4 h-4 text-muted" />
-                    <h3 className="text-sm font-medium text-foreground">結構化研究證據上下文</h3>
-                    <span className="text-[10px] text-muted font-mono">
+                    <h3 className="text-sm font-semibold text-foreground">結構化研究證據上下文</h3>
+                    <span className="text-3xs text-muted font-mono">
                       (狀態: {researchQuery.data.data_quality.overall_status === 'complete' ? '完整' : '部分'})
                     </span>
                     {researchDataDate(researchQuery.data) && (
-                      <span className="text-[10px] text-warning font-mono">
+                      <span className="text-3xs text-warning font-mono">
                         資料日期 {researchDataDate(researchQuery.data)}
                       </span>
                     )}
                   </div>
-                  <span className="text-[10px] text-muted font-mono">
+                  <span className="text-3xs text-muted font-mono">
                     已認證事實: {researchQuery.data.evidence_summary.known_fields_count} 項 | 衍生計算: {researchQuery.data.evidence_summary.derived_fields_count} 項
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
                   <div className="bg-base p-2 rounded-lg border border-border/50">
-                    <span className="text-[10px] text-muted block">5日報酬率</span>
+                    <span className="text-3xs text-muted block">5日報酬率</span>
                     <span className={cn(signColorClass(researchQuery.data.price_context.return_5d), 'font-semibold')}>
                       {researchQuery.data.price_context.return_5d !== null ? `${(researchQuery.data.price_context.return_5d * 100).toFixed(2)}%` : '—'}
                     </span>
                   </div>
                   <div className="bg-base p-2 rounded-lg border border-border/50">
-                    <span className="text-[10px] text-muted block">20日報酬率</span>
+                    <span className="text-3xs text-muted block">20日報酬率</span>
                     <span className={cn(signColorClass(researchQuery.data.price_context.return_20d), 'font-semibold')}>
                       {researchQuery.data.price_context.return_20d !== null ? `${(researchQuery.data.price_context.return_20d * 100).toFixed(2)}%` : '—'}
                     </span>
                   </div>
                   <div className="bg-base p-2 rounded-lg border border-border/50">
-                    <span className="text-[10px] text-muted block">距 MA20 乖離</span>
+                    <span className="text-3xs text-muted block">距 MA20 乖離</span>
                     <span className={signColorClass(researchQuery.data.technical_context.distance_to_ma20)}>
                       {researchQuery.data.technical_context.distance_to_ma20 !== null ? `${(researchQuery.data.technical_context.distance_to_ma20 * 100).toFixed(2)}%` : '—'}
                     </span>
                   </div>
                   <div className="bg-base p-2 rounded-lg border border-border/50">
-                    <span className="text-[10px] text-muted block">5日均量比</span>
+                    <span className="text-3xs text-muted block">5日均量比</span>
                     <span className="text-foreground">
                       {researchQuery.data.technical_context.vol_ratio_5d !== null ? `${researchQuery.data.technical_context.vol_ratio_5d}x` : '—'}
                     </span>
@@ -1142,10 +1142,10 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                 {researchQuery.data.industry_context.industry && (
                   <div className="bg-base p-2.5 rounded-lg border border-border/50 text-xs flex items-center justify-between">
                     <div>
-                      <span className="text-muted text-[11px]">產業輪動背景: </span>
+                      <span className="text-muted text-2xs">產業輪動背景: </span>
                       <span className="font-semibold text-foreground">{researchQuery.data.industry_context.industry}</span>
                     </div>
-                    <div className="flex gap-4 font-mono text-[11px]">
+                    <div className="flex gap-4 font-mono text-2xs">
                       <span>成交佔比: {researchQuery.data.industry_context.turnover_share !== null ? `${(researchQuery.data.industry_context.turnover_share * 100).toFixed(1)}%` : '—'}</span>
                       <span>5D RS: {researchQuery.data.industry_context.relative_strength_5d !== null ? `${(researchQuery.data.industry_context.relative_strength_5d * 100).toFixed(2)}%` : '—'}</span>
                     </div>
@@ -1165,7 +1165,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
         description={
           <>
             僅依據上方結構化事實證據與異常診斷進行事實摘要與客觀解讀，絕不自創事實或提供進出場操作建議
-            <span className="ml-2 font-mono text-[11px] text-muted">PROMPT v1 (無買賣推薦)</span>
+            <span className="ml-2 font-mono text-2xs text-muted">PROMPT v1 (無買賣推薦)</span>
           </>
         }
         actions={
@@ -1193,7 +1193,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
           <div className="py-8 text-center text-xs">
             <FileText className="w-6 h-6 mx-auto mb-2 text-muted" strokeWidth={1.5} />
             <p className="font-medium text-secondary">尚未生成 AI 研究報告</p>
-            <p className="text-[11px] text-muted mt-1">點擊上方「生成 AI 研究報告」按鈕以進行封閉事實邊界之客觀解讀 (不自動呼叫)</p>
+            <p className="text-2xs text-muted mt-1">點擊上方「生成 AI 研究報告」按鈕以進行封閉事實邊界之客觀解讀 (不自動呼叫)</p>
           </div>
         )}
 
@@ -1208,43 +1208,43 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               {aiReport.market_interpretation && (
                 <div className="bg-base p-3 rounded-lg border border-border">
                   <span className="text-xs font-semibold text-foreground block mb-1">大盤環境解讀</span>
-                  <p className="text-foreground text-[11px] leading-normal">{aiReport.market_interpretation}</p>
+                  <p className="text-foreground text-2xs leading-normal">{aiReport.market_interpretation}</p>
                 </div>
               )}
               {aiReport.industry_interpretation && (
                 <div className="bg-base p-3 rounded-lg border border-border">
                   <span className="text-xs font-semibold text-foreground block mb-1">產業輪動解讀</span>
-                  <p className="text-foreground text-[11px] leading-normal">{aiReport.industry_interpretation}</p>
+                  <p className="text-foreground text-2xs leading-normal">{aiReport.industry_interpretation}</p>
                 </div>
               )}
               {aiReport.price_technical_interpretation && (
                 <div className="bg-base p-3 rounded-lg border border-border">
                   <span className="text-xs font-semibold text-foreground block mb-1">量價與技術位階解讀</span>
-                  <p className="text-foreground text-[11px] leading-normal">{aiReport.price_technical_interpretation}</p>
+                  <p className="text-foreground text-2xs leading-normal">{aiReport.price_technical_interpretation}</p>
                 </div>
               )}
               {aiReport.institutional_interpretation && (
                 <div className="bg-base p-3 rounded-lg border border-border">
                   <span className="text-xs font-semibold text-foreground block mb-1">三大法人籌碼解讀</span>
-                  <p className="text-foreground text-[11px] leading-normal">{aiReport.institutional_interpretation}</p>
+                  <p className="text-foreground text-2xs leading-normal">{aiReport.institutional_interpretation}</p>
                 </div>
               )}
               {aiReport.margin_interpretation && (
                 <div className="bg-base p-3 rounded-lg border border-border">
                   <span className="text-xs font-semibold text-foreground block mb-1">融資融券信用交易解讀</span>
-                  <p className="text-foreground text-[11px] leading-normal">{aiReport.margin_interpretation}</p>
+                  <p className="text-foreground text-2xs leading-normal">{aiReport.margin_interpretation}</p>
                 </div>
               )}
               {aiReport.fundamentals_interpretation && (
                 <div className="bg-base p-3 rounded-lg border border-border">
                   <span className="text-xs font-semibold text-foreground block mb-1">基本面 / 財務營收解讀</span>
-                  <p className="text-foreground text-[11px] leading-normal">{aiReport.fundamentals_interpretation}</p>
+                  <p className="text-foreground text-2xs leading-normal">{aiReport.fundamentals_interpretation}</p>
                 </div>
               )}
               {aiReport.abnormal_diagnostics_interpretation && (
                 <div className="bg-base p-3 rounded-lg border border-border md:col-span-2">
                   <span className="text-xs font-semibold text-foreground block mb-1">異常異動與資金流向解讀</span>
-                  <p className="text-foreground text-[11px] leading-normal">{aiReport.abnormal_diagnostics_interpretation}</p>
+                  <p className="text-foreground text-2xs leading-normal">{aiReport.abnormal_diagnostics_interpretation}</p>
                 </div>
               )}
             </div>
@@ -1258,7 +1258,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                       <span className="text-foreground text-xs leading-normal">{obs.text}</span>
                       <div className="flex flex-wrap gap-1 mt-0.5">
                         {obs.evidence_refs.map((ref, rIdx) => (
-                          <span key={rIdx} className="text-[10px] font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
+                          <span key={rIdx} className="text-3xs font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
                             證據: {ref}
                           </span>
                         ))}
@@ -1278,7 +1278,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                       <span className="text-foreground text-xs leading-normal">{rsk.text}</span>
                       <div className="flex flex-wrap gap-1 mt-0.5">
                         {rsk.evidence_refs.map((ref, rIdx) => (
-                          <span key={rIdx} className="text-[10px] font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
+                          <span key={rIdx} className="text-3xs font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
                             依據: {ref}
                           </span>
                         ))}
@@ -1290,9 +1290,9 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
             )}
 
             {aiReport.missing_information && aiReport.missing_information.length > 0 && (
-              <div className="bg-base p-2.5 rounded-lg border border-border text-[11px] text-muted">
+              <div className="bg-base p-2.5 rounded-lg border border-border text-2xs text-muted">
                 <span className="text-xs font-semibold text-foreground block mb-1">系統數據覆蓋度說明</span>
-                <ul className="list-disc list-inside space-y-0.5 font-mono text-[10px]">
+                <ul className="list-disc list-inside space-y-0.5 font-mono text-3xs">
                   {aiReport.missing_information.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}
@@ -1300,7 +1300,7 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
               </div>
             )}
 
-            <div className="p-2.5 border border-border rounded text-[10px] text-muted text-center">
+            <div className="p-2.5 border border-border rounded text-3xs text-muted text-center">
               {aiReport.disclaimer}
             </div>
           </div>
@@ -1382,7 +1382,7 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
             <h3 className="text-sm font-medium text-foreground">
               {isInstitutional ? '三大法人買賣超歷史' : '融資融券餘額與變化歷史'}
             </h3>
-            <p className="text-[11px] text-muted font-mono mt-0.5">{symbol} {name}</p>
+            <p className="text-2xs text-muted font-mono mt-0.5">{symbol} {name}</p>
           </div>
           <div className="flex items-center gap-1 rounded-lg bg-base p-1 border border-border">
             {HISTORY_DAY_OPTIONS.map(d => (
@@ -1401,7 +1401,7 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
           </div>
         </div>
 
-        <p className="text-[11px] text-muted mb-3">
+        <p className="text-2xs text-muted mb-3">
           僅顯示已回補的交易日資料，日期若不連續代表該區間尚未回補，非資料異常。
         </p>
 

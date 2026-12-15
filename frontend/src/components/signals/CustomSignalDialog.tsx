@@ -127,7 +127,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
             <div className="flex items-center justify-between gap-3 border-b border-border/50 px-5 py-4">
               <div>
                 <h3 className="text-sm font-semibold text-foreground">{editing ? '編輯自訂訊號' : '新建自訂訊號'}</h3>
-                <p className="mt-1 text-[11px] text-muted">標識保存後不可修改，如需更換請新建。自訂訊號保存為 csg_* 欄。</p>
+                <p className="mt-1 text-2xs text-muted">標識保存後不可修改，如需更換請新建。自訂訊號保存為 csg_* 欄。</p>
               </div>
               <button onClick={onClose} className="rounded-lg p-1.5 text-muted transition-colors hover:bg-elevated hover:text-foreground">
                 <X className="h-4 w-4" />
@@ -137,7 +137,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
             <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <label className="space-y-1.5">
-                  <span className="text-[11px] text-muted">訊號標識</span>
+                  <span className="text-2xs text-muted">訊號標識</span>
                   <input
                     value={draft.id}
                     disabled={editing}
@@ -147,11 +147,11 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
                   />
                 </label>
                 <label className="space-y-1.5">
-                  <span className="text-[11px] text-muted">訊號名稱</span>
+                  <span className="text-2xs text-muted">訊號名稱</span>
                   <input value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} placeholder="如 跌至MA5" className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground" />
                 </label>
                 <label className="space-y-1.5">
-                  <span className="text-[11px] text-muted">類型</span>
+                  <span className="text-2xs text-muted">類型</span>
                   <select value={draft.kind} onChange={e => setDraft(d => ({ ...d, kind: e.target.value as CustomSignal['kind'] }))} className="h-9 w-full rounded-btn border border-border bg-base px-3 text-xs text-foreground">
                     <option value="entry">入場</option>
                     <option value="exit">出場</option>
@@ -162,15 +162,15 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-muted">條件（多條件為「且」關係）</span>
+                  <span className="text-2xs text-muted">條件（多條件為「且」關係）</span>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => setAiOpen(o => !o)}
-                      className={`inline-flex items-center gap-1 text-[11px] cursor-pointer transition-colors ${aiOpen ? 'text-accent' : 'text-secondary hover:text-accent'}`}
+                      className={`inline-flex items-center gap-1 text-2xs cursor-pointer transition-colors ${aiOpen ? 'text-accent' : 'text-secondary hover:text-accent'}`}
                     >
                       <Cpu className="h-3 w-3" />AI 生成條件
                     </button>
-                    <button onClick={addCond} className="inline-flex items-center gap-1 text-[11px] text-accent hover:text-accent/80 cursor-pointer">
+                    <button onClick={addCond} className="inline-flex items-center gap-1 text-2xs text-accent hover:text-accent/80 cursor-pointer">
                       <Plus className="h-3 w-3" />新增條件
                     </button>
                   </div>
@@ -178,14 +178,14 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
                 <div className="space-y-2 rounded-card border border-border/70 bg-base/50 p-3">
                   {draft.conditions.map((c, i) => (
                     <div key={i} className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] text-muted/60 w-5 text-right shrink-0">{i === 0 ? '當' : '且'}</span>
+                      <span className="text-3xs text-muted/60 w-5 text-right shrink-0">{i === 0 ? '當' : '且'}</span>
 
                       {/* 左操作數: 前N日 + 字段(彈出選擇) */}
                       <DaysInput value={c.leftDays ?? 0} max={maxDays} onChange={v => updateCond(i, { leftDays: v })} />
                       <FieldPicker value={c.left} fields={fields} groups={groups} onChange={v => updateCond(i, { left: v })} />
 
                       {/* 運算符 */}
-                      <select value={c.op} onChange={e => updateCond(i, { op: e.target.value })} className="w-11 h-7 px-0.5 rounded bg-base border border-border text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50">
+                      <select value={c.op} onChange={e => updateCond(i, { op: e.target.value })} className="w-11 h-7 px-0.5 rounded bg-base border border-border text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50">
                         {operators.map(op => <option key={op} value={op}>{op}</option>)}
                       </select>
 
@@ -206,7 +206,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
                   <div className="rounded-card border border-border bg-elevated p-3 space-y-2">
                     <div className="flex items-center gap-2">
                       <Cpu className="h-3.5 w-3.5 text-muted shrink-0" />
-                      <span className="text-[11px] text-secondary">描述訊號思路，AI 將生成條件組合</span>
+                      <span className="text-2xs text-secondary">描述訊號思路，AI 將生成條件組合</span>
                     </div>
                     {aiConfigured === false ? (
                       <div className="text-xs text-warning">
@@ -238,7 +238,7 @@ export function CustomSignalDialog({ open, signal, onClose }: Props) {
                     )}
                   </div>
                 )}
-                <p className="text-[10px] text-muted/60 px-1">
+                <p className="text-3xs text-muted/60 px-1">
                   每個操作數左側的 <span className="text-foreground/70">最新</span> 按鈕可點擊切換為「前N日」(取 N 個交易日前的值)。例:收盤價(最新) &gt; 收盤價(前1日) = 上漲。帶偏移的條件僅盤後/回測生效, 盤中即時跳過。
                 </p>
               </div>
@@ -285,7 +285,7 @@ function FieldPicker({ value, fields, groups, onChange }: {
       <button
         type="button"
         onClick={() => { setQuery(''); setOpen(true) }}
-        className="min-w-[80px] max-w-[180px] h-7 px-1.5 rounded bg-base border border-border text-[11px] text-foreground text-left hover:border-accent/40 transition-colors cursor-pointer truncate"
+        className="min-w-[80px] max-w-[180px] h-7 px-1.5 rounded bg-base border border-border text-2xs text-foreground text-left hover:border-accent/40 transition-colors cursor-pointer truncate"
       >
         {selectedLabel}
       </button>
@@ -332,7 +332,7 @@ function FieldPicker({ value, fields, groups, onChange }: {
                   {filteredGroups && (
                     filteredGroups.length > 0 ? filteredGroups.map(g => (
                       <div key={g.key} className="mb-1">
-                        <div className="px-2 py-1 text-[10px] text-muted/60 font-medium">{g.label}</div>
+                        <div className="px-2 py-1 text-3xs text-muted/60 font-medium">{g.label}</div>
                         {g.fields.map(f => (
                           <button
                             key={f.key}
@@ -369,7 +369,7 @@ function DaysInput({ value, max, onChange }: { value: number; max: number; onCha
         type="button"
         onClick={() => onChange(1)}
         title="點擊切換為「前N日」(取 N 個交易日前的值)"
-        className="h-7 px-2 rounded bg-base border border-border text-[11px] text-muted hover:text-accent hover:border-accent/50 transition-colors shrink-0 cursor-pointer"
+        className="h-7 px-2 rounded bg-base border border-border text-2xs text-muted hover:text-accent hover:border-accent/50 transition-colors shrink-0 cursor-pointer"
       >
         最新
       </button>
@@ -377,7 +377,7 @@ function DaysInput({ value, max, onChange }: { value: number; max: number; onCha
   }
   return (
     <div className="flex items-center h-7 rounded bg-base border border-border focus-within:border-accent/50 transition-colors shrink-0">
-      <span className="pl-1.5 text-[11px] text-muted select-none">前</span>
+      <span className="pl-1.5 text-2xs text-muted select-none">前</span>
       <input
         type="number"
         min={1}
@@ -390,13 +390,13 @@ function DaysInput({ value, max, onChange }: { value: number; max: number; onCha
           onChange(n)
         }}
         title={`前 ${value} 個交易日的值`}
-        className="w-7 h-full px-0 text-[11px] font-mono text-foreground text-center bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        className="w-7 h-full px-0 text-2xs font-mono text-foreground text-center bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button
         type="button"
         onClick={() => onChange(0)}
         title="切回「最新」"
-        className="pr-1.5 pl-0.5 text-[11px] text-muted hover:text-accent transition-colors cursor-pointer"
+        className="pr-1.5 pl-0.5 text-2xs text-muted hover:text-accent transition-colors cursor-pointer"
       >
         日
       </button>
@@ -440,9 +440,9 @@ function RightValueInput({ cond, fields, groups, maxDays, unitLabels, onChangeRi
           <div className="shrink-0" style={{ width: 44 }} />
           <input type="number" value={numValue} onChange={e => onChangeRight(e.target.value)} step="any"
             title={unitLabel ? `單位：${unitLabel}` : undefined}
-            className="flex-1 min-w-0 h-7 px-1.5 rounded bg-base border border-border text-[11px] font-mono text-foreground text-center focus:outline-none focus:border-accent/50" />
+            className="flex-1 min-w-0 h-7 px-1.5 rounded bg-base border border-border text-2xs font-mono text-foreground text-center focus:outline-none focus:border-accent/50" />
           {unitLabel && (
-            <span className="shrink-0 text-[10px] text-muted whitespace-nowrap" data-testid="custom-signal-unit">
+            <span className="shrink-0 text-3xs text-muted whitespace-nowrap" data-testid="custom-signal-unit">
               {unitLabel}{asPercent && ` ${asPercent}`}
             </span>
           )}

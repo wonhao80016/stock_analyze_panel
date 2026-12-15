@@ -60,30 +60,30 @@ export function StrategyRule({ detail, className }: { detail: StrategyDetail; cl
 
   return (
     <div className={cn('space-y-1 rounded-md border border-border/60 bg-base/60 p-2', className)}>
-      {warning && <p role="note" className="text-[11px] leading-5 text-warning">{warning}</p>}
-      <p className="text-[11px] leading-5 text-secondary">{description}</p>
+      {warning && <p role="note" className="text-2xs leading-5 text-warning">{warning}</p>}
+      <p className="text-2xs leading-5 text-secondary">{description}</p>
       {entry.length > 0 && (
-        <p className="text-[10px] leading-4 text-muted">
+        <p className="text-3xs leading-4 text-muted">
           <span className="text-foreground">進場訊號</span>：{entry.join('、')}
         </p>
       )}
       {exit.length > 0 && (
-        <p className="text-[10px] leading-4 text-muted">
+        <p className="text-3xs leading-4 text-muted">
           <span className="text-foreground">出場訊號</span>：{exit.join('、')}
         </p>
       )}
       {risk.length > 0 && (
-        <p className="text-[10px] leading-4 text-muted">
+        <p className="text-3xs leading-4 text-muted">
           <span className="text-foreground">風控</span>：{risk.join('、')}
         </p>
       )}
       {params.length > 0 && (
-        <p className="font-mono text-[10px] leading-4 text-secondary">{params.join('　')}</p>
+        <p className="font-mono text-3xs leading-4 text-secondary">{params.join('　')}</p>
       )}
       {(detail.tags ?? []).length > 0 && (
         <div className="flex flex-wrap gap-1 pt-0.5">
           {detail.tags.map(t => (
-            <span key={t} className="rounded border border-border px-1 text-[9px] text-muted">{t}</span>
+            <span key={t} className="rounded border border-border px-1 text-3xs text-muted">{t}</span>
           ))}
         </div>
       )}

@@ -35,7 +35,7 @@ function SectionTitle({ icon: Icon, title, hint }: { icon: typeof Activity; titl
         <Icon className="h-3.5 w-3.5 text-muted" />
         <h2 className="text-xs font-semibold text-foreground">{title}</h2>
       </div>
-      {hint && <span className="font-mono text-[10px] text-muted">{hint}</span>}
+      {hint && <span className="font-mono text-3xs text-muted">{hint}</span>}
     </div>
   )
 }
@@ -68,7 +68,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
 
   if (events.length === 0) {
     return (
-      <div className="mt-1 py-6 text-center text-[11px] text-muted">暫無觸發記錄</div>
+      <div className="mt-1 py-6 text-center text-2xs text-muted">暫無觸發記錄</div>
     )
   }
 
@@ -98,23 +98,23 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                   title={isSector ? '在監控中心查看板塊告警' : ev.symbol ? `查看 ${ev.symbol} 日K` : undefined}
                   className={`inline-flex items-center gap-1 min-w-0 shrink-0 rounded hover:bg-elevated/60 transition-colors -mx-0.5 px-0.5 ${isSector || ev.symbol ? 'cursor-pointer' : 'cursor-default'}`}
                 >
-                  <span className="font-mono text-[10px] font-medium text-foreground/80 hover:text-accent">{ev.symbol}</span>
+                  <span className="font-mono text-3xs font-medium text-foreground/80 hover:text-accent">{ev.symbol}</span>
                   {ev.symbol && (() => {
                     const board = boardTag(ev.symbol)
                     return board && (
-                      <span className={`inline-flex items-center justify-center h-3 whitespace-nowrap px-0.5 rounded text-[7px] font-medium leading-none border ${board.color}`}>
+                      <span className={`inline-flex items-center justify-center h-3.5 whitespace-nowrap px-0.5 rounded text-3xs font-medium leading-none border ${board.color}`}>
                         {board.label}
                       </span>
                     )
                   })()}
-                  {ev.name && <span className="text-[10px] text-secondary truncate max-w-[5rem] hover:text-foreground">{ev.name}</span>}
+                  {ev.name && <span className="text-3xs text-secondary truncate max-w-[5rem] hover:text-foreground">{ev.name}</span>}
                 </button>
                 <span className="flex-1" />
                 {ev.price != null && (
-                  <span className="text-[10px] font-mono text-foreground/60 shrink-0">{fmtPrice(ev.price)}</span>
+                  <span className="text-3xs font-mono text-foreground/60 shrink-0">{fmtPrice(ev.price)}</span>
                 )}
                 {ev.change_pct != null && (
-                  <span className={cn('text-[10px] font-mono font-medium shrink-0 w-12 text-right', pct >= 0 ? 'text-danger' : 'text-bear')}>
+                  <span className={cn('text-3xs font-mono font-medium shrink-0 w-12 text-right', pct >= 0 ? 'text-danger' : 'text-bear')}>
                     {fmtPct(pct)}
                   </span>
                 )}
@@ -124,22 +124,22 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                 <>
                   {ev.symbol ? (
                     <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                      <span className={cn('shrink-0 text-[9px] font-medium', eventMeta.className)}>
+                      <span className={cn('shrink-0 text-3xs font-medium', eventMeta.className)}>
                         {eventMeta.action}
                       </span>
                       {sname
-                        ? <span className="truncate text-[9px] font-medium text-foreground">「{sname}」</span>
-                        : ev.message && <span className="truncate text-[9px] text-muted">{ev.message}</span>}
+                        ? <span className="truncate text-3xs font-medium text-foreground">「{sname}」</span>
+                        : ev.message && <span className="truncate text-3xs text-muted">{ev.message}</span>}
                       <span className="flex-1" />
-                      <span className="text-[8px] text-muted/50 shrink-0 font-mono">
+                      <span className="text-3xs text-muted/50 shrink-0 font-mono">
                         {ev.ts ? new Date(ev.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
                       </span>
                     </div>
                   ) : (
                     <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-[9px] text-muted">{ev.message}</span>
+                      <span className="truncate text-3xs text-muted">{ev.message}</span>
                       <span className="flex-1" />
-                      <span className="text-[8px] text-muted/50 shrink-0 font-mono">
+                      <span className="text-3xs text-muted/50 shrink-0 font-mono">
                         {ev.ts ? new Date(ev.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
                       </span>
                     </div>
@@ -147,7 +147,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
                   {ev.signals && ev.signals.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {ev.signals.map(signal => (
-                        <span key={signal} className="rounded bg-accent/8 px-1 py-px text-[8px] text-accent/80">{cnSignal(signal)}</span>
+                        <span key={signal} className="rounded bg-accent/8 px-1 py-px text-3xs text-accent/80">{cnSignal(signal)}</span>
                       ))}
                     </div>
                   )}
@@ -155,20 +155,20 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
               ) : (
                 <>
                   <div className="mt-0.5 flex items-center gap-1.5">
-                    <span className={cn('shrink-0 rounded px-1 py-px text-[8px] font-medium', _SOURCE_BADGE[ev.source] ?? 'bg-elevated text-muted')}>
+                    <span className={cn('shrink-0 rounded px-1 py-px text-3xs font-medium', _SOURCE_BADGE[ev.source] ?? 'bg-elevated text-muted')}>
                       {_SOURCE_LABEL[ev.source] ?? ev.source}
                     </span>
                     {ev.message && (
-                      <span className="text-[9px] text-muted truncate flex-1">{ev.message}</span>
+                      <span className="text-3xs text-muted truncate flex-1">{ev.message}</span>
                     )}
-                    <span className="text-[8px] text-muted/50 shrink-0 font-mono">
+                    <span className="text-3xs text-muted/50 shrink-0 font-mono">
                       {ev.ts ? new Date(ev.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
                     </span>
                   </div>
                   {ev.signals && ev.signals.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {ev.signals.map((s, j) => (
-                        <span key={j} className="rounded bg-accent/8 px-1 py-px text-[8px] text-accent/80">{cnSignal(s)}</span>
+                        <span key={j} className="rounded bg-accent/8 px-1 py-px text-3xs text-accent/80">{cnSignal(s)}</span>
                       ))}
                     </div>
                   )}
@@ -185,7 +185,7 @@ function MonitorWidget({ onStockClick }: { onStockClick: (event: AlertEvent) => 
 function MiniMetric({ label, value, cls = 'text-foreground' }: { label: string; value: string; cls?: string }) {
   return (
     <div className="rounded-md bg-elevated/45 px-2 py-1.5 border border-border/40">
-      <div className="text-[10px] text-muted">{label}</div>
+      <div className="text-3xs text-muted">{label}</div>
       <div className={`mt-0.5 font-mono text-xs font-semibold ${cls}`}>{value}</div>
     </div>
   )
@@ -248,7 +248,7 @@ function MarketStrengthCard() {
       ) : (
         <>
           {dataIncomplete && (
-            <div className="mb-1.5 rounded border border-warning/40 bg-warning/10 px-2 py-1 text-[11px] text-warning">
+            <div className="mb-1.5 rounded border border-warning/40 bg-warning/10 px-2 py-1 text-2xs text-warning">
               {intel.data?.data_quality?.overall_status === 'provisional' ? '市場統計為盤後初值，晚間定稿' : (
                 <>
                   今日市場資料尚未完整，以下統計僅供參考
@@ -265,7 +265,7 @@ function MarketStrengthCard() {
             <span className="text-bear">跌 <span className="font-mono font-semibold">{totals.decline_count}</span></span>
             {label && (
               <span className={cn(
-                'rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                'rounded-full border px-2 py-0.5 text-3xs font-medium',
                 label === '偏強' ? 'border-bull/40 bg-bull/10 text-bull' : label === '偏弱' ? 'border-bear/40 bg-bear/10 text-bear' : 'border-border bg-elevated text-muted',
               )}>
                 {label}
@@ -302,14 +302,14 @@ function MarketStrengthCard() {
 function IndustryStrengthList({ title, rows, tone }: { title: string; rows: IndustryMetrics[]; tone: 'bull' | 'bear' }) {
   return (
     <div className="min-w-0 space-y-1">
-      <div className={`text-[10px] font-medium ${tone === 'bull' ? 'text-bull' : 'text-bear'}`}>{title}</div>
+      <div className={`text-3xs font-medium ${tone === 'bull' ? 'text-bull' : 'text-bear'}`}>{title}</div>
       {rows.map(ind => (
-        <div key={ind.industry} className="flex items-center justify-between gap-2 rounded-md bg-elevated/40 px-2 py-1 text-[11px]">
+        <div key={ind.industry} className="flex items-center justify-between gap-2 rounded-md bg-elevated/40 px-2 py-1 text-2xs">
           <span className="truncate text-foreground" title={industryLabel(ind.industry)}>{industryLabel(ind.industry)}</span>
           <span className={`shrink-0 font-mono font-semibold ${pctClass(ind.average_change_pct)}`}>{fmtPct(ind.average_change_pct)}</span>
         </div>
       ))}
-      {rows.length === 0 && <div className="rounded border border-dashed border-border py-3 text-center text-[11px] text-muted">暫無資料</div>}
+      {rows.length === 0 && <div className="rounded border border-dashed border-border py-3 text-center text-2xs text-muted">暫無資料</div>}
     </div>
   )
 }
@@ -342,7 +342,7 @@ function IndustryStrengthCard() {
       ) : (
         <>
           {qualityStatus && qualityStatus !== 'complete' && (
-            <div className="mb-1.5 rounded border border-warning/40 bg-warning/10 px-2 py-1 text-[11px] text-warning">
+            <div className="mb-1.5 rounded border border-warning/40 bg-warning/10 px-2 py-1 text-2xs text-warning">
               {qualityStatus === 'provisional' ? '產業統計為盤後初值，晚間定稿' : '產業資料尚未完整，以下結果僅供參考'}
             </div>
           )}
@@ -386,7 +386,7 @@ function WatchlistQuickGlance({ onStockClick }: { onStockClick: (symbol: string,
       ) : rows.length === 0 ? (
         <div className="py-4 text-center">
           <p className="text-xs text-secondary">尚未加入任何自選股</p>
-          <Link to="/watchlist" className="mt-1.5 inline-block text-[11px] text-accent hover:text-accent/80 transition-colors">
+          <Link to="/watchlist" className="mt-1.5 inline-block text-2xs text-accent hover:text-accent/80 transition-colors">
             前往自選股 →
           </Link>
         </div>
@@ -401,12 +401,12 @@ function WatchlistQuickGlance({ onStockClick }: { onStockClick: (symbol: string,
               className="flex w-full items-center justify-between gap-2 rounded-md bg-elevated/40 px-2 py-1.5 text-left hover:bg-elevated hover:brightness-110 transition-colors border border-transparent hover:border-border/60"
             >
               <div className="min-w-0">
-                <div className="truncate text-[11px] text-foreground">{r.name || r.symbol}</div>
-                <div className="font-mono text-[9px] text-muted">{r.symbol}</div>
+                <div className="truncate text-2xs text-foreground">{r.name || r.symbol}</div>
+                <div className="font-mono text-3xs text-muted">{r.symbol}</div>
               </div>
               <div className="text-right shrink-0">
-                <div className="font-mono text-[11px] text-foreground">{fmtPrice(r.close)}</div>
-                <div className={`font-mono text-[10px] font-semibold ${pctClass(r.change_pct)}`}>{fmtPct(r.change_pct)}</div>
+                <div className="font-mono text-2xs text-foreground">{fmtPrice(r.close)}</div>
+                <div className={`font-mono text-3xs font-semibold ${pctClass(r.change_pct)}`}>{fmtPct(r.change_pct)}</div>
               </div>
             </button>
           ))}
@@ -472,14 +472,14 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
       ) : hits.length === 0 && failedNames.length > 0 ? (
         <div className="py-4 text-center">
           <p className="text-xs text-danger">{failedNames.length} 支策略本次計算失敗，沒有選股結果</p>
-          <p className="mt-1 break-words text-[10px] text-muted">
+          <p className="mt-1 break-words text-3xs text-muted">
             {failedNames.join('、')}。失敗原因見策略庫。
           </p>
         </div>
       ) : hits.length === 0 ? (
         <div className="py-4 text-center">
           <p className="text-xs text-secondary">今日尚無策略選股結果</p>
-          <p className="mt-1 text-[10px] text-muted">盤後排程執行後會自動更新</p>
+          <p className="mt-1 text-3xs text-muted">盤後排程執行後會自動更新</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -487,9 +487,9 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
             <div key={sid}>
               <div className="mb-1 flex items-baseline justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1">
-                  <span className="truncate text-[11px] font-medium text-foreground">{nameById.get(sid) ?? sid}</span>
+                  <span className="truncate text-2xs font-medium text-foreground">{nameById.get(sid) ?? sid}</span>
                   {detailById.get(sid)?.not_recommended && (
-                    <span title={detailById.get(sid)!.not_recommended!.reason} className="shrink-0 rounded border border-warning/40 px-1 text-[9px] text-warning">不建議</span>
+                    <span title={detailById.get(sid)!.not_recommended!.reason} className="shrink-0 rounded border border-warning/40 px-1 text-3xs text-warning">不建議</span>
                   )}
                   {detailById.has(sid) && (
                     <button
@@ -517,12 +517,12 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
                         ? `收合 ${nameById.get(sid) ?? sid} 的選股清單`
                         : `展開 ${nameById.get(sid) ?? sid} 全部 ${result.total} 檔`
                     }
-                    className="shrink-0 font-mono text-[9px] text-muted hover:text-accent transition-colors cursor-pointer"
+                    className="shrink-0 font-mono text-3xs text-muted hover:text-accent transition-colors cursor-pointer"
                   >
                     {result.total} 檔 {expanded === sid ? '▴' : '▾'}
                   </button>
                 ) : (
-                  <span className="shrink-0 font-mono text-[9px] text-muted">{result.total} 檔</span>
+                  <span className="shrink-0 font-mono text-3xs text-muted">{result.total} 檔</span>
                 )}
               </div>
               {openRule === sid && detailById.has(sid) && (
@@ -539,18 +539,18 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
                   >
                     <div className="min-w-0">
                       <div className="flex min-w-0 items-center gap-1">
-                        <span className="truncate text-[11px] text-foreground">{r.name || r.symbol}</span>
+                        <span className="truncate text-2xs text-foreground">{r.name || r.symbol}</span>
                         <PickGradeBadge
                           row={r}
                           marketState={cached.data?.market_state}
                           topN={cached.data?.grading?.top_n}
                         />
                       </div>
-                      <div className="font-mono text-[9px] text-muted">{r.symbol}</div>
+                      <div className="font-mono text-3xs text-muted">{r.symbol}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="font-mono text-[11px] text-foreground">{fmtPrice(r.close)}</div>
-                      <div className={`font-mono text-[10px] font-semibold ${pctClass(r.change_pct)}`}>{fmtPct(r.change_pct)}</div>
+                      <div className="font-mono text-2xs text-foreground">{fmtPrice(r.close)}</div>
+                      <div className={`font-mono text-3xs font-semibold ${pctClass(r.change_pct)}`}>{fmtPct(r.change_pct)}</div>
                     </div>
                   </button>
                 ))}
@@ -558,7 +558,7 @@ function StrategyPicksCard({ onStockClick }: { onStockClick: (symbol: string, na
             </div>
           ))}
           {hits.length > shown.length && (
-            <Link to="/strategies" className="block pt-0.5 text-center text-[11px] text-accent hover:text-accent/80 transition-colors">
+            <Link to="/strategies" className="block pt-0.5 text-center text-2xs text-accent hover:text-accent/80 transition-colors">
               還有 {hits.length - shown.length} 個策略有選股結果 →
             </Link>
           )}
@@ -599,7 +599,7 @@ function TaiwanOverviewCard() {
           <Database className="h-3.5 w-3.5 text-accent" />
           <h2 className="text-xs font-semibold text-foreground">台股資料狀態</h2>
         </div>
-        <div className="flex items-center gap-3 text-[11px]">
+        <div className="flex items-center gap-3 text-2xs">
           <Link to="/taiwan-screener" className="text-secondary hover:text-accent transition-colors">台股選股</Link>
           <Link to="/stocks/compare" className="text-secondary hover:text-accent transition-colors">多股比較</Link>
           <Link to="/watchlist" className="text-secondary hover:text-accent transition-colors">自選股</Link>
@@ -621,7 +621,7 @@ function TaiwanOverviewCard() {
             <div key={r.label} className="flex items-center gap-1.5 text-xs">
               <span className="text-secondary">{r.label}</span>
               <span className="font-mono text-muted">{r.asOf ?? '—'}</span>
-              <span className="text-[11px] font-medium text-muted">
+              <span className="text-2xs font-medium text-muted">
                 {TAIWAN_FRESHNESS_LABEL[r.freshness] ?? r.freshness}
               </span>
             </div>
@@ -708,7 +708,7 @@ export function Dashboard() {
           <div className="flex items-center gap-1.5">
             <BellRing className="h-3.5 w-3.5 text-accent" />
             <h2 className="text-xs font-semibold text-foreground">監控中心</h2>
-            <span className="font-mono text-[10px] text-muted">即時訊號</span>
+            <span className="font-mono text-3xs text-muted">即時訊號</span>
           </div>
           <Link to="/monitor" className="inline-flex items-center justify-center h-5 w-5 rounded text-muted hover:text-accent hover:bg-accent/10 transition-colors" title="進入監控中心">
             <ArrowUpRight className="h-3.5 w-3.5" />

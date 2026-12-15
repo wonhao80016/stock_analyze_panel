@@ -173,7 +173,7 @@ export function Strategies() {
           <Target className="h-4 w-4 text-accent" />
           <h1 className="text-sm font-semibold text-foreground">策略庫</h1>
           {isList && cached.data?.as_of && (
-            <span className="font-mono text-[11px] text-muted">選股基準日 {cached.data.as_of}</span>
+            <span className="font-mono text-2xs text-muted">選股基準日 {cached.data.as_of}</span>
           )}
         </div>
         {isList && <div className="flex flex-wrap gap-1">
@@ -184,7 +184,7 @@ export function Strategies() {
               onClick={() => setFilter(f.key)}
               aria-pressed={filter === f.key}
               className={cn(
-                'rounded-md border px-2 py-0.5 text-[11px] transition-colors cursor-pointer',
+                'rounded-md border px-2 py-0.5 text-2xs transition-colors cursor-pointer',
                 filter === f.key
                   ? 'border-accent/60 bg-accent/10 text-accent'
                   : 'border-border text-muted hover:text-foreground',
@@ -230,7 +230,7 @@ export function Strategies() {
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-2">
               <h2 className="text-[13px] font-medium text-foreground">多策略共振</h2>
-              <span className="text-[11px] text-muted">
+              <span className="text-2xs text-muted">
                 {resonanceShown.length} 檔同時被 {minHits} 支以上策略選中
               </span>
             </div>
@@ -245,7 +245,7 @@ export function Strategies() {
                     onClick={() => setMinHits(v)}
                     aria-pressed={minHits === v}
                     className={cn(
-                      'rounded-md border px-2 py-0.5 text-[11px] transition-colors',
+                      'rounded-md border px-2 py-0.5 text-2xs transition-colors',
                       count === 0
                         ? 'cursor-not-allowed border-border/50 text-muted/40'
                         : minHits === v
@@ -261,13 +261,13 @@ export function Strategies() {
           </div>
           <div className="mb-2 rounded-md border border-border/60 bg-base/40 p-2">
             <div className="mb-1 flex items-baseline justify-between gap-2">
-              <span className="text-[11px] text-secondary">
+              <span className="text-2xs text-secondary">
                 指定必須命中的策略
-                <span className="ml-1 text-[10px] text-muted">
+                <span className="ml-1 text-3xs text-muted">
                   {required.size === 0 ? '未指定，列出所有重複命中' : `已指定 ${required.size} 支，需全部命中`}
                 </span>
               </span>
-              <Button size="sm" onClick={() => setRequired(new Set())} disabled={required.size === 0}>
+              <Button size="xs" onClick={() => setRequired(new Set())} disabled={required.size === 0}>
                 清除
               </Button>
             </div>
@@ -292,7 +292,7 @@ export function Strategies() {
                       return next
                     })}
                     className={cn(
-                      'rounded border px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer',
+                      'rounded border px-1.5 py-0.5 text-3xs transition-colors cursor-pointer',
                       on
                         ? 'border-accent/60 bg-accent/15 text-accent'
                         : 'border-border text-muted hover:text-foreground',
@@ -300,7 +300,7 @@ export function Strategies() {
                   >
                     {on && <span className="mr-0.5">✓</span>}
                     {nameById.get(sid) ?? sid}
-                    <span className="ml-1 font-mono text-[9px] opacity-70">
+                    <span className="ml-1 font-mono text-3xs opacity-70">
                       {(results as any)[sid]?.rows?.length ?? 0}
                     </span>
                   </button>
@@ -309,7 +309,7 @@ export function Strategies() {
             </div>
           </div>
 
-          <p className="mb-2 text-[10px] leading-4 text-muted">
+          <p className="mb-2 text-3xs leading-4 text-muted">
             數字是這檔股票<span className="text-secondary">出現在幾支策略的選股清單中</span>，
             不等於它符合幾支策略的條件。
             {cappedNames.length > 0 && (
@@ -323,7 +323,7 @@ export function Strategies() {
             )}
           </p>
           {resonanceShown.length === 0 && (
-            <p className="py-3 text-center text-[11px] text-muted">
+            <p className="py-3 text-center text-2xs text-muted">
               {required.size > 0
                 ? '沒有個股同時被指定的這幾支策略選中。'
                 : '目前的門檻下沒有被重複命中的個股。'}
@@ -344,7 +344,7 @@ export function Strategies() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-1.5">
                     <span className="truncate text-[12px] text-foreground">{row.name || row.symbol}</span>
-                    <span className="shrink-0 font-mono text-[9px] text-muted">{row.symbol}</span>
+                    <span className="shrink-0 font-mono text-3xs text-muted">{row.symbol}</span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap gap-1">
                     {names.map(name => {
@@ -353,7 +353,7 @@ export function Strategies() {
                         <span
                           key={name}
                           title={d ? strategyRuleText(d) : name}
-                          className="rounded border border-border px-1 text-[9px] text-muted"
+                          className="rounded border border-border px-1 text-3xs text-muted"
                         >
                           {name}
                         </span>
@@ -362,8 +362,8 @@ export function Strategies() {
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <div className="font-mono text-[11px] text-foreground">{fmtPrice(row.close)}</div>
-                  <div className={`font-mono text-[10px] font-semibold ${pctClass(row.change_pct)}`}>
+                  <div className="font-mono text-2xs text-foreground">{fmtPrice(row.close)}</div>
+                  <div className={`font-mono text-3xs font-semibold ${pctClass(row.change_pct)}`}>
                     {fmtPct(row.change_pct)}
                   </div>
                 </div>
@@ -388,7 +388,7 @@ export function Strategies() {
       ) : !resultsKnown ? (
         <div role="alert" className="flex items-center gap-2 py-6 text-xs text-muted">
           <span>目前無法讀取策略選股結果。</span>
-          <Button size="sm" onClick={() => cached.refetch()} disabled={cached.isFetching}>
+          <Button size="xs" onClick={() => cached.refetch()} disabled={cached.isFetching}>
             重試
           </Button>
         </div>
@@ -410,11 +410,11 @@ export function Strategies() {
                   <div className="flex min-w-0 items-baseline gap-2">
                     <span className="truncate text-[13px] font-medium text-foreground">{detail.name}</span>
                     {detail.not_recommended && (
-                      <span title={detail.not_recommended.reason} className="shrink-0 rounded border border-warning/40 px-1 text-[10px] text-warning">不建議</span>
+                      <span title={detail.not_recommended.reason} className="shrink-0 rounded border border-warning/40 px-1 text-3xs text-warning">不建議</span>
                     )}
-                    <span className="shrink-0 font-mono text-[10px] text-muted">{detail.id}</span>
+                    <span className="shrink-0 font-mono text-3xs text-muted">{detail.id}</span>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px]">
+                  <span className="shrink-0 font-mono text-2xs">
                     {failure != null ? (
                       <span className="text-danger">計算失敗</span>
                     ) : !ran ? (
@@ -434,11 +434,11 @@ export function Strategies() {
                 </button>
 
                 {failure != null ? (
-                  <p className="mt-1.5 break-words rounded border border-danger/30 bg-danger/5 px-2 py-1 text-[11px] leading-5 text-danger">
+                  <p className="mt-1.5 break-words rounded border border-danger/30 bg-danger/5 px-2 py-1 text-2xs leading-5 text-danger">
                     此策略本次計算失敗：{failure}
                   </p>
                 ) : !ran && (
-                  <p className="mt-1.5 rounded border border-warning/30 bg-warning/5 px-2 py-1 text-[11px] leading-5 text-warning">
+                  <p className="mt-1.5 rounded border border-warning/30 bg-warning/5 px-2 py-1 text-2xs leading-5 text-warning">
                     這支策略本輪沒有執行，因此沒有結果可看 — 通常是它需要的欄位在台股沒有資料
                     （例如換手率需要流通股數，台灣官方不公布）。詳情記在後端日誌。
                   </p>
@@ -449,7 +449,7 @@ export function Strategies() {
                     <div className="mt-2 flex justify-end">
                       <Link
                         to={`/backtest?${new URLSearchParams({ strategy_id: detail.id })}`}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-elevated px-2 py-1 text-[11px] font-medium text-secondary transition-colors hover:border-accent/50 hover:text-accent"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-elevated px-2 py-1 text-2xs font-medium text-secondary transition-colors hover:border-accent/50 hover:text-accent"
                       >
                         <BarChart3 className="h-3.5 w-3.5" />
                         回測此策略
@@ -468,18 +468,18 @@ export function Strategies() {
                           >
                             <div className="min-w-0">
                               <div className="flex min-w-0 items-center gap-1">
-                                <span className="truncate text-[11px] text-foreground">{r.name || r.symbol}</span>
+                                <span className="truncate text-2xs text-foreground">{r.name || r.symbol}</span>
                                 <PickGradeBadge
                                   row={r}
                                   marketState={cached.data?.market_state}
                                   topN={cached.data?.grading?.top_n}
                                 />
                               </div>
-                              <div className="font-mono text-[9px] text-muted">{r.symbol}</div>
+                              <div className="font-mono text-3xs text-muted">{r.symbol}</div>
                             </div>
                             <div className="shrink-0 text-right">
-                              <div className="font-mono text-[11px] text-foreground">{fmtPrice(r.close)}</div>
-                              <div className={`font-mono text-[10px] font-semibold ${pctClass(r.change_pct)}`}>
+                              <div className="font-mono text-2xs text-foreground">{fmtPrice(r.close)}</div>
+                              <div className={`font-mono text-3xs font-semibold ${pctClass(r.change_pct)}`}>
                                 {fmtPct(r.change_pct)}
                               </div>
                             </div>
@@ -488,7 +488,7 @@ export function Strategies() {
                       </div>
                     )}
                     {ran && total === 0 && (
-                      <p className="mt-2 text-[11px] text-muted">基準日沒有任何標的符合這支策略的條件。</p>
+                      <p className="mt-2 text-2xs text-muted">基準日沒有任何標的符合這支策略的條件。</p>
                     )}
                   </>
                 )}

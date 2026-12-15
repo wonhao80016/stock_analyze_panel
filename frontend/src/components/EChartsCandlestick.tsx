@@ -184,8 +184,8 @@ export function volumeRatioInfo(data: OHLC[], index: number, days: number): { la
   }
 }
 
-export function volumeInfo(bar: OHLC, unit: VolumeUnit): { label: string; color: string; value: string } {
-  const note = bar.board_lot_volume ? ` ${BOARD_LOT_VOLUME_NOTE}` : ''
+export function volumeInfo(bar: OHLC, unit: VolumeUnit, withNote = true): { label: string; color: string; value: string } {
+  const note = withNote && bar.board_lot_volume ? ` ${BOARD_LOT_VOLUME_NOTE}` : ''
   return { label: '量', color: bar.close >= bar.open ? CT().up : CT().down, value: formatVolume(bar.volume, unit) + note }
 }
 
@@ -246,7 +246,7 @@ export const SUB_CHARTS: SubChartDef[] = [
     },
     buildInfo: (d, volumeUnit) => {
       if (!d) return []
-      return [volumeInfo(d, volumeUnit)]
+      return [volumeInfo(d, volumeUnit, false)]
     },
   },
   {
@@ -452,6 +452,8 @@ function buildSubInfoGraphics(
       if (volumeCompare.enabled) {
         items.push(volumeRatioInfo(data, infoIdx, volumeCompare.days))
       }
+      // Last, so narrow panels clip the note rather than the figures.
+      if (d.board_lot_volume) items.push({ label: '', color: CT().text, value: BOARD_LOT_VOLUME_NOTE })
     }
 
     // 每個元素加固定 id，確保 ECharts 增量更新時能正確匹配
@@ -480,7 +482,7 @@ function buildSubInfoGraphics(
     const rich: Record<string, any> = {}
     items.forEach((item, idx) => {
       const styleKey = `s${idx}`
-      richTextParts.push(`{${styleKey}|${item.label}:${item.value}}`)
+      richTextParts.push(`{${styleKey}|${item.label ? `${item.label}:${item.value}` : item.value}}`)
       rich[styleKey] = {
         fill: item.color,
         fontSize: 10,

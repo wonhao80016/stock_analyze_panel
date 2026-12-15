@@ -166,19 +166,19 @@ function renderExtValue(
           key={i}
           type="button"
           onClick={event => { event.stopPropagation(); onTagClick(tag) }}
-          className="inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight text-secondary bg-elevated hover:text-foreground"
+          className="inline-block px-1.5 py-px rounded text-3xs font-medium leading-tight text-secondary bg-elevated hover:text-foreground"
         >
           {tag}
         </button>
       ) : (
-        <span key={i} className="inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight text-secondary bg-elevated">
+        <span key={i} className="inline-block px-1.5 py-px rounded text-3xs font-medium leading-tight text-secondary bg-elevated">
           {tag}
         </span>
       ))}
       {!showAll && hiddenCount > 0 && (
         <button
           onClick={onToggle}
-          className="inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight text-accent bg-accent/10 hover:bg-accent/20 transition-colors"
+          className="inline-block px-1.5 py-px rounded text-3xs font-medium leading-tight text-accent bg-accent/10 hover:bg-accent/20 transition-colors"
         >
           +{hiddenCount}
         </button>
@@ -186,7 +186,7 @@ function renderExtValue(
       {showAll && maxTags > 0 && tags.length > maxTags && (
         <button
           onClick={onToggle}
-          className="inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight text-muted hover:text-foreground transition-colors"
+          className="inline-block px-1.5 py-px rounded text-3xs font-medium leading-tight text-muted hover:text-foreground transition-colors"
         >
           收起
         </button>
@@ -363,12 +363,12 @@ function StockSearchBox({
                     <span className="flex min-w-0 flex-1 items-center gap-1">
                       <span className="truncate text-secondary">{r.name}</span>
                       {r.asset_type === 'etf' && (
-                        <span className="shrink-0 px-1 py-0.5 rounded text-[10px] leading-none bg-accent/10 text-accent">ETF</span>
+                        <span className="shrink-0 px-1 py-0.5 rounded text-3xs leading-none bg-accent/10 text-accent">ETF</span>
                       )}
                       {(() => {
                         const b = boardTag(r.symbol)
                         return b && (
-                          <span className={`shrink-0 px-1 py-0.5 rounded text-[10px] leading-none border ${b.color}`}>{b.label}</span>
+                          <span className={`shrink-0 px-1 py-0.5 rounded text-3xs leading-none border ${b.color}`}>{b.label}</span>
                         )
                       })()}
                     </span>
@@ -518,7 +518,7 @@ const StockCard = React.memo(function StockCard({
           <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
             <button
               onClick={() => onConfirmRemove(r.symbol)}
-              className="px-1.5 py-0.5 rounded text-[10px] text-danger bg-danger/10 hover:bg-danger/20 transition-colors"
+              className="px-1.5 py-0.5 rounded text-3xs text-danger bg-danger/10 hover:bg-danger/20 transition-colors"
             >
               確認
             </button>
@@ -557,17 +557,17 @@ const StockCard = React.memo(function StockCard({
             <span className="text-xs text-secondary truncate">{name}</span>
           )}
           {board && (
-            <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-[9px] font-medium leading-none ${board.color}`}>
+            <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-3xs font-medium leading-none ${board.color}`}>
               {board.label}
             </span>
           )}
           {r.consecutive_limit_ups > 0 && (
-            <span className="shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded bg-danger/15 text-danger text-[9px] font-medium tabular-nums">
+            <span className="shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded bg-danger/15 text-danger text-3xs font-medium tabular-nums">
               {r.consecutive_limit_ups === 1 ? '首板' : `${r.consecutive_limit_ups}連`}
             </span>
           )}
           {r.consecutive_limit_ups > 0 && flagTag && (
-            <span className="shrink-0 text-[9px] text-muted font-mono" title={`盤後資料 ${r.indicator_date}`}>{flagTag}</span>
+            <span className="shrink-0 text-3xs text-muted font-mono" title={`盤後資料 ${r.indicator_date}`}>{flagTag}</span>
           )}
         </div>
 
@@ -577,14 +577,14 @@ const StockCard = React.memo(function StockCard({
             {fmtPrice(price)}
           </span>
           {pct != null && (
-            <span className={`shrink-0 inline-flex items-center px-1.5 py-[2px] rounded text-[11px] tabular-nums ${pctBg}`}>
+            <span className={`shrink-0 inline-flex items-center px-1.5 py-[2px] rounded text-2xs tabular-nums ${pctBg}`}>
               {fmtPct(pct)}
             </span>
           )}
         </div>
 
         {/* 第三行: 指標 */}
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-muted leading-relaxed">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-3xs text-muted leading-relaxed">
           <span title={turnover.title}>換手<span className={`font-mono ml-0.5 ${turnoverColor(r.turnover_rate)}`}>{turnover.text}</span>{turnover.suffix && <span className="ml-0.5">{turnover.suffix}</span>}</span>
           <span title="量比">量比<span className="font-mono ml-0.5">{fmtPrice(r.vol_ratio_5d)}</span></span>
           <span title="RSI14">RSI<span className="font-mono ml-0.5">{r.rsi_14 != null ? r.rsi_14.toFixed(1) : '—'}</span></span>
@@ -624,17 +624,17 @@ const StockCard = React.memo(function StockCard({
       {signals.length > 0 && (
         <div className="pl-4 pr-2.5 pt-1.5 pb-2 flex flex-wrap gap-1">
           {signals.slice(0, 3).map(s => (
-            <span key={s.label} className={`inline-block px-1.5 py-[1px] rounded text-[9px] font-medium leading-tight ${signalCls(s.type)}`}>
+            <span key={s.label} className={`inline-block px-1.5 py-[1px] rounded text-3xs font-medium leading-tight ${signalCls(s.type)}`}>
               {s.label}
             </span>
           ))}
           {signals.length > 3 && (
-            <span className="inline-block px-1 py-[1px] rounded text-[9px] text-muted bg-elevated leading-tight">
+            <span className="inline-block px-1 py-[1px] rounded text-3xs text-muted bg-elevated leading-tight">
               +{signals.length - 3}
             </span>
           )}
           {flagTag && (
-            <span className="inline-block text-[9px] text-muted font-mono leading-tight" title={`盤後資料 ${r.indicator_date}`}>{flagTag}</span>
+            <span className="inline-block text-3xs text-muted font-mono leading-tight" title={`盤後資料 ${r.indicator_date}`}>{flagTag}</span>
           )}
         </div>
       )}
@@ -1245,7 +1245,7 @@ export function Watchlist() {
         titleExtra={
           <span className="inline-flex items-center gap-1.5">
             {/* 計數膠囊: 顯示數/總數, mono 字體突出數字 */}
-            <span className="inline-flex items-baseline gap-0.5 px-2 py-0.5 rounded-md bg-elevated/70 text-[11px]">
+            <span className="inline-flex items-baseline gap-0.5 px-2 py-0.5 rounded-md bg-elevated/70 text-2xs">
               <span className="font-mono font-semibold text-secondary tabular-nums">{sortedRows.length}</span>
               <span className="text-muted/50">/</span>
               <span className="font-mono text-muted tabular-nums">{rowsInSelectedGroup.length}</span>
@@ -1254,7 +1254,7 @@ export function Watchlist() {
             {/* 數據未就緒提示: 自選了但 enriched 緩存未覆蓋 (新股/冷門/新用戶未同步), 指標全為 null */}
             {pendingCount > 0 && (
               <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-muted/15 text-muted border border-border/50 whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-3xs font-medium bg-muted/15 text-muted border border-border/50 whitespace-nowrap"
                 title={`目前有 ${pendingCount} 檔指標暫未就緒 (新股/冷門股或資料尚未同步),等待每日資料更新後自動補全`}
               >
                 <Clock className="h-2.5 w-2.5" />
@@ -1264,7 +1264,7 @@ export function Watchlist() {
             {/* 過濾提示: 僅在有篩選隱藏時出現, 柔和橙色融入整體 */}
             {hiddenCount > 0 && (
               <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-warning/12 text-warning/90 border border-warning/25 whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-3xs font-medium bg-warning/12 text-warning/90 border border-warning/25 whitespace-nowrap"
                 title={`目前有 ${hiddenCount} 檔被篩選條件隱藏,清除篩選可查看全部`}
               >
                 <Filter className="h-2.5 w-2.5" />
@@ -1462,7 +1462,7 @@ export function Watchlist() {
         <div className="px-5 py-2 border-b border-border bg-surface/50 max-h-[184px] overflow-y-auto">
           {/* 板塊篩選 */}
           <div className="mb-2">
-            <div className="text-[10px] text-muted mb-0.5">板塊</div>
+            <div className="text-3xs text-muted mb-0.5">板塊</div>
             <div className="flex flex-wrap gap-1">
               {BOARDS.map(board => {
                 const active = boardFilter.has(board)
@@ -1470,7 +1470,7 @@ export function Watchlist() {
                   <button
                     key={board}
                     onClick={() => toggleBoard(board)}
-                    className={`px-2 py-0.5 rounded text-[11px] transition-colors ${
+                    className={`px-2 py-0.5 rounded text-2xs transition-colors ${
                       active
                         ? 'bg-accent/15 text-accent'
                         : 'bg-elevated text-secondary hover:text-foreground hover:bg-elevated/80'
@@ -1487,7 +1487,7 @@ export function Watchlist() {
             if (!items?.length) return null
             return (
               <div key={cat.label} className="mb-1.5 last:mb-0">
-                <div className="text-[10px] text-muted mb-0.5">{cat.label}</div>
+                <div className="text-3xs text-muted mb-0.5">{cat.label}</div>
                 <div className="flex flex-wrap gap-x-2 gap-y-1">
                   {items.map(item => {
                     const f = filters[item.id] || {}
@@ -1495,7 +1495,7 @@ export function Watchlist() {
                     const unit = filterUnit(item.col, volumeUnit)?.label
                     const unitSuffix = unit ? ` (${unit})` : ''
                     return (
-                      <div key={item.id} className="flex items-center gap-0.5 text-[11px]">
+                      <div key={item.id} className="flex items-center gap-0.5 text-2xs">
                         <span className={`whitespace-nowrap ${hasFilter ? 'text-accent' : 'text-secondary'}`}>{item.label}</span>
                         <input
                           type="number"
@@ -1503,7 +1503,7 @@ export function Watchlist() {
                           onChange={e => updateFilter(item.id, { min: e.target.value })}
                           aria-label={`${item.label} 下限${unitSuffix}`}
                           placeholder="min"
-                          className={`w-12 h-5 rounded border text-[10px] px-1 placeholder:text-muted focus:outline-none ${
+                          className={`w-12 h-5 rounded border text-3xs px-1 placeholder:text-muted focus:outline-none ${
                             hasFilter ? 'border-accent/30 bg-accent/5' : 'border-border bg-elevated'
                           } text-foreground focus:border-accent/50`}
                         />
@@ -1514,7 +1514,7 @@ export function Watchlist() {
                           onChange={e => updateFilter(item.id, { max: e.target.value })}
                           aria-label={`${item.label} 上限${unitSuffix}`}
                           placeholder="max"
-                          className={`w-12 h-5 rounded border text-[10px] px-1 placeholder:text-muted focus:outline-none ${
+                          className={`w-12 h-5 rounded border text-3xs px-1 placeholder:text-muted focus:outline-none ${
                             hasFilter ? 'border-accent/30 bg-accent/5' : 'border-border bg-elevated'
                           } text-foreground focus:border-accent/50`}
                         />
@@ -1527,7 +1527,7 @@ export function Watchlist() {
             )
           })}
           {hasActiveFilters && (
-            <button onClick={resetAllFilters} className="mt-1 text-[10px] text-danger hover:text-danger/80 transition-colors">
+            <button onClick={resetAllFilters} className="mt-1 text-3xs text-danger hover:text-danger/80 transition-colors">
               重置全部篩選
             </button>
           )}
@@ -1539,7 +1539,7 @@ export function Watchlist() {
         <div className="px-5 py-3">
           {/* 列表 */}
           {(list.isRefetchError || enriched.isRefetchError) && (
-            <div role="status" className="mb-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-[11px] text-warning">
+            <div role="status" className="mb-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-2xs text-warning">
               {list.isRefetchError ? '自選清單更新失敗' : '行情更新失敗'}，以下為上次取得的資料
             </div>
           )}
@@ -1588,7 +1588,7 @@ export function Watchlist() {
                   return (
                     <span className="inline-flex items-center justify-center gap-1">
                       <span className="shrink-0 whitespace-nowrap">{col.label}</span>
-                      <span className="text-[9px] font-mono text-muted" title="訊號與連板為此日期的盤後資料，非今日">{flagHeaderTag}</span>
+                      <span className="text-3xs font-mono text-muted" title="訊號與連板為此日期的盤後資料，非今日">{flagHeaderTag}</span>
                     </span>
                   )
                 }
@@ -1692,7 +1692,7 @@ export function Watchlist() {
                             </span>
                           )}
                           {board ? (
-                            <span className={`shrink-0 inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
+                            <span className={`shrink-0 inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-3xs font-medium leading-none border ${board.color}`}>
                               {board.label}
                             </span>
                           ) : null}
@@ -1703,7 +1703,7 @@ export function Watchlist() {
                             <div className="flex items-center gap-1">
                               <button
                                 onClick={() => { remove.mutate(r.symbol); setConfirmRemove(null) }}
-                                className="px-1.5 py-0.5 rounded text-[10px] text-danger bg-danger/10 hover:bg-danger/20 transition-colors"
+                                className="px-1.5 py-0.5 rounded text-3xs text-danger bg-danger/10 hover:bg-danger/20 transition-colors"
                               >
                                 確認
                               </button>
@@ -1780,7 +1780,7 @@ export function Watchlist() {
                   return (
                     <td className={`${numCls} ${turnoverColor(r.turnover_rate)}`} title={turnover.title}>
                       {turnover.text}
-                      {turnover.suffix && <span className="ml-0.5 text-[10px] text-muted">{turnover.suffix}</span>}
+                      {turnover.suffix && <span className="ml-0.5 text-3xs text-muted">{turnover.suffix}</span>}
                     </td>
                   )
                 }
@@ -1792,12 +1792,12 @@ export function Watchlist() {
                       {signals.length > 0 && (
                         <div className="flex flex-wrap gap-0.5">
                           {signals.slice(0, 3).map((s) => (
-                            <span key={s.label} className={`inline-block px-1.5 py-px rounded text-[10px] font-medium leading-tight ${signalCls(s.type)}`}>
+                            <span key={s.label} className={`inline-block px-1.5 py-px rounded text-3xs font-medium leading-tight ${signalCls(s.type)}`}>
                               {s.label}
                             </span>
                           ))}
                           {signals.length > 3 && (
-                            <span className="text-[10px] text-muted">+{signals.length - 3}</span>
+                            <span className="text-3xs text-muted">+{signals.length - 3}</span>
                           )}
                         </div>
                       )}
@@ -1824,7 +1824,7 @@ export function Watchlist() {
                     return (
                       <td className="pl-3 pr-2 py-1.5 border-l border-border/30" style={{ width: iw + 4, minWidth: iw + 4, maxWidth: iw + 4, height: ih }}>
                         <div className="flex items-center justify-center">
-                          <span className="text-[10px] text-muted">—</span>
+                          <span className="text-3xs text-muted">—</span>
                         </div>
                       </td>
                     )
@@ -1838,7 +1838,7 @@ export function Watchlist() {
                       <div className="flex items-center justify-center">
                         {intradayChartVisible
                           ? <MiniIntraday rows={rows} prevClose={r.prev_close} changePct={r.change_pct} width={iw - 4} height={ih} />
-                          : <span className="text-[10px] text-muted">分時</span>}
+                          : <span className="text-3xs text-muted">分時</span>}
                       </div>
                     </td>
                   )

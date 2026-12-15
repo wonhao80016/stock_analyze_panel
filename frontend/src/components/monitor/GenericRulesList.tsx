@@ -77,7 +77,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
       <div className="flex flex-col items-center justify-center p-8 text-center text-muted">
         <ListChecks className="h-6 w-6 text-muted/60 mb-2" />
         <p className="text-xs font-medium">尚未建立訊號規則</p>
-        <p className="text-[10px] text-muted mt-0.5">於個股預覽視窗的「加監控」建立後會列在這裡</p>
+        <p className="text-3xs text-muted mt-0.5">於個股預覽視窗的「加監控」建立後會列在這裡</p>
       </div>
     )
   }
@@ -85,7 +85,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
   return (
     <div className="space-y-2">
       {toggleMut.error && (
-        <div className="rounded border border-danger/30 bg-danger/5 px-2 py-1 text-[11px] text-danger">
+        <div className="rounded border border-danger/30 bg-danger/5 px-2 py-1 text-2xs text-danger">
           {String((toggleMut.error as Error).message ?? toggleMut.error)}
         </div>
       )}
@@ -104,7 +104,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate font-semibold text-foreground">{r.name || r.id}</span>
-              <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] text-muted">
+              <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted">
                 {RULE_TYPE_LABELS[r.type] || r.type}
               </span>
             </div>
@@ -139,7 +139,7 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
             </div>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-2xs">
             <span className="rounded bg-elevated px-1.5 py-0.5 font-medium text-foreground/90">
               {SCOPE_LABELS[r.scope] || r.scope}
             </span>
@@ -148,23 +148,23 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
             )}
             <span className="text-muted">{conditionSummary(r)}</span>
             {r.cooldown_seconds > 0 && (
-              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-[10px] text-muted">
+              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-3xs text-muted">
                 冷卻 {r.cooldown_seconds}s
               </span>
             )}
             {r.trigger_mode === 'level' && (
-              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-[10px] text-muted">
+              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-3xs text-muted">
                 持續觸發
               </span>
             )}
             {r.conditions?.some(c => c.rearm_value != null) && (
-              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-[10px] text-muted">
+              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-3xs text-muted">
                 含遲滯重置
               </span>
             )}
           </div>
           {r.runtime_warning && (
-            <div className="mt-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-[11px] text-warning">
+            <div className="mt-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-2xs text-warning">
               {r.runtime_warning}
             </div>
           )}

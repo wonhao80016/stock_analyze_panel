@@ -136,14 +136,14 @@ function Header({ mode, onMode, response }: {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 id="taiwan-quarterly-heading" className="text-sm font-medium text-foreground">季度財報</h3>
-          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">歷史參考・僅供顯示</span>
+          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-3xs font-medium text-accent">歷史參考・僅供顯示</span>
           {response?.applicable && response.accumulating && (
-            <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
+            <span className="rounded-full bg-warning/10 px-2 py-0.5 text-3xs font-medium text-warning">
               累積中（已存 {response.quarters.length}／{response.target_quarters} 季）
             </span>
           )}
         </div>
-        <p className="mt-1 max-w-3xl text-[11px] leading-5 text-muted">
+        <p className="mt-1 max-w-3xl text-2xs leading-5 text-muted">
           回溯取得，可能為更正後數值。從開始存檔起每季保存官方最新一季，不用於回測或選股。
         </p>
       </div>
@@ -205,7 +205,7 @@ function QuarterCards({ periods, mode }: { periods: TaiwanQuarterlyPeriod[]; mod
         <li key={quarterLabel(period)} className="min-w-0 rounded-xl border border-border/80 bg-base p-3">
           <div className="mb-1.5 flex items-baseline justify-between gap-2">
             <span className="text-xs font-semibold text-foreground">{quarterLabel(period)}</span>
-            <span className="text-[10px] text-muted">期末 {period.period_end}</span>
+            <span className="text-3xs text-muted">期末 {period.period_end}</span>
           </div>
           <dl className="space-y-1 text-xs">
             {METRICS.map(metric => (
@@ -244,7 +244,7 @@ function AnnualEps({ response }: { response: TaiwanQuarterlyFinancialsResponse }
 function SourceLine({ period }: { period: TaiwanQuarterlyPeriod }) {
   const source = period.source ? SOURCE_LABELS[period.source] ?? period.source : '--'
   return (
-    <p className="text-[11px] leading-5 text-muted">
+    <p className="text-2xs leading-5 text-muted">
       {quarterLabel(period)} 來源：{source}；首次取得 {retrievedText(period.first_retrieved_at)}，最後確認 {retrievedText(period.last_retrieved_at)}
       {period.revised_at && `；官方值於 ${retrievedText(period.revised_at)} 有更動，已改用新值`}
     </p>
@@ -271,7 +271,7 @@ function Body({ response, mode }: { response: TaiwanQuarterlyFinancialsResponse;
   return (
     <div className="space-y-3">
       <TaiwanQuarterlyMarginChart points={points} />
-      <p className="text-[11px] text-muted">
+      <p className="text-2xs text-muted">
         {mode === 'single'
           ? '單季值為本季累計減上一季累計（第 1 季即累計）；三率以單季金額除以單季營收。'
           : '累計值為年初至該季的官方累計數字。'}

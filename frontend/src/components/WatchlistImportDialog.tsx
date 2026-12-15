@@ -263,14 +263,14 @@ export function WatchlistImportDialog({ open, onClose, groupId, groupName, group
             從截圖匯入自選
           </h2>
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            <p className="text-[11px] text-muted">
+            <p className="text-2xs text-muted">
               {ocrBlocked
                 ? 'OCR 引擎不可用'
                 : '可多選截圖,將逐張辨識並合併結果後確認新增'}
               {provider ? ` · ${provider}` : ''}
             </p>
             {groupName && (
-              <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] ${selectedGroupColor.text} ${selectedGroupColor.border} ${selectedGroupColor.background}`}>
+              <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-3xs ${selectedGroupColor.text} ${selectedGroupColor.border} ${selectedGroupColor.background}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${selectedGroupColor.dot}`} />
                 {groupName}
               </span>
@@ -355,7 +355,7 @@ export function WatchlistImportDialog({ open, onClose, groupId, groupName, group
                     <button
                       type="button"
                       onClick={toggleAll}
-                      className="text-[11px] text-accent hover:underline"
+                      className="text-2xs text-accent hover:underline"
                     >
                       {allSelected ? '取消全選' : '全選可新增'}
                     </button>
@@ -385,16 +385,16 @@ export function WatchlistImportDialog({ open, onClose, groupId, groupName, group
                               <span className="font-medium text-foreground truncate">
                                 {c.name || (c.matched ? c.symbol : '未比對')}
                               </span>
-                              <span className="text-[11px] text-muted tabular-nums shrink-0">
+                              <span className="text-2xs text-muted tabular-nums shrink-0">
                                 {c.code}
                                 {c.symbol ? ` · ${c.symbol}` : ''}
                               </span>
                             </div>
                             {c.already_in_watchlist && (
-                              <span className="text-[10px] text-muted">已在自選</span>
+                              <span className="text-3xs text-muted">已在自選</span>
                             )}
                             {!c.matched && (
-                              <span className="text-[10px] text-warning/90">主檔資料未找到,已跳過</span>
+                              <span className="text-3xs text-warning/90">主檔資料未找到,已跳過</span>
                             )}
                           </div>
                         </label>

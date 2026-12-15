@@ -133,4 +133,8 @@ describe('volumeInfo', () => {
     expect(volumeInfo(bar, 'lots').value).toBe('625張 盤中為整股量（不含零股、鉅額、盤後定價）')
     expect(bar.volume).toBe(625_123)
   })
+
+  it('omits the note when the caller places it separately', () => {
+    expect(volumeInfo(volumeBar('2026-10-07', 300, { board_lot_volume: true }), 'shares', false).value).toBe('300股')
+  })
 })

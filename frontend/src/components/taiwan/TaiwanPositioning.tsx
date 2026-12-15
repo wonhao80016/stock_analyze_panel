@@ -131,7 +131,7 @@ function GradeBadge({ grade }: { grade: string | null }) {
     <span
       data-tone={tone}
       className={cn(
-        'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium',
+        'shrink-0 rounded px-1.5 py-0.5 text-2xs font-medium',
         tone === 'positive' && 'bg-foreground/10 text-foreground',
         tone === 'flat' && 'bg-elevated text-muted',
         tone === 'negative' && 'bg-warning/10 text-warning',
@@ -194,7 +194,7 @@ function IndustryRankLine({ metric, industry }: { metric: TaiwanPositioningMetri
     text = `同業${rank.status === 'unavailable' ? '無法計算' : '不排名'}：${REASON_LABELS[rank.reason ?? 'no_value']}`
   }
   return (
-    <p className="text-[11px] text-muted" data-testid={`positioning-industry-rank-${metric.id}`}>
+    <p className="text-2xs text-muted" data-testid={`positioning-industry-rank-${metric.id}`}>
       {text}
     </p>
   )
@@ -207,8 +207,8 @@ function MetricRow({ metric, industry }: { metric: TaiwanPositioningMetric; indu
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="min-w-0">
           <span className="font-medium text-foreground">{METRIC_LABELS[metric.id]}</span>
-          {metric.lower_is_better && <span className="ml-1 text-[11px] text-muted">（越低越便宜）</span>}
-          <div className="text-[11px] text-muted">{metricContext(metric)}</div>
+          {metric.lower_is_better && <span className="ml-1 text-2xs text-muted">（越低越便宜）</span>}
+          <div className="text-2xs text-muted">{metricContext(metric)}</div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <ValueText metric={metric} />
@@ -216,7 +216,7 @@ function MetricRow({ metric, industry }: { metric: TaiwanPositioningMetric; indu
         </div>
       </div>
       {metric.status === 'ranked' && metric.percentile != null && metric.score != null ? (
-        <div className="flex items-center gap-2 text-[11px] text-muted">
+        <div className="flex items-center gap-2 text-2xs text-muted">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevated">
             <span className="block h-full rounded-full bg-foreground/40" style={{ width: `${metric.score}%` }} />
           </span>
@@ -224,7 +224,7 @@ function MetricRow({ metric, industry }: { metric: TaiwanPositioningMetric; indu
           {compared && <span className="shrink-0">{compared}</span>}
         </div>
       ) : (
-        <p className="text-[11px] text-muted" data-testid={`positioning-reason-${metric.id}`}>
+        <p className="text-2xs text-muted" data-testid={`positioning-reason-${metric.id}`}>
           {metric.status === 'unavailable' ? '無法計算：' : '不排名：'}
           {REASON_LABELS[metric.reason ?? 'no_value']}
           {compared && metric.status === 'not_ranked' ? `（${compared}）` : ''}
@@ -244,19 +244,19 @@ function DimensionBlock({ dimension, industry }: { dimension: TaiwanPositioningD
           <GradeBadge grade={dimension.grade} />
         </div>
         {dimension.score != null ? (
-          <div className="flex items-center gap-2 text-[11px] text-muted">
+          <div className="flex items-center gap-2 text-2xs text-muted">
             <Segments dimension={dimension} />
             <span className="font-mono">{dimension.score.toFixed(1)} 分</span>
           </div>
         ) : (
-          <span className="text-[11px] text-muted">無法計算</span>
+          <span className="text-2xs text-muted">無法計算</span>
         )}
       </div>
       <ul className="mt-1">
         {dimension.metrics.map(metric => <MetricRow key={metric.id} metric={metric} industry={industry} />)}
       </ul>
       {dimension.id === 'valuation' && industry?.applicable && (
-        <p className="mt-1 text-[11px] leading-5 text-muted" data-testid="positioning-industry-valuation-note">
+        <p className="mt-1 text-2xs leading-5 text-muted" data-testid="positioning-industry-valuation-note">
           第 1 名為同業中最便宜：本益比、淨值比最低，殖利率最高。
         </p>
       )}
@@ -268,7 +268,7 @@ function ValuationDates({ response }: { response: TaiwanPositioningResponse }) {
   const entries = Object.entries(response.valuation_dates)
   if (entries.length === 0) return null
   return (
-    <p className="flex flex-wrap items-center gap-2 text-[11px] text-muted" data-testid="positioning-valuation-dates">
+    <p className="flex flex-wrap items-center gap-2 text-2xs text-muted" data-testid="positioning-valuation-dates">
       <span>
         估值日期：{entries.map(([exchange, day]) => `${EXCHANGE_LABELS[exchange] ?? exchange} ${day ?? '--'}`).join('／')}
       </span>
@@ -284,12 +284,12 @@ function IndustryRankRow({ metric }: { metric: TaiwanIndustryRankMetric }) {
     <li className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 py-2 text-xs last:border-0" data-testid={`industry-metric-${metric.id}`}>
       <div className="min-w-0">
         <span className="font-medium text-foreground">{INDUSTRY_METRIC_LABELS[metric.id]}</span>
-        {metric.lower_is_better && <span className="ml-1 text-[11px] text-muted">（越低越前面）</span>}
+        {metric.lower_is_better && <span className="ml-1 text-2xs text-muted">（越低越前面）</span>}
         {metric.period_mixed && (
-          <span className="ml-1 rounded bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning">期別混雜</span>
+          <span className="ml-1 rounded bg-warning/10 px-1.5 py-0.5 text-3xs font-medium text-warning">期別混雜</span>
         )}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] text-muted">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 text-2xs text-muted">
         <SignedNumber value={metric.value} unit={metric.unit} signed={SIGNED_INDUSTRY_METRICS.has(metric.id)} />
         {metric.status === 'ranked' && metric.rank != null && metric.compared != null ? (
           <>
@@ -315,7 +315,7 @@ function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanI
     return (
       <div className="rounded-xl border border-border/80 bg-base p-3" data-testid="positioning-industry">
         <h4 className="text-xs font-semibold text-foreground">同產業排名</h4>
-        <p className="mt-1 text-[11px] text-muted" data-testid="industry-not-applicable">
+        <p className="mt-1 text-2xs text-muted" data-testid="industry-not-applicable">
           證券主檔沒有可用的產業分類（未分類），不做同產業排名。
         </p>
       </div>
@@ -326,7 +326,7 @@ function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanI
     <div className="rounded-xl border border-border/80 bg-base p-3" data-testid="positioning-industry">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-xs font-semibold text-foreground">同產業排名</h4>
-        <span className="text-[11px] text-muted">
+        <span className="text-2xs text-muted">
           {industry.industry}・上市櫃合併共 {(industry.members ?? 0).toLocaleString('zh-TW')} 檔
         </span>
       </div>
@@ -338,10 +338,10 @@ function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanI
       {industry.peers.length > 0 && (
         <div className="mt-2 space-y-1" data-testid="industry-peers">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-muted">同業近 20 日漲幅前 {industry.peers.length} 名</span>
+            <span className="text-2xs text-muted">同業近 20 日漲幅前 {industry.peers.length} 名</span>
             <Link
               to={`/stocks/compare?symbols=${encodeURIComponent(compareSymbols.join(','))}`}
-              className="flex items-center gap-1 rounded-lg border border-border/60 bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
+              className="flex items-center gap-1 rounded-lg border border-border/60 bg-surface px-1.5 py-0.5 text-3xs font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
             >
               <Scale className="h-3 w-3" />
               加入比較
@@ -352,7 +352,7 @@ function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanI
               <li key={peer.symbol} className="flex items-center justify-between gap-2">
                 <Link to={`/stocks/${encodeURIComponent(peer.symbol)}`} className="min-w-0 truncate text-foreground hover:text-accent">
                   {peer.name ?? peer.symbol}
-                  <span className="ml-1 text-[11px] text-muted">{peer.symbol}</span>
+                  <span className="ml-1 text-2xs text-muted">{peer.symbol}</span>
                 </Link>
                 <SignedNumber value={peer.value} unit="percent" signed />
               </li>
@@ -360,7 +360,7 @@ function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanI
           </ol>
         </div>
       )}
-      <p className="mt-2 text-[11px] leading-5 text-muted">
+      <p className="mt-2 text-2xs leading-5 text-muted">
         第 1 名為數值最高；百分位與名次同向，越高越前面；同值共用名次。可排名的同業少於 3 檔時不給名次。
         本益比、淨值比與殖利率的同業名次列在上方估值構面。
         許多中小型股 20 日投信買賣超為 0，會有大量同值共用名次。
@@ -385,7 +385,7 @@ function Body({ response }: { response: TaiwanPositioningResponse }) {
           <DimensionBlock key={dimension.id} dimension={dimension} industry={response.industry} />
         ))}
       </div>
-      <p className="text-[11px] leading-5 text-muted">
+      <p className="text-2xs leading-5 text-muted">
         百分位越高代表在全市場越前面；本益比、股價淨值比反向計分（越便宜分數越高）。構面分數是可排名指標的平均，
         等級不超出構面內最好與最差指標的等級。報酬與年增率紅色為正、綠色為負。
       </p>
@@ -401,9 +401,9 @@ export function TaiwanPositioning({ symbol, response, isLoading, isError, isFetc
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 id="taiwan-positioning-heading" className="text-sm font-medium text-foreground">體質與估值定位</h3>
-          <span className="text-[11px] text-muted">目前參考</span>
+          <span className="text-2xs text-muted">目前參考</span>
         </div>
-        <p className="mt-1 max-w-3xl text-[11px] leading-5 text-muted">
+        <p className="mt-1 max-w-3xl text-2xs leading-5 text-muted">
           今日全市場橫斷面百分位（上市櫃普通股，不含 ETF、TDR
           {current?.universe_size != null ? `，共 ${current.universe_size.toLocaleString('zh-TW')} 檔` : ''}
           ），只在記憶體計算，不寫入歷史，請勿用於回測或選股。ROE、營業利益率與月營收年增率取自已存快照：回溯取得，可能為更正後數值。

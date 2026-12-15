@@ -30,7 +30,7 @@ const GROUPS: { direction: TaiwanSignalDirection; label: string; className: stri
 ]
 
 function DateTag({ value }: { value: string | null }) {
-  return <span className="text-[11px] font-normal text-muted">資料日期 {value ?? '--'}</span>
+  return <span className="text-2xs font-normal text-muted">資料日期 {value ?? '--'}</span>
 }
 
 function SignalGroups({ signals, stats }: { signals: TaiwanCurrentSignal[]; stats?: TaiwanSignalStatsResponse }) {
@@ -41,7 +41,7 @@ function SignalGroups({ signals, stats }: { signals: TaiwanCurrentSignal[]; stat
         if (items.length === 0) return null
         return (
           <div key={group.direction} className="flex flex-wrap items-center gap-1.5" data-testid={`current-signals-${group.direction}`}>
-            <span className="w-8 shrink-0 text-[11px] text-muted">{group.label}</span>
+            <span className="w-8 shrink-0 text-2xs text-muted">{group.label}</span>
             {items.map(signal => (
               <span key={signal.id} className="inline-flex items-center gap-1">
                 <span className={cn('rounded-full border px-2 py-0.5 text-xs', group.className)}>
@@ -72,7 +72,7 @@ function SignalsBlock({ section, stats }: { section: SignalsSection; stats?: Tai
           <p className="text-xs text-muted" data-testid="current-signals-none">這個交易日沒有成立的訊號。</p>
         )}
         {section.not_evaluated.length > 0 && (
-          <p className="text-[11px] leading-5 text-muted" data-testid="current-signals-not-evaluated">
+          <p className="text-2xs leading-5 text-muted" data-testid="current-signals-not-evaluated">
             未評估：{section.not_evaluated.map(signalName).join('、')}（這天的盤後資料還沒有這些欄位，下次盤後發佈後才會判定）
           </p>
         )}
@@ -111,7 +111,7 @@ function SelectionRow({ selection, section }: { selection: TaiwanStrategySelecti
         topN={section.grading?.top_n}
       />
       {selection.as_of && selection.as_of !== section.as_of && (
-        <span className="text-[11px] text-muted">（盤中 {selection.as_of}）</span>
+        <span className="text-2xs text-muted">（盤中 {selection.as_of}）</span>
       )}
     </li>
   )
@@ -153,7 +153,7 @@ export function TaiwanCurrentSignals({ symbol, response, isLoading, isError, isF
     <section aria-labelledby="taiwan-current-signals-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
       <div>
         <h3 id="taiwan-current-signals-heading" className="text-sm font-medium text-foreground">目前觸發的訊號</h3>
-        <p className="mt-1 text-[11px] leading-5 text-muted">取自盤後發佈的指標與策略結果，只含價量訊號，不含基本面。</p>
+        <p className="mt-1 text-2xs leading-5 text-muted">取自盤後發佈的指標與策略結果，只含價量訊號，不含基本面。</p>
       </div>
       {isError ? (
         <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">

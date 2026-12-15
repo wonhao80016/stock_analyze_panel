@@ -213,7 +213,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {(() => {
                   const board = symbol ? boardTag(symbol) : null
                   return board ? (
-                    <span className={`inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-[9px] font-medium leading-none border ${board.color}`}>
+                    <span className={`inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-3xs font-medium leading-none border ${board.color}`}>
                       {board.label}
                     </span>
                   ) : null
@@ -232,7 +232,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                         <button
                           key={p.label}
                           onClick={() => setRangeChoice({ months: p.months })}
-                          className={`h-6 px-1.5 rounded text-[11px] transition-colors cursor-pointer
+                          className={`h-6 px-1.5 rounded text-2xs transition-colors cursor-pointer
                             ${isActive
                               ? 'bg-accent/20 text-accent font-medium border border-accent/30'
                               : 'text-muted hover:text-foreground hover:bg-elevated border border-transparent'
@@ -247,7 +247,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                       onChange={(v) => setRangeChoice({ ...dateRange, start: v })}
                       max={dateRange.end}
                     />
-                    <span className="text-muted/40 text-[10px]">~</span>
+                    <span className="text-muted/40 text-3xs">~</span>
                     <DatePicker
                       value={dateRange.end}
                       onChange={(v) => setRangeChoice({ ...dateRange, end: v })}
@@ -263,7 +263,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                           type="button"
                           aria-pressed={intradayDays === days}
                           onClick={() => selectIntradayDays(days)}
-                          className={`h-5 rounded px-1.5 font-mono text-[10px] transition-colors ${
+                          className={`h-5 rounded px-1.5 font-mono text-3xs transition-colors ${
                             intradayDays === days
                               ? 'bg-accent/20 text-accent'
                               : 'text-muted hover:text-secondary'
@@ -285,7 +285,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     role="tab"
                     aria-selected={view === 'daily'}
                     onClick={() => setView('daily')}
-                    className={`inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] transition-colors ${
+                    className={`inline-flex h-6 items-center gap-1 rounded px-2 text-2xs transition-colors ${
                       view === 'daily' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-secondary'
                     }`}
                   >
@@ -297,7 +297,7 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                     role="tab"
                     aria-selected={view === 'intraday'}
                     onClick={() => setView('intraday')}
-                    className={`inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] transition-colors ${
+                    className={`inline-flex h-6 items-center gap-1 rounded px-2 text-2xs transition-colors ${
                       view === 'intraday' ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-secondary'
                     }`}
                   >
@@ -403,9 +403,9 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
               <div className="flex items-center gap-4 border-b border-border bg-elevated/60 px-5 py-2 shrink-0">
                 {/* 左: 觸發標記 + 時間 */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] font-semibold text-accent">觸發</span>
+                  <span className="text-3xs font-semibold text-accent">觸發</span>
                   {triggerInfo.ts && (
-                    <span className="text-[11px] text-secondary font-mono">
+                    <span className="text-2xs text-secondary font-mono">
                       {new Date(triggerInfo.ts).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                     </span>
                   )}
@@ -414,10 +414,10 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {/* 中: 價格 + 漲跌幅 */}
                 <div className="flex items-center gap-2 shrink-0">
                   {triggerInfo.price != null && (
-                    <span className="text-[11px] font-mono text-foreground/80">{triggerInfo.price.toFixed(2)}</span>
+                    <span className="text-2xs font-mono text-foreground/80">{triggerInfo.price.toFixed(2)}</span>
                   )}
                   {triggerInfo.changePct != null && (
-                    <span className={`text-[11px] font-mono font-medium ${triggerInfo.changePct >= 0 ? 'text-bull' : 'text-bear'}`}>
+                    <span className={`text-2xs font-mono font-medium ${triggerInfo.changePct >= 0 ? 'text-bull' : 'text-bear'}`}>
                       {triggerInfo.changePct >= 0 ? '+' : ''}{(triggerInfo.changePct * 100).toFixed(2)}%
                     </span>
                   )}
@@ -426,12 +426,12 @@ export function StockPreviewDialog({ symbol, name, onClose, triggerInfo }: Props
                 {/* 右: 消息 + 訊號標籤 */}
                 <div className="flex items-center gap-2 flex-wrap min-w-0">
                   {triggerInfo.message && (
-                    <span className="text-[11px] text-foreground/70 truncate">{triggerInfo.message}</span>
+                    <span className="text-2xs text-foreground/70 truncate">{triggerInfo.message}</span>
                   )}
                   {triggerInfo.signals && triggerInfo.signals.length > 0 && (
                     <div className="flex items-center gap-1 flex-wrap">
                       {triggerInfo.signals.map((s, j) => (
-                        <span key={j} className="rounded bg-accent/10 px-1.5 py-0.5 text-[9px] text-accent/80">{cnSignal(s)}</span>
+                        <span key={j} className="rounded bg-accent/10 px-1.5 py-0.5 text-3xs text-accent/80">{cnSignal(s)}</span>
                       ))}
                     </div>
                   )}

@@ -153,13 +153,13 @@ export function AlertToastContainer() {
 
               {/* 頂行: 分類標籤 + 代碼/名稱 + 漲跌幅 + 關閉 */}
               <div className="flex items-center gap-2">
-                <span className={cn('shrink-0 rounded px-1 py-px text-[9px] font-medium', badge.cls)}>
+                <span className={cn('shrink-0 rounded px-1 py-px text-3xs font-medium', badge.cls)}>
                   {badge.label}
                 </span>
                 {ev.symbol && <span className="font-mono text-xs font-medium text-foreground shrink-0">{ev.symbol}</span>}
                 {ev.name && <span className="text-xs text-secondary truncate flex-1">{ev.name}</span>}
                 {ev.change_pct != null && (
-                  <span className={cn('inline-flex items-center gap-0.5 text-[10px] font-mono font-medium shrink-0', pct >= 0 ? 'text-danger' : 'text-bear')}>
+                  <span className={cn('inline-flex items-center gap-0.5 text-3xs font-mono font-medium shrink-0', pct >= 0 ? 'text-danger' : 'text-bear')}>
                     {pct >= 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
                     {fmtPct(pct)}
                   </span>
@@ -175,25 +175,25 @@ export function AlertToastContainer() {
                   {ev.symbol ? (
                     <div className="mt-1 flex min-w-0 items-center gap-1.5 pl-0.5">
                       <Bell className={cn('h-3 w-3 shrink-0', sev.replace('bg-', 'text-'))} />
-                      <span className={cn('shrink-0 text-[11px] font-medium', eventMeta.className)}>
+                      <span className={cn('shrink-0 text-2xs font-medium', eventMeta.className)}>
                         {eventMeta.action}
                       </span>
                       {sname
-                        ? <span className="truncate text-[11px] font-medium text-foreground">「{sname}」</span>
-                        : ev.message && <span className="truncate text-[10px] text-muted">{ev.message}</span>}
+                        ? <span className="truncate text-2xs font-medium text-foreground">「{sname}」</span>
+                        : ev.message && <span className="truncate text-3xs text-muted">{ev.message}</span>}
                       <span className="flex-1" />
-                      {ev.price != null && <span className="text-[10px] font-mono text-muted shrink-0">{fmtPrice(ev.price)}</span>}
+                      {ev.price != null && <span className="text-3xs font-mono text-muted shrink-0">{fmtPrice(ev.price)}</span>}
                     </div>
                   ) : (
                     <div className="mt-1 flex min-w-0 items-center gap-1.5 pl-0.5">
                       <Bell className={cn('h-3 w-3 shrink-0', sev.replace('bg-', 'text-'))} />
-                      <span className="truncate text-[11px] text-foreground/70">{ev.message}</span>
+                      <span className="truncate text-2xs text-foreground/70">{ev.message}</span>
                     </div>
                   )}
                   {ev.signals && ev.signals.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1 pl-0.5">
                       {ev.signals.map(signal => (
-                        <span key={signal} className="rounded bg-accent/8 px-1 py-px text-[9px] text-accent/80">{cnSignal(signal)}</span>
+                        <span key={signal} className="rounded bg-accent/8 px-1 py-px text-3xs text-accent/80">{cnSignal(signal)}</span>
                       ))}
                     </div>
                   )}
@@ -202,7 +202,7 @@ export function AlertToastContainer() {
                 <div className="mt-1 flex items-center gap-1.5 pl-0.5">
                   <Bell className={cn('h-3 w-3 shrink-0', sev.replace('bg-', 'text-'))} />
                   {/* message 已含「條件摘要 · 現價 · 漲跌幅」(後端生成), 直接展示避免重複 */}
-                  {ev.message && <span className="text-[11px] text-foreground/70 truncate flex-1">{ev.message}</span>}
+                  {ev.message && <span className="text-2xs text-foreground/70 truncate flex-1">{ev.message}</span>}
                 </div>
               )}
 
@@ -227,7 +227,7 @@ export function AlertToastContainer() {
                 return (
                   <div className="mt-1 flex flex-wrap items-center gap-1 pl-0.5">
                     {tags.map((t, i) => (
-                      <span key={i} className={cn('rounded px-1 py-px text-[9px] leading-tight', t.cls)}>{t.text}</span>
+                      <span key={i} className={cn('rounded px-1 py-px text-3xs leading-tight', t.cls)}>{t.text}</span>
                     ))}
                   </div>
                 )

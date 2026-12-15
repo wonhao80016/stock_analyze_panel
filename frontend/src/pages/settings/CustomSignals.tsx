@@ -134,7 +134,7 @@ export function SettingsCustomSignalsPanel() {
       <section className="rounded-2xl border border-border bg-surface p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <div className="text-[11px] text-muted">訊號庫</div>
+            <div className="text-2xs text-muted">訊號庫</div>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">統一查看策略、回測與監控可用訊號</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-secondary">
               內建訊號由系統預先計算,作為唯讀訊號庫展示;自訂訊號可用「欄位 + 運算子 + 值」組合條件建立,儲存後可在策略、回測與監控中選擇使用。
@@ -166,9 +166,9 @@ export function SettingsCustomSignalsPanel() {
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm font-medium">{tab.label}</span>
-                    <span className={`rounded px-2 py-0.5 text-[11px] ${active ? 'bg-accent/15 text-accent' : 'bg-elevated text-muted'}`}>{tab.count}</span>
+                    <span className={`rounded px-2 py-0.5 text-2xs ${active ? 'bg-accent/15 text-accent' : 'bg-elevated text-muted'}`}>{tab.count}</span>
                   </div>
-                  <div className="mt-1 text-[11px] text-muted">{tab.hint}</div>
+                  <div className="mt-1 text-2xs text-muted">{tab.hint}</div>
                 </button>
               )
             })}
@@ -183,11 +183,11 @@ export function SettingsCustomSignalsPanel() {
               <div className="flex items-center gap-2">
                 <Lock className="h-3.5 w-3.5 text-muted" />
                 <h3 className="text-sm font-medium text-foreground">內建訊號</h3>
-                <span className="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-muted">唯讀</span>
+                <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted">唯讀</span>
               </div>
               <p className="mt-1 text-xs text-muted">這些訊號由系統在 enriched 資料中預先計算,策略選擇器會直接展示。</p>
             </div>
-            <div className="text-[11px] text-muted">ID 前綴:<span className="font-mono text-foreground/70">signal_</span></div>
+            <div className="text-2xs text-muted">ID 前綴:<span className="font-mono text-foreground/70">signal_</span></div>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {BUILTIN_SIGNAL_DEFINITIONS.map(sig => (
@@ -196,13 +196,13 @@ export function SettingsCustomSignalsPanel() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h4 className="text-sm font-medium text-foreground truncate">{sig.name}</h4>
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] ${KIND_CLASS[sig.kind]}`}>
+                      <span className={`rounded px-1.5 py-0.5 text-3xs ${KIND_CLASS[sig.kind]}`}>
                         {KIND_LABEL[sig.kind]}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-muted font-mono truncate">{sig.id}</p>
+                    <p className="mt-1 text-2xs text-muted font-mono truncate">{sig.id}</p>
                   </div>
-                  <span className="shrink-0 rounded border border-border bg-elevated px-1.5 py-0.5 text-[10px] text-muted">{sig.category}</span>
+                  <span className="shrink-0 rounded border border-border bg-elevated px-1.5 py-0.5 text-3xs text-muted">{sig.category}</span>
                 </div>
                 <p className="mt-3 text-xs leading-5 text-secondary">{sig.description}</p>
               </div>
@@ -224,7 +224,7 @@ export function SettingsCustomSignalsPanel() {
                 盤後由日線、三大法人與融資融券資料計算,於台股選股頁的異常異動診斷區使用。
               </p>
             </div>
-            <div className="text-[11px] text-muted">
+            <div className="text-2xs text-muted">
               籌碼類訊號需要先下載三大法人與融資融券資料
             </div>
           </div>
@@ -234,14 +234,14 @@ export function SettingsCustomSignalsPanel() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h4 className="text-sm font-medium text-foreground truncate">{sig.name}</h4>
-                    <p className="mt-1 text-[11px] text-muted font-mono truncate">{sig.id}</p>
+                    <p className="mt-1 text-2xs text-muted font-mono truncate">{sig.id}</p>
                   </div>
-                  <span className="shrink-0 rounded border border-border bg-elevated px-1.5 py-0.5 text-[10px] text-muted">{sig.category}</span>
+                  <span className="shrink-0 rounded border border-border bg-elevated px-1.5 py-0.5 text-3xs text-muted">{sig.category}</span>
                 </div>
                 <p className="mt-3 text-xs leading-5 text-secondary">{sig.description}</p>
-                <p className="mt-2 font-mono text-[11px] leading-5 text-secondary break-words">{sig.formula}</p>
+                <p className="mt-2 font-mono text-2xs leading-5 text-secondary break-words">{sig.formula}</p>
                 {sig.dataRequirement && (
-                  <p className="mt-1 text-[11px] leading-4 text-muted">資料條件：{sig.dataRequirement}</p>
+                  <p className="mt-1 text-2xs leading-4 text-muted">資料條件：{sig.dataRequirement}</p>
                 )}
               </div>
             ))}
@@ -256,7 +256,7 @@ export function SettingsCustomSignalsPanel() {
               <div className="flex items-center gap-2">
                 <Zap className="h-3.5 w-3.5 text-muted" />
                 <h3 className="text-sm font-medium text-foreground">自訂訊號</h3>
-                <span className="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-muted">可設定</span>
+                <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted">可設定</span>
               </div>
               <p className="mt-1 text-xs text-muted">這些訊號由你定義,可啟用/停用,並在策略、回測與監控中作為 csg_* 訊號使用。</p>
             </div>
@@ -302,12 +302,12 @@ export function SettingsCustomSignalsPanel() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-medium text-foreground truncate">{sig.name}</h3>
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] ${KIND_CLASS[sig.kind]}`}>
+                      <span className={`rounded px-1.5 py-0.5 text-3xs ${KIND_CLASS[sig.kind]}`}>
                         {KIND_LABEL[sig.kind]}
                       </span>
-                      {!sig.enabled && <span className="rounded bg-muted/10 px-1.5 py-0.5 text-[10px] text-muted">已停用</span>}
+                      {!sig.enabled && <span className="rounded bg-muted/10 px-1.5 py-0.5 text-3xs text-muted">已停用</span>}
                     </div>
-                    <p className="mt-1 text-[11px] text-muted font-mono truncate">csg_{sig.id}</p>
+                    <p className="mt-1 text-2xs text-muted font-mono truncate">csg_{sig.id}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button onClick={() => toggleEnabled(sig)} title={sig.enabled ? '停用' : '啟用'} className={`relative p-1 rounded cursor-pointer ${sig.enabled ? 'text-foreground hover:bg-elevated' : 'text-muted hover:bg-elevated'}`}>
@@ -322,7 +322,7 @@ export function SettingsCustomSignalsPanel() {
                         onClick={() => handleDeleteClick(sig)}
                         disabled={del.isPending}
                         title="再次點擊確認刪除"
-                        className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-[10px] font-medium text-danger border border-danger/30 cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md bg-danger/15 px-1.5 py-0.5 text-3xs font-medium text-danger border border-danger/30 cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="h-2.5 w-2.5" />確認
                       </button>
@@ -340,7 +340,7 @@ export function SettingsCustomSignalsPanel() {
                 </div>
                 <div className="mt-3 space-y-1">
                   {sig.conditions.map((c, i) => (
-                    <div key={i} className="flex items-center gap-1.5 text-[11px] text-secondary">
+                    <div key={i} className="flex items-center gap-1.5 text-2xs text-secondary">
                       <span className="text-muted w-6 text-right">{i === 0 ? '當' : '且'}</span>
                       <span className="font-mono text-foreground/80">{fieldWithDays(c.left, c.leftDays, fields)}</span>
                       <span className="font-mono text-muted">{c.op}</span>
@@ -379,9 +379,9 @@ export function SettingsCustomSignalsPanel() {
 function StatCard({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
     <div className="rounded-card border border-border/80 bg-base/70 px-4 py-3">
-      <div className="text-[11px] text-muted">{label}</div>
+      <div className="text-2xs text-muted">{label}</div>
       <div className="mt-1 text-2xl font-semibold text-foreground">{value}</div>
-      <div className="mt-0.5 text-[11px] text-muted">{hint}</div>
+      <div className="mt-0.5 text-2xs text-muted">{hint}</div>
     </div>
   )
 }

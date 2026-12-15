@@ -106,7 +106,7 @@ export function Monitor() {
               <div className="flex items-center justify-between border-b border-border/60 bg-surface/60 px-4 py-2.5">
                 <SectionHeader icon={BellRing} title="台股觸發記錄" />
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                  <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-3xs font-medium text-muted">
                     {total == null ? '— 筆事件' : `${total} 筆事件`}
                   </span>
                   <button
@@ -130,7 +130,7 @@ export function Monitor() {
                     <span>{alertsQuery.data ? '觸發記錄讀取失敗，以下為上次讀到的內容。' : '觸發記錄讀取失敗，目前無法確認是否有新的觸發。'}</span>
                     <Button
                       variant="secondary"
-                      size="sm"
+                      size="xs"
                       onClick={() => alertsQuery.refetch()}
                     >
                       重試
@@ -153,7 +153,7 @@ export function Monitor() {
               <div className="flex items-center justify-between border-b border-border/60 bg-surface/60 px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
                   <SectionHeader icon={ListChecks} title="監控規則" />
-                  <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                  <span className="rounded-md bg-elevated/50 px-1.5 py-0.5 text-3xs font-medium text-muted">
                     {ruleCount} 條
                   </span>
                 </div>

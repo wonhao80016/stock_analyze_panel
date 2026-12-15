@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'soft' | 'warning' | 'danger'
-type Size = 'sm' | 'md' | 'lg'
+type Size = 'sm' | 'md' | 'lg' | 'xs'
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent/90',
@@ -18,6 +18,7 @@ const SIZES: Record<Size, string> = {
   sm: 'h-7 gap-1.5 px-2.5 text-xs',
   md: 'h-8 gap-2 px-3 text-sm',
   lg: 'h-10 gap-2 px-4 text-sm',
+  xs: 'h-6 gap-1 px-2 text-2xs',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

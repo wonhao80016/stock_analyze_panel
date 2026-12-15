@@ -87,7 +87,7 @@ export function PickGradeBadge({
       <span
         title={buy ? undefined : watchTitle(row, marketState, topN)}
         className={cn(
-          'shrink-0 rounded px-1 py-px text-[9px] font-medium leading-tight',
+          'shrink-0 rounded px-1 py-px text-3xs font-medium leading-tight',
           buy ? 'bg-danger/15 text-danger' : 'bg-muted/15 text-muted',
         )}
       >
@@ -96,7 +96,7 @@ export function PickGradeBadge({
       {row.limit_up_locked && (
         <span
           title={LIMIT_UP_LOCKED_TITLE}
-          className="shrink-0 rounded bg-warning/15 px-1 py-px text-[9px] font-medium leading-tight text-warning"
+          className="shrink-0 rounded bg-warning/15 px-1 py-px text-3xs font-medium leading-tight text-warning"
         >
           漲停鎖死
         </span>
@@ -127,7 +127,7 @@ export function MarketFilterNote({
       ? UNAVAILABLE_REASON_TEXT[marketState.reason]
       : undefined
   return (
-    <p className={cn('text-[10px] leading-4 text-muted', className)}>
+    <p className={cn('text-3xs leading-4 text-muted', className)}>
       <span
         title={title}
         className={grading.market_filter === 'applied' ? 'text-warning' : undefined}

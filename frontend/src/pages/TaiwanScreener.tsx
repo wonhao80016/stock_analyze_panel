@@ -62,9 +62,9 @@ function DataQualityBadge({ status, provisionalText, incompleteText }: {
 }) {
   if (!status || status === 'complete') return null
   return status === 'provisional' ? (
-    <span className="px-1.5 py-0.5 rounded bg-elevated text-secondary font-medium text-[10px]">{provisionalText}</span>
+    <span className="px-1.5 py-0.5 rounded bg-elevated text-secondary font-medium text-3xs">{provisionalText}</span>
   ) : (
-    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-medium text-[10px]">{incompleteText}</span>
+    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-medium text-3xs">{incompleteText}</span>
   )
 }
 
@@ -435,7 +435,7 @@ export function TaiwanScreener() {
           <span
             key={vp.id}
             title={vp.formula}
-            className="text-[10px] bg-elevated text-secondary px-1.5 py-0.5 rounded border border-border"
+            className="text-3xs bg-elevated text-secondary px-1.5 py-0.5 rounded border border-border"
           >
             {vp.name}
           </span>
@@ -513,7 +513,7 @@ export function TaiwanScreener() {
         />
       </div>
       {(invalidInput(minKey, inputs[minKey]) || invalidInput(maxKey, inputs[maxKey])) && (
-        <p role="alert" className="mt-1 text-[10px] text-danger">
+        <p role="alert" className="mt-1 text-3xs text-danger">
           {name}{limitText(invalidInput(minKey, inputs[minKey]) ? minKey : maxKey)}，此條件尚未送出
         </p>
       )}
@@ -608,11 +608,11 @@ export function TaiwanScreener() {
                 </span>
               ) : statusData ? (
                 statusData.is_fully_current ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-muted">
+                  <span className="inline-flex items-center gap-1 text-2xs text-muted">
                     <CheckCircle2 className="w-3 h-3" /> 資料已是最新
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-btn text-[11px] font-medium bg-warning/10 text-warning border border-warning/30">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-btn text-2xs font-medium bg-warning/10 text-warning border border-warning/30">
                     <AlertCircle className="w-3 h-3" /> 資料尚未完全更新
                   </span>
                 )
@@ -627,13 +627,13 @@ export function TaiwanScreener() {
                   <span className="text-muted">日線:</span>
                   <span className="font-mono tabular-nums text-foreground">{statusData.daily_as_of || '—'}</span>
                   {statusData.daily_status === 'current' ? (
-                    <span className="text-muted text-[10px]">最新</span>
+                    <span className="text-muted text-3xs">最新</span>
                   ) : statusData.daily_status === 'stale' ? (
-                    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-medium text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-medium text-3xs">
                       待更新{statusData.daily_days_behind > 0 ? ` (${statusData.daily_days_behind}日)` : ''}
                     </span>
                   ) : (
-                    <span className="px-1.5 py-0.5 rounded bg-elevated text-muted text-[10px]">無資料</span>
+                    <span className="px-1.5 py-0.5 rounded bg-elevated text-muted text-3xs">無資料</span>
                   )}
                 </div>
 
@@ -644,13 +644,13 @@ export function TaiwanScreener() {
                   <span className="text-muted">法人:</span>
                   <span className="font-mono tabular-nums text-foreground">{statusData.institutional_as_of || '—'}</span>
                   {statusData.institutional_status === 'current' ? (
-                    <span className="text-muted text-[10px]">最新</span>
+                    <span className="text-muted text-3xs">最新</span>
                   ) : statusData.institutional_status === 'stale' ? (
-                    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-medium text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-medium text-3xs">
                       待更新{statusData.institutional_days_behind > 0 ? ` (${statusData.institutional_days_behind}日)` : ''}
                     </span>
                   ) : (
-                    <span className="px-1.5 py-0.5 rounded bg-elevated text-muted text-[10px]">無資料</span>
+                    <span className="px-1.5 py-0.5 rounded bg-elevated text-muted text-3xs">無資料</span>
                   )}
                 </div>
 
@@ -661,13 +661,13 @@ export function TaiwanScreener() {
                   <span className="text-muted">資券:</span>
                   <span className="font-mono tabular-nums text-foreground">{statusData.margin_as_of || '—'}</span>
                   {statusData.margin_status === 'current' ? (
-                    <span className="text-muted text-[10px]">最新</span>
+                    <span className="text-muted text-3xs">最新</span>
                   ) : statusData.margin_status === 'stale' ? (
-                    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-medium text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-warning/10 text-warning font-medium text-3xs">
                       待更新{statusData.margin_days_behind > 0 ? ` (${statusData.margin_days_behind}日)` : ''}
                     </span>
                   ) : (
-                    <span className="px-1.5 py-0.5 rounded bg-elevated text-muted text-[10px]">無資料</span>
+                    <span className="px-1.5 py-0.5 rounded bg-elevated text-muted text-3xs">無資料</span>
                   )}
                 </div>
               </div>
@@ -676,7 +676,7 @@ export function TaiwanScreener() {
 
           {/* Right: Target Date & Schedule Info */}
           {statusData && (
-            <div className="flex items-center gap-3 text-muted shrink-0 text-[11px]">
+            <div className="flex items-center gap-3 text-muted shrink-0 text-2xs">
               <div>
                 應有最新交易日: <strong className="text-foreground font-mono tabular-nums">{statusData.target_latest_trading_date}</strong>
               </div>
@@ -697,7 +697,7 @@ export function TaiwanScreener() {
           icon={BarChart3}
           description={<span className="font-mono tabular-nums">交易日: {intelData.trade_date}</span>}
           actions={
-            <div className="text-[11px] text-muted">
+            <div className="text-2xs text-muted">
               全市場成交額: <strong className="text-foreground font-mono tabular-nums">{(intelData.market_totals.turnover / 100_000_000).toFixed(1)}</strong> 億元
               <span className="text-muted/60 mx-2">|</span>
               有效撮合標的: <strong className="text-foreground font-mono tabular-nums">{intelData.market_totals.traded_count}</strong> / {intelData.market_totals.supported_count} 檔
@@ -716,7 +716,7 @@ export function TaiwanScreener() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-3">
             {/* Advance / Decline / Flat (Taiwan colors: Up=Red, Down=Green) */}
             <div className="bg-base border border-border rounded-lg p-2.5 flex flex-col justify-between">
-              <span className="text-muted text-[11px]">全市場漲跌家數</span>
+              <span className="text-muted text-2xs">全市場漲跌家數</span>
               <div className="flex items-center gap-2 mt-1 font-mono font-medium">
                 <span className="text-bull flex items-center gap-0.5">
                   <TrendingUp className="w-3 h-3" /> {intelData.market_totals.advance_count}
@@ -728,24 +728,24 @@ export function TaiwanScreener() {
                 <span className="text-muted/60">/</span>
                 <span className="text-muted">{intelData.market_totals.flat_count}</span>
               </div>
-              <span className="text-[10px] text-muted mt-1" title={breadthBasisNote(intelData.market_totals)}>上漲 / 下跌 / 平盤（{breadthBasisNote(intelData.market_totals)}）</span>
+              <span className="text-3xs text-muted mt-1" title={breadthBasisNote(intelData.market_totals)}>上漲 / 下跌 / 平盤（{breadthBasisNote(intelData.market_totals)}）</span>
             </div>
 
             {/* Limit Up / Limit Down */}
             <div className="bg-base border border-border rounded-lg p-2.5 flex flex-col justify-between">
-              <span className="text-muted text-[11px]">漲跌停家數</span>
+              <span className="text-muted text-2xs">漲跌停家數</span>
               <div className="flex items-center gap-2 mt-1 font-mono font-medium">
                 <span className="text-bull font-medium">{intelData.market_totals.upper_limit_count} 漲停</span>
                 <span className="text-muted/60">|</span>
                 <span className="text-bear font-medium">{intelData.market_totals.lower_limit_count} 跌停</span>
               </div>
-              <span className="text-[10px] text-muted mt-1">法定價格限制 (排除無限制)</span>
+              <span className="text-3xs text-muted mt-1">法定價格限制 (排除無限制)</span>
             </div>
 
             {/* Exchange Breakdown (TWSE vs TPEx) */}
             <div className="bg-base border border-border rounded-lg p-2.5 flex flex-col justify-between">
-              <span className="text-muted text-[11px]">交易所成交額</span>
-              <div className="space-y-0.5 font-mono text-[11px] mt-1">
+              <span className="text-muted text-2xs">交易所成交額</span>
+              <div className="space-y-0.5 font-mono text-2xs mt-1">
                 <div className="flex justify-between">
                   <span className="text-muted">上市:</span>
                   <span className="text-foreground">{(intelData.by_exchange.twse.turnover / 100_000_000).toFixed(0)} 億</span>
@@ -755,7 +755,7 @@ export function TaiwanScreener() {
                   <span className="text-foreground">{(intelData.by_exchange.tpex.turnover / 100_000_000).toFixed(0)} 億</span>
                 </div>
               </div>
-              <span className="text-[10px] text-muted mt-1">TWSE vs TPEx</span>
+              <span className="text-3xs text-muted mt-1">TWSE vs TPEx</span>
             </div>
 
             {([
@@ -764,7 +764,7 @@ export function TaiwanScreener() {
               ['自營商買賣超', intelData.institutional.dealer_net_amount],
             ] as const).map(([label, amount]) => (
               <div key={label} className="bg-base border border-border rounded-lg p-2.5 flex flex-col justify-between">
-                <span className="text-muted text-[11px]">{label}</span>
+                <span className="text-muted text-2xs">{label}</span>
                 <div className="font-mono text-sm font-semibold mt-1">
                   {amount != null ? (
                     <span className={amount > 0 ? 'text-bull' : amount < 0 ? 'text-bear' : 'text-secondary'}>
@@ -772,13 +772,13 @@ export function TaiwanScreener() {
                     </span>
                   ) : <span className="text-muted">—</span>}
                 </div>
-                <span className="text-[10px] text-muted mt-1">上市+上櫃 (官方金額)</span>
+                <span className="text-3xs text-muted mt-1">上市+上櫃 (官方金額)</span>
               </div>
             ))}
 
             {/* Margin Change & Ratio (信用交易) */}
             <div className="bg-base border border-border rounded-lg p-2.5 flex flex-col justify-between">
-              <span className="text-muted text-[11px]">融資餘額增減</span>
+              <span className="text-muted text-2xs">融資餘額增減</span>
               <div className="font-mono text-sm font-semibold mt-1">
                 {intelData.margin.margin_balance_change !== null ? (
                   <span className={intelData.margin.margin_balance_change > 0 ? 'text-bull' : intelData.margin.margin_balance_change < 0 ? 'text-bear' : 'text-secondary'}>
@@ -786,7 +786,7 @@ export function TaiwanScreener() {
                   </span>
                 ) : <span className="text-muted">—</span>}
               </div>
-              <span className="text-[10px] text-muted mt-1">
+              <span className="text-3xs text-muted mt-1">
                 全市場券資比: {intelData.margin.aggregate_short_margin_ratio ? `${intelData.margin.aggregate_short_margin_ratio.toFixed(2)}%` : '—'}
               </span>
             </div>
@@ -801,7 +801,7 @@ export function TaiwanScreener() {
           icon={Layers}
           description={`${indData.industries.length} 大類股統計 (點擊產業名稱可套用篩選)`}
           actions={
-            <div className="flex items-center gap-2 text-[11px] text-muted">
+            <div className="flex items-center gap-2 text-2xs text-muted">
               <span>排序:</span>
               <select
                 value={indSortBy}
@@ -834,7 +834,7 @@ export function TaiwanScreener() {
 
           <div id="industry-intelligence-table" className={`overflow-x-auto ${showAllIndustries ? 'max-h-96 overflow-y-auto' : ''}`}>
             <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 bg-base text-muted text-[11px] border-b border-border">
+              <thead className="sticky top-0 bg-base text-muted text-2xs border-b border-border">
                 <tr>
                   <th className="py-1.5 px-2">產業名稱</th>
                   <th className="py-1.5 px-2 text-right">標的數</th>
@@ -849,7 +849,7 @@ export function TaiwanScreener() {
                   <th className="py-1.5 px-2 text-right">投信買賣超</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/40 text-[11px] font-mono">
+              <tbody className="divide-y divide-border/40 text-2xs font-mono">
                 {(showAllIndustries ? indData.industries : indData.industries.slice(0, 10)).map(ind => (
                   <tr key={ind.industry} className="hover:bg-elevated/60 transition-colors">
                     <td className="py-1.5 px-2 font-sans font-medium text-foreground">
@@ -930,7 +930,7 @@ export function TaiwanScreener() {
               onClick={() => setShowAllIndustries(prev => !prev)}
               aria-expanded={showAllIndustries}
               aria-controls="industry-intelligence-table"
-              className="w-full py-1.5 rounded-md bg-elevated hover:bg-border/60 text-muted hover:text-foreground text-[11px] font-medium transition-colors"
+              className="w-full py-1.5 rounded-md bg-elevated hover:bg-border/60 text-muted hover:text-foreground text-2xs font-medium transition-colors"
             >
               {showAllIndustries ? '收合 ▴' : `顯示全部 ${indData.industries.length} 檔 ▾`}
             </button>
@@ -944,7 +944,7 @@ export function TaiwanScreener() {
         icon={Zap}
         description={abnormalData ? `全市場偵測到 ${abnormalData.diagnostic_count} 檔標的觸發客觀異常訊號 (規則判定)` : undefined}
         actions={
-          <div className="flex items-center gap-2 text-[11px] text-muted">
+          <div className="flex items-center gap-2 text-2xs text-muted">
             <span>訊號篩選:</span>
             <select
               value={abnormalFilter}
@@ -984,7 +984,7 @@ export function TaiwanScreener() {
 
           {/* The selected signal's rule, so the filter is never an unexplained code. */}
           {!showAbnormalGuide && selectedAbnormalSignal && (
-            <p className="text-[11px] text-muted leading-5">
+            <p className="text-2xs text-muted leading-5">
               <span className="text-foreground font-semibold">{selectedAbnormalSignal.name}</span>
               <span className="text-muted/60 font-mono mx-1.5">{selectedAbnormalSignal.id}</span>
               {selectedAbnormalSignal.description}
@@ -994,7 +994,7 @@ export function TaiwanScreener() {
 
           {showAbnormalGuide && (
             <div id="abnormal-signal-guide" className="rounded-lg border border-border bg-base/60 p-3 space-y-2">
-              <p className="text-[11px] text-muted leading-5">
+              <p className="text-2xs text-muted leading-5">
                 以下訊號於盤後由日線、三大法人與融資融券資料計算，屬規則判定，僅供參考。
                 資料不足時該訊號不評估，不會以缺值當成未觸發。
               </p>
@@ -1007,19 +1007,19 @@ export function TaiwanScreener() {
                     }`}
                   >
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-foreground font-semibold text-[12px]">{sig.name}</span>
-                      <span className="shrink-0 rounded border border-border px-1 text-[10px] text-muted">{sig.category}</span>
+                      <span className="text-foreground font-semibold text-xs">{sig.name}</span>
+                      <span className="shrink-0 rounded border border-border px-1 text-3xs text-muted">{sig.category}</span>
                     </div>
-                    <div className="text-muted/60 font-mono text-[10px]">{sig.id}</div>
-                    <p className="text-[11px] text-muted leading-5">{sig.description}</p>
-                    <p className="text-[11px] text-secondary font-mono leading-5 break-words">{sig.formula}</p>
+                    <div className="text-muted/60 font-mono text-3xs">{sig.id}</div>
+                    <p className="text-2xs text-muted leading-5">{sig.description}</p>
+                    <p className="text-2xs text-secondary font-mono leading-5 break-words">{sig.formula}</p>
                     {sig.dataRequirement && (
-                      <p className="text-[10px] text-muted leading-4">資料條件：{sig.dataRequirement}</p>
+                      <p className="text-3xs text-muted leading-4">資料條件：{sig.dataRequirement}</p>
                     )}
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-muted">
+              <p className="text-3xs text-muted">
                 表格中每個特徵標籤可滑鼠停留，顯示該筆實際的觀測值與基期。
               </p>
             </div>
@@ -1027,7 +1027,7 @@ export function TaiwanScreener() {
 
           <div className="overflow-x-auto max-h-72 overflow-y-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 bg-base text-muted text-[11px] border-b border-border">
+              <thead className="sticky top-0 bg-base text-muted text-2xs border-b border-border">
                 <tr>
                   <th className="py-1.5 px-2">股票名稱</th>
                   <th className="py-1.5 px-2">所屬產業</th>
@@ -1041,7 +1041,7 @@ export function TaiwanScreener() {
                   <th className="py-1.5 px-2">異常訊號特徵標籤</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/40 text-[11px] font-mono">
+              <tbody className="divide-y divide-border/40 text-2xs font-mono">
                 {/* Data-first branching: cached/populated abnormalData always wins over a
                     concurrent/subsequent background loading or error state (Phase 7L §3) */}
                 {abnormalData ? (
@@ -1061,7 +1061,7 @@ export function TaiwanScreener() {
                         className="hover:text-accent hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         {item.name}
-                        <span className="text-muted font-mono text-[10px]">({item.code})</span>
+                        <span className="text-muted font-mono text-3xs">({item.code})</span>
                       </button>
                     </td>
                     <td className="py-1.5 px-2 font-sans text-muted">{item.industry || industryLabel(UNCLASSIFIED_INDUSTRY)}</td>
@@ -1101,7 +1101,7 @@ export function TaiwanScreener() {
                         {item.signals.map((sig, idx) => (
                           <span
                             key={idx}
-                            className="px-1.5 py-0.5 rounded text-[10px] bg-elevated border border-border text-secondary"
+                            className="px-1.5 py-0.5 rounded text-3xs bg-elevated border border-border text-secondary"
                             title={`${abnormalSignalEvidence(sig)}（${sig.formula}）`}
                           >
                             {abnormalSignalLabel(sig.type, sig.subtype)}
@@ -1207,7 +1207,7 @@ export function TaiwanScreener() {
                   {nlTranslation.recognized_conditions.map((cond, idx) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 rounded bg-elevated border border-border text-foreground text-[11px] font-mono"
+                      className="px-2 py-0.5 rounded bg-elevated border border-border text-foreground text-2xs font-mono"
                     >
                       ✓ {cond}
                     </span>
@@ -1224,7 +1224,7 @@ export function TaiwanScreener() {
                   {nlTranslation.unsupported_conditions.map((cond, idx) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 rounded bg-warning/10 border border-warning/30 text-warning text-[11px]"
+                      className="px-2 py-0.5 rounded bg-warning/10 border border-warning/30 text-warning text-2xs"
                     >
                       ⚠ {cond}
                     </span>
@@ -1234,14 +1234,14 @@ export function TaiwanScreener() {
             )}
 
             {unappliedFields.length > 0 && (
-              <div className="text-warning bg-warning/10 rounded p-2 text-[11px] border border-warning/30">
+              <div className="text-warning bg-warning/10 rounded p-2 text-2xs border border-warning/30">
                 以下條件無法套用至表單，套用後不會生效：<span className="font-mono">{unappliedFields.join('、')}</span>
               </div>
             )}
 
             {/* Clarification Message */}
             {nlTranslation.clarification_message && (
-              <div className="text-muted bg-surface rounded p-2 text-[11px] border border-border">
+              <div className="text-muted bg-surface rounded p-2 text-2xs border border-border">
                 <span className="text-secondary font-medium">提示說明：</span> {nlTranslation.clarification_message}
               </div>
             )}
@@ -1357,7 +1357,7 @@ export function TaiwanScreener() {
           <div id="screener-advanced-filters" className="space-y-4">
             {/* 技術面 */}
             <div>
-              <h3 className="text-[11px] font-semibold text-muted mb-2">技術面</h3>
+              <h3 className="text-2xs font-semibold text-muted mb-2">技術面</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {rangeField('RSI (14) 區間', 'RSI', '', 'rsiMin', 'rsiMax')}
 
@@ -1366,11 +1366,11 @@ export function TaiwanScreener() {
 
                 <div className="sm:col-span-2 md:col-span-4">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] text-muted">訊號篩選（多選為且）</span>
+                    <span className="text-2xs text-muted">訊號篩選（多選為且）</span>
                     {selectedSignals.length > 0 && (
                       <button
                         onClick={() => { setSelectedSignals([]); setPage(1) }}
-                        className="text-[11px] text-muted hover:text-foreground transition-colors"
+                        className="text-2xs text-muted hover:text-foreground transition-colors"
                       >
                         清除
                       </button>
@@ -1387,7 +1387,7 @@ export function TaiwanScreener() {
                             setSelectedSignals(prev => on ? prev.filter(s => s !== sig.id) : [...prev, sig.id])
                             setPage(1)
                           }}
-                          className={`px-2 py-1 text-[11px] font-medium rounded-md border transition-colors ${
+                          className={`px-2 py-1 text-2xs font-medium rounded-md border transition-colors ${
                             on
                               ? 'bg-accent border-accent text-accent-fg'
                               : 'bg-elevated border-border text-secondary hover:bg-border/60'
@@ -1402,12 +1402,12 @@ export function TaiwanScreener() {
 
                 <div className="sm:col-span-2 md:col-span-4">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] text-muted">量價型態（多選為且）</span>
+                    <span className="text-2xs text-muted">量價型態（多選為且）</span>
                     {selectedVolumePatterns.length > 0 && (
                       <button
                         onClick={() => { setSelectedVolumePatterns([]); setPage(1) }}
                         aria-label="清除量價型態"
-                        className="text-[11px] text-muted hover:text-foreground transition-colors"
+                        className="text-2xs text-muted hover:text-foreground transition-colors"
                       >
                         清除
                       </button>
@@ -1426,7 +1426,7 @@ export function TaiwanScreener() {
                             setSelectedVolumePatterns(prev => on ? prev.filter(id => id !== vp.id) : [...prev, vp.id])
                             setPage(1)
                           }}
-                          className={`px-2 py-1 text-[11px] font-medium rounded-md border transition-colors ${
+                          className={`px-2 py-1 text-2xs font-medium rounded-md border transition-colors ${
                             on
                               ? 'bg-accent border-accent text-accent-fg'
                               : 'bg-elevated border-border text-secondary hover:bg-border/60'
@@ -1489,7 +1489,7 @@ export function TaiwanScreener() {
 
             {/* 法人 */}
             <div>
-              <h3 className="text-[11px] font-semibold text-muted mb-2">法人</h3>
+              <h3 className="text-2xs font-semibold text-muted mb-2">法人</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {rangeField('外資買賣超區間 (張)', '外資買賣超', '張', 'foreignNetMinLots', 'foreignNetMaxLots')}
 
@@ -1500,7 +1500,7 @@ export function TaiwanScreener() {
 
             {/* 籌碼與融資券 */}
             <div>
-              <h3 className="text-[11px] font-semibold text-muted mb-2">籌碼與融資券</h3>
+              <h3 className="text-2xs font-semibold text-muted mb-2">籌碼與融資券</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {rangeField('融資餘額增減區間 (張)', '融資餘額增減', '張', 'marginBalanceChangeMinLots', 'marginBalanceChangeMaxLots')}
                 {rangeField('融券餘額區間 (張)', '融券餘額', '張', 'shortBalanceMinLots', 'shortBalanceMaxLots')}
@@ -1528,39 +1528,39 @@ export function TaiwanScreener() {
             onClick={() => setShowMoreColumns(prev => !prev)}
             aria-expanded={showMoreColumns}
             aria-controls="screener-results-table"
-            className="flex items-center gap-1.5 text-[11px] font-medium text-muted hover:text-foreground transition-colors"
+            className="flex items-center gap-1.5 text-2xs font-medium text-muted hover:text-foreground transition-colors"
           >
             <ChevronDown className={`w-3 h-3 transition-transform ${showMoreColumns ? 'rotate-180' : ''}`} />
             {showMoreColumns ? '收起欄位' : '更多欄位（投信・自營商・融資券・技術指標）'}
           </button>
         </div>
         {data?.degraded_sections?.includes('indicators') && (
-          <div role="status" className="px-4 py-2 text-[11px] text-warning bg-warning/10 border-b border-border">
+          <div role="status" className="px-4 py-2 text-2xs text-warning bg-warning/10 border-b border-border">
             技術指標更新中，暫以空值顯示
           </div>
         )}
         {data?.degraded_sections?.includes('volume_patterns') && (
-          <div role="status" className="px-4 py-2 text-[11px] text-warning bg-warning/10 border-b border-border">
+          <div role="status" className="px-4 py-2 text-2xs text-warning bg-warning/10 border-b border-border">
             量價型態尚未發佈
           </div>
         )}
         {data?.degraded_sections?.includes('price_limits') && (
-          <div role="status" className="px-4 py-2 text-[11px] text-warning bg-warning/10 border-b border-border">
+          <div role="status" className="px-4 py-2 text-2xs text-warning bg-warning/10 border-b border-border">
             當日缺少漲跌停參考價，「逼近漲停／跌停」暫無法判斷
           </div>
         )}
         {dailyExchangesNote(data?.degraded_sections) && (
-          <div role="status" className="px-4 py-2 text-[11px] text-warning bg-warning/10 border-b border-border">
+          <div role="status" className="px-4 py-2 text-2xs text-warning bg-warning/10 border-b border-border">
             {dailyExchangesNote(data?.degraded_sections)}
           </div>
         )}
         {missingChipExchangesNote(data?.degraded_sections) && (
-          <div role="status" className="px-4 py-2 text-[11px] text-warning bg-warning/10 border-b border-border">
+          <div role="status" className="px-4 py-2 text-2xs text-warning bg-warning/10 border-b border-border">
             {missingChipExchangesNote(data?.degraded_sections)}
           </div>
         )}
         {isPlaceholderData && (
-          <div role="status" className="px-4 py-2 text-[11px] text-secondary bg-elevated/60 border-b border-border flex items-center gap-1.5">
+          <div role="status" className="px-4 py-2 text-2xs text-secondary bg-elevated/60 border-b border-border flex items-center gap-1.5">
             <Loader2 className="w-3 h-3 animate-spin" />
             更新中…以下為上一個條件的結果
           </div>
@@ -1707,10 +1707,10 @@ export function TaiwanScreener() {
 
                     {/* Exchange & Instrument */}
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="text-[10px] bg-elevated text-muted px-1.5 py-0.5 rounded border border-border mr-1.5">
+                      <span className="text-3xs bg-elevated text-muted px-1.5 py-0.5 rounded border border-border mr-1.5">
                         {item.exchange}
                       </span>
-                      <span className="text-[10px] bg-elevated/60 text-secondary px-1.5 py-0.5 rounded border border-border">
+                      <span className="text-3xs bg-elevated/60 text-secondary px-1.5 py-0.5 rounded border border-border">
                         {item.instrument_type === 'etf' ? 'ETF' : '股票'}
                       </span>
                     </td>
@@ -1719,7 +1719,7 @@ export function TaiwanScreener() {
                     <td className="py-3 px-3 text-right font-mono text-foreground font-semibold whitespace-nowrap">
                       {formatPrice(item.close)}
                       {staleQuoteDate(item.quote_date, data.data_dates.daily_as_of) && (
-                        <span className="block text-[10px] font-normal text-warning" title="此列為較早交易日的日線">
+                        <span className="block text-3xs font-normal text-warning" title="此列為較早交易日的日線">
                           {staleQuoteDate(item.quote_date, data.data_dates.daily_as_of)}
                         </span>
                       )}
@@ -1779,7 +1779,7 @@ export function TaiwanScreener() {
                     {/* Price Limit */}
                     <td className="py-3 px-3 text-right font-mono whitespace-nowrap">
                       {item.is_no_limit ? (
-                        <span className="text-muted text-[10px]">無限制</span>
+                        <span className="text-muted text-3xs">無限制</span>
                       ) : item.price_limit_pct ? (
                         <span className="text-muted text-xs">&plusmn;{(item.price_limit_pct * 100).toFixed(0)}%</span>
                       ) : (

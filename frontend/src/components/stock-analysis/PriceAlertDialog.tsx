@@ -218,9 +218,9 @@ export function PriceAlertDialog({
             <div className="flex items-center gap-2">
               <h2 id="price-alert-title" className="text-sm font-semibold text-foreground">點位提醒</h2>
               <span className="truncate text-xs text-secondary">{name || symbol}</span>
-              <span className="shrink-0 font-mono text-[10px] text-muted">{symbol}</span>
+              <span className="shrink-0 font-mono text-3xs text-muted">{symbol}</span>
             </div>
-            <div className="mt-0.5 text-[10px] text-muted">
+            <div className="mt-0.5 text-3xs text-muted">
               當前價 <span className="font-mono text-foreground">{currentPrice?.toFixed(2) ?? '—'}</span>
             </div>
           </div>
@@ -245,7 +245,7 @@ export function PriceAlertDialog({
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[180px_1fr]">
               <div className="space-y-1.5">
-                <span className="text-[11px] text-muted">觸發方向</span>
+                <span className="text-2xs text-muted">觸發方向</span>
                 <div className="grid h-9 grid-cols-2 overflow-hidden rounded-md border border-border bg-base">
                   <button onClick={() => setDirection('up')} className={`inline-flex items-center justify-center gap-1 text-xs font-medium transition-colors ${direction === 'up' ? 'bg-bull/10 text-bull' : 'text-muted hover:text-foreground'}`}>
                     <ArrowUp className="h-3.5 w-3.5" />漲至
@@ -256,11 +256,11 @@ export function PriceAlertDialog({
                 </div>
               </div>
               <label className="space-y-1.5">
-                <span className="text-[11px] text-muted">目標價格</span>
+                <span className="text-2xs text-muted">目標價格</span>
                 <div className="relative">
                   <input type="number" min="0" step="0.01" value={target} onChange={event => updateTarget(event.target.value)} className="h-9 w-full rounded-md border border-border bg-base px-3 pr-14 font-mono text-sm text-foreground focus:border-accent/50 focus:outline-none" />
                   {targetValid && currentPrice != null && (
-                    <span className={`absolute right-3 top-2.5 font-mono text-[10px] ${targetValue >= currentPrice ? 'text-bull' : 'text-bear'}`}>
+                    <span className={`absolute right-3 top-2.5 font-mono text-3xs ${targetValue >= currentPrice ? 'text-bull' : 'text-bear'}`}>
                       {((targetValue / currentPrice - 1) * 100).toFixed(2)}%
                     </span>
                   )}
@@ -270,7 +270,7 @@ export function PriceAlertDialog({
 
             <section className="mt-5">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-medium text-secondary">關鍵價位</span>
+                <span className="text-2xs font-medium text-secondary">關鍵價位</span>
                 {levelsQuery.isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" />}
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-4">
@@ -279,19 +279,19 @@ export function PriceAlertDialog({
                   { key: 'below', label: '下方', icon: ArrowDown, levels: recommended.below, color: 'text-bear' },
                 ] as const).map(group => (
                   <div key={group.key} className="min-w-0">
-                    <div className={`mb-1.5 flex items-center gap-1 text-[10px] ${group.color}`}>
+                    <div className={`mb-1.5 flex items-center gap-1 text-3xs ${group.color}`}>
                       <group.icon className="h-3 w-3" />{group.label}
                     </div>
                     <div className="divide-y divide-border/50 border-y border-border/50">
                       {group.levels.length === 0 ? (
-                        <div className="py-5 text-center text-[10px] text-muted">暫無價位</div>
+                        <div className="py-5 text-center text-3xs text-muted">暫無價位</div>
                       ) : group.levels.map(level => {
                         const selected = Math.abs(Number(target) - level.value) < 0.005
                         return (
                           <button key={`${level.type}-${level.value}`} onClick={() => selectLevel(level)} className={`flex h-10 w-full items-center gap-2 px-1.5 text-left transition-colors hover:bg-elevated/60 ${selected ? 'bg-accent/[0.08]' : ''}`}>
                             <span className="min-w-0 flex-1">
-                              <span className={`block truncate text-[11px] ${selected ? 'text-accent' : 'text-foreground'}`}>{level.label}</span>
-                              <span className="block truncate text-[9px] text-muted">{levelGroupLabel(level)}</span>
+                              <span className={`block truncate text-2xs ${selected ? 'text-accent' : 'text-foreground'}`}>{level.label}</span>
+                              <span className="block truncate text-3xs text-muted">{levelGroupLabel(level)}</span>
                             </span>
                             <span className="shrink-0 font-mono text-xs text-secondary">{level.value.toFixed(2)}</span>
                             <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${selected ? 'border-accent bg-accent text-accent-fg' : 'border-border text-transparent'}`}>
@@ -308,19 +308,19 @@ export function PriceAlertDialog({
 
             <div className="mt-5 grid grid-cols-1 gap-4 border-t border-border/60 pt-4 sm:grid-cols-2">
               <label className="space-y-1.5">
-                <span className="text-[11px] text-muted">重複提醒</span>
+                <span className="text-2xs text-muted">重複提醒</span>
                 <select value={cooldown} onChange={event => setCooldown(Number(event.target.value))} className="h-9 w-full rounded-md border border-border bg-base px-3 text-xs text-foreground focus:outline-none">
                   {COOLDOWNS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </label>
               <label className="space-y-1.5">
-                <span className="text-[11px] text-muted">自定義提示</span>
+                <span className="text-2xs text-muted">自定義提示</span>
                 <input value={message} onChange={event => updateMessage(event.target.value)} placeholder="留空使用默認內容" className="h-9 w-full rounded-md border border-border bg-base px-3 text-xs text-foreground placeholder:text-muted/50 focus:outline-none" />
               </label>
             </div>
 
             <div className="mt-4">
-              <span className="text-[11px] text-muted">通知渠道</span>
+              <span className="text-2xs text-muted">通知渠道</span>
               <div className="mt-2 flex flex-wrap gap-4">
                 <label className="inline-flex items-center gap-2 text-xs text-foreground">
                   <input type="checkbox" checked disabled className="h-3.5 w-3.5 accent-accent" />站內
@@ -332,14 +332,14 @@ export function PriceAlertDialog({
                   <label key={channel.key} className={`inline-flex items-center gap-2 text-xs ${channel.configured ? 'text-foreground' : 'text-muted/60'}`}>
                     <input type="checkbox" checked={channels.includes(channel.key)} disabled={!channel.configured} onChange={() => toggleChannel(channel.key)} className="h-3.5 w-3.5 accent-accent" />
                     {channel.label}
-                    {!channel.configured && <span className="text-[9px]">未配置</span>}
+                    {!channel.configured && <span className="text-3xs">未配置</span>}
                   </label>
                 ))}
               </div>
             </div>
 
             {(alreadyReached || duplicate) && (
-              <div className="mt-4 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-[11px] text-warning">
+              <div className="mt-4 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-2xs text-warning">
                 {duplicate ? '相同方向和價格的提醒已存在。' : '當前價格已處於觸發區間,請調整目標價格或觸發方向。'}
               </div>
             )}
@@ -366,7 +366,7 @@ export function PriceAlertDialog({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs text-foreground">{rule.name}</span>
-                        <span className="mt-0.5 block font-mono text-[10px] text-muted">{isUp ? '漲至' : '跌至'} {alert.target.toFixed(2)} · {COOLDOWNS.find(item => item.value === rule.cooldown_seconds)?.label ?? `${rule.cooldown_seconds} 秒`}</span>
+                        <span className="mt-0.5 block font-mono text-3xs text-muted">{isUp ? '漲至' : '跌至'} {alert.target.toFixed(2)} · {COOLDOWNS.find(item => item.value === rule.cooldown_seconds)?.label ?? `${rule.cooldown_seconds} 秒`}</span>
                       </span>
                       <button role="switch" aria-checked={rule.enabled} onClick={() => toggle.mutate(rule)} disabled={toggle.isPending} className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${rule.enabled ? 'bg-accent' : 'bg-elevated'}`} title={rule.enabled ? '停用' : '啟用'}>
                         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${rule.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
@@ -387,7 +387,7 @@ export function PriceAlertDialog({
         )}
 
         <footer className="flex min-h-14 items-center justify-between gap-3 border-t border-border/60 bg-base/30 px-5 py-2.5">
-          <Link to="/monitor" onClick={onClose} className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-accent">
+          <Link to="/monitor" onClick={onClose} className="inline-flex items-center gap-1 text-2xs text-muted hover:text-accent">
             監控中心<ExternalLink className="h-3 w-3" />
           </Link>
           <div className="flex items-center gap-2">

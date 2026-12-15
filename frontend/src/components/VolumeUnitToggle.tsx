@@ -18,7 +18,7 @@ export function VolumeUnitToggle({ className = '' }: { className?: string }) {
             aria-pressed={unit === option.unit}
             title={option.title}
             onClick={() => setUnit(option.unit)}
-            className={`px-2.5 py-0.5 text-[10px] font-mono cursor-pointer transition-colors ${
+            className={`px-2.5 py-0.5 text-3xs font-mono cursor-pointer transition-colors ${
               unit === option.unit
                 ? 'bg-accent/20 text-accent'
                 : 'text-muted hover:text-secondary'

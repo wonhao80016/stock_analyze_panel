@@ -84,7 +84,7 @@ export function Auth() {
         <div className="w-full max-w-sm rounded-card border border-border bg-surface/90 p-6 text-center shadow-2xl">
           <ShieldAlert className="mx-auto h-6 w-6 text-danger" />
           <div className="mt-2 text-sm font-medium text-foreground">無法取得登入狀態</div>
-          <p className="mt-1 break-words text-[11px] text-muted">{statusError}</p>
+          <p className="mt-1 break-words text-2xs text-muted">{statusError}</p>
           <Button variant="primary" size="lg" onClick={loadStatus} className="mt-4">
             重試
           </Button>
@@ -128,14 +128,14 @@ export function Auth() {
               <div className="text-sm font-medium text-foreground">
                 {isSetup ? '設置訪問密碼' : '登錄訪問'}
               </div>
-              <div className="text-[11px] text-muted">
+              <div className="text-2xs text-muted">
                 {isSetup ? '首次使用, 請為面板設置訪問密碼' : '請輸入訪問密碼以繼續'}
               </div>
             </div>
           </div>
 
           {passwordChanged && !isSetup && (
-            <div className="mb-3 flex items-start gap-1.5 rounded-btn bg-elevated px-3 py-2 text-[11px] text-secondary">
+            <div className="mb-3 flex items-start gap-1.5 rounded-btn bg-elevated px-3 py-2 text-2xs text-secondary">
               <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0" />
               <span>密碼已更新, 請使用新密碼重新登入</span>
             </div>
@@ -175,7 +175,7 @@ export function Auth() {
 
             {/* 錯誤提示 */}
             {(localError || submitMut.error) && (
-              <div className="flex items-start gap-1.5 rounded-btn bg-danger/10 px-3 py-2 text-[11px] text-danger">
+              <div className="flex items-start gap-1.5 rounded-btn bg-danger/10 px-3 py-2 text-2xs text-danger">
                 <ShieldAlert className="mt-px h-3.5 w-3.5 shrink-0" />
                 <span>{localError}</span>
               </div>
@@ -198,7 +198,7 @@ export function Auth() {
 
           {/* 提示: 設密碼模式告知本機限制 */}
           {isSetup && (
-            <div className="mt-3 space-y-1.5 text-[10px] leading-relaxed text-muted/70">
+            <div className="mt-3 space-y-1.5 text-3xs leading-relaxed text-muted/70">
               <p>
                 出於安全考慮, 首次設置密碼只能在服務器本機 (127.0.0.1) 操作; 區網、公網或 Docker 部署請改用 AUTH_PASSWORD 環境變量預設密碼。
               </p>
@@ -217,7 +217,7 @@ export function Auth() {
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-muted/60">
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-3xs text-muted/60">
           自託管量化工作台 · 數據完全掌握在自己手裡
         </div>
       </motion.div>

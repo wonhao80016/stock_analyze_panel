@@ -157,11 +157,11 @@ export function TaiwanHistoryDataCard() {
                 台股歷史日 K 資料庫
               </h3>
               {historyStatus?.has_data ? (
-                <span className="inline-flex items-center gap-1 text-[10px] text-secondary bg-elevated px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-3xs text-secondary bg-elevated px-2 py-0.5 rounded font-medium">
                   <CheckCircle2 className="h-3 w-3" /> 資料已就緒
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[10px] text-warning bg-warning/10 px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-3xs text-warning bg-warning/10 px-2 py-0.5 rounded font-medium">
                   <AlertCircle className="h-3 w-3" /> 缺少歷史日 K
                 </span>
               )}
@@ -261,7 +261,7 @@ export function TaiwanHistoryDataCard() {
                   style={{ width: `${Math.max(5, activeJob.progress)}%` }}
                 />
               </div>
-              <p className="text-[11px] text-secondary">{activeJob.message}</p>
+              <p className="text-2xs text-secondary">{activeJob.message}</p>
             </div>
           )}
 
@@ -281,7 +281,7 @@ export function TaiwanHistoryDataCard() {
                   bootstrapMutation.mutate()
                 }
               }}
-              className="text-[11px] text-muted hover:text-accent underline transition-colors disabled:opacity-50 disabled:no-underline"
+              className="text-2xs text-muted hover:text-accent underline transition-colors disabled:opacity-50 disabled:no-underline"
             >
               重新下載完整歷史資料包
             </button>
@@ -345,7 +345,7 @@ export function TaiwanHistoryDataCard() {
                 </span>
               </Button>
 
-              <span className="text-[11px] text-muted">
+              <span className="text-2xs text-muted">
                 全程採原子式寫入，嚴格隔離 user_data，安全無風險。
               </span>
             </div>
