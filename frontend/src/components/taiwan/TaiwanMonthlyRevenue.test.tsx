@@ -117,7 +117,7 @@ describe('TaiwanMonthlyRevenue', () => {
     renderCard({ response: response({ months: [], latest_comparison: null }) })
     expect(screen.getByTestId('monthly-revenue-accumulating')).toHaveTextContent('累積中')
     expect(screen.getByText('累積中（已存 0／12 月）')).toBeInTheDocument()
-    expect(screen.getByText(/回溯取得，可能為更正後數值/)).toBeInTheDocument()
+    expect(within(screen.getByTestId('monthly-revenue-method')).getByText(/回溯取得，可能為更正後數值/)).toBeInTheDocument()
     expect(screen.queryByTestId('monthly-revenue-table')).not.toBeInTheDocument()
   })
 
@@ -212,7 +212,7 @@ describe('TaiwanMonthlyRevenue', () => {
   it('names the source and retrieval times of the latest month', () => {
     renderCard({ response: response({ months: [month(2026, 9, { revised_at: '2026-11-02T16:31:00+08:00' })] }) })
     expect(
-      screen.getByText(/2026-09 來源：證交所 OpenAPI；出表日期 2026-10-29；首次取得 2026-10-29 16:31，最後確認 2026-10-30 16:31/),
+      within(screen.getByTestId('monthly-revenue-method')).getByText(/2026-09 來源：證交所 OpenAPI；出表日期 2026-10-29；首次取得 2026-10-29 16:31，最後確認 2026-10-30 16:31/),
     ).toHaveTextContent('官方值於 2026-11-02 16:31 有更動')
   })
 

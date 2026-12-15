@@ -82,10 +82,14 @@ describe('TaiwanScreener daily dates per exchange', () => {
   it('marks a row whose quote date is older than the daily date', async () => {
     renderScreener()
 
-    const stale = (await screen.findByRole('button', { name: '8069.TPEX' })).closest('tr')!
-    const fresh = screen.getByRole('button', { name: '2330.TWSE' }).closest('tr')!
+    const stale = (await screen.findByRole('button', { name: '8069' })).closest('tr')!
+    const fresh = screen.getByRole('button', { name: '2330' }).closest('tr')!
     expect(within(stale).getByTitle('此列為較早交易日的日線')).toHaveTextContent('2026-10-22')
     expect(within(fresh).queryByTitle('此列為較早交易日的日線')).toBeNull()
+    expect(within(stale).getByTitle('上櫃')).toHaveTextContent('櫃')
+    expect(within(fresh).queryByTitle('上櫃')).toBeNull()
+    expect(stale).not.toHaveTextContent('TPEX')
+    expect(fresh).not.toHaveTextContent('TWSE')
   })
 
   it('counts the symbols without a daily row', async () => {

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import type { TaiwanMonthlyRevenuePeriod, TaiwanMonthlyRevenueResponse } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { Button } from '@/components/Button'
 import { TaiwanMonthlyRevenueChart } from './TaiwanMonthlyRevenueChart'
 
 type Props = {
@@ -99,17 +100,13 @@ function Header({ response }: { response?: TaiwanMonthlyRevenueResponse }) {
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id="taiwan-monthly-revenue-heading" className="text-sm font-medium text-foreground">月營收走勢</h3>
-        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-3xs font-medium text-accent">歷史參考・僅供顯示</span>
+        <h3 id="taiwan-monthly-revenue-heading" className="text-sm font-semibold text-foreground">月營收走勢</h3>
         {response?.applicable && response.accumulating && (
-          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-3xs font-medium text-warning">
+          <span className="text-2xs text-warning">
             累積中（已存 {response.months.length}／{response.target_months} 月）
           </span>
         )}
       </div>
-      <p className="mt-1 max-w-3xl text-2xs leading-5 text-muted">
-        回溯取得，可能為更正後數值。從開始存檔起每月保存官方最新一期，不用於回測或選股。
-      </p>
     </div>
   )
 }
@@ -147,8 +144,8 @@ function MonthCards({ months }: { months: TaiwanMonthlyRevenuePeriod[] }) {
   return (
     <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden" data-testid="monthly-revenue-cards">
       {months.map(month => (
-        <li key={month.period} className="min-w-0 rounded-xl border border-border/80 bg-base p-3">
-          <div className="mb-1.5 text-xs font-semibold text-foreground">{month.period}</div>
+        <li key={month.period} className="min-w-0 rounded-card border border-border/80 bg-base p-3">
+          <div className="mb-1.5 text-xs font-medium text-foreground">{month.period}</div>
           <dl className="space-y-1 text-xs">
             {COLUMNS.map(column => (
               <div key={column.key} className="flex items-center justify-between gap-2">
@@ -165,7 +162,7 @@ function MonthCards({ months }: { months: TaiwanMonthlyRevenuePeriod[] }) {
 
 function LatestComparison({ comparison }: { comparison: NonNullable<TaiwanMonthlyRevenueResponse['latest_comparison']> }) {
   return (
-    <div className="rounded-xl border border-border/80 bg-base p-3 text-xs" data-testid="monthly-revenue-comparison">
+    <div className="rounded-card border border-border/80 bg-base p-3 text-xs" data-testid="monthly-revenue-comparison">
       <div className="mb-1 font-medium text-foreground">對照（取自 {comparison.period} 報表）</div>
       <dl className="grid grid-cols-1 gap-1 sm:grid-cols-2">
         <div className="flex items-center justify-between gap-2">
@@ -185,10 +182,23 @@ function LatestComparison({ comparison }: { comparison: NonNullable<TaiwanMonthl
 function SourceLine({ month }: { month: TaiwanMonthlyRevenuePeriod }) {
   const source = month.source ? SOURCE_LABELS[month.source] ?? month.source : '--'
   return (
-    <p className="text-2xs leading-5 text-muted">
+    <p>
       {month.period} 來源：{source}；出表日期 {month.report_date ?? '--'}；首次取得 {retrievedText(month.first_retrieved_at)}，最後確認 {retrievedText(month.last_retrieved_at)}
       {month.revised_at && `；官方值於 ${retrievedText(month.revised_at)} 有更動，已改用新值`}
     </p>
+  )
+}
+
+function MethodNotes({ latest }: { latest?: TaiwanMonthlyRevenuePeriod }) {
+  return (
+    <details className="text-2xs text-muted" data-testid="monthly-revenue-method">
+      <summary className="cursor-pointer select-none">計算說明</summary>
+      <div className="mt-2 space-y-1 leading-5">
+        <p>回溯取得，可能為更正後數值。從開始存檔起每月保存官方最新一期，不用於回測或選股。</p>
+        <p>月增、年增與累計年增為官方公布的百分比，紅色為成長、綠色為衰退。</p>
+        {latest && <SourceLine month={latest} />}
+      </div>
+    </details>
   )
 }
 
@@ -203,19 +213,21 @@ function Body({ response }: { response: TaiwanMonthlyRevenueResponse }) {
   }
   if (shown.length === 0) {
     return (
-      <p className="text-xs text-muted" data-testid="monthly-revenue-accumulating">
-        累積中：尚未存到任何月份。盤後排程會在官方公布新月份後自動保存。
-      </p>
+      <div className="space-y-2">
+        <p className="text-xs text-muted" data-testid="monthly-revenue-accumulating">
+          累積中：尚未存到任何月份，盤後排程會在官方公布新月份後自動保存
+        </p>
+        <MethodNotes />
+      </div>
     )
   }
   return (
     <div className="space-y-3">
       <TaiwanMonthlyRevenueChart points={points} />
       {shown.length === 1 && response.latest_comparison && <LatestComparison comparison={response.latest_comparison} />}
-      <p className="text-2xs text-muted">月增、年增與累計年增為官方公布的百分比，紅色為成長、綠色為衰退。</p>
       <MonthTable months={shown} />
       <MonthCards months={shown} />
-      <SourceLine month={shown[0]} />
+      <MethodNotes latest={shown[0]} />
     </div>
   )
 }
@@ -223,23 +235,18 @@ function Body({ response }: { response: TaiwanMonthlyRevenueResponse }) {
 export function TaiwanMonthlyRevenue({ symbol, response, isLoading, isError, isFetching, onRetry }: Props) {
   const current = response?.symbol === symbol ? response : undefined
   return (
-    <section aria-labelledby="taiwan-monthly-revenue-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+    <section aria-labelledby="taiwan-monthly-revenue-heading" className="space-y-3 rounded-card border border-border bg-surface p-5">
       <Header response={isError ? undefined : current} />
       {isError ? (
-        <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-danger">
+        <div className="text-xs text-muted">
+          <div className="flex items-center gap-2 text-danger">
             <AlertTriangle className="h-4 w-4" />
             月營收暫時讀取失敗
           </div>
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={isFetching}
-            className="mt-2 flex items-center gap-1.5 rounded-lg border border-border bg-base px-2.5 py-1 text-xs text-muted hover:text-foreground disabled:opacity-60"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
+          <Button size="xs" className="mt-2" onClick={onRetry} disabled={isFetching}>
+            <RefreshCw className={cn('h-3 w-3', isFetching && 'animate-spin')} />
             重試
-          </button>
+          </Button>
         </div>
       ) : isLoading || current == null ? (
         <div className="flex min-h-20 items-center justify-center text-xs text-muted" data-testid="monthly-revenue-loading">

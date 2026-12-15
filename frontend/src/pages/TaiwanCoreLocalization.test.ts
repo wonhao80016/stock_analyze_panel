@@ -40,7 +40,7 @@ describe('Taiwan core pages — no simplified Chinese in rendered text (Phase 8B
     for (const term of simplifiedTerms) {
       expect(code, `Monitor.tsx 不應含簡體字詞「${term}」`).not.toContain(term)
     }
-    expect(code).toContain('即時監控中心')
+    expect(code).toContain('監控中心')
   })
 
   it('TaiwanScreener.tsx / TaiwanStockDetail.tsx / TaiwanStockCompare.tsx remain simplified-free', () => {

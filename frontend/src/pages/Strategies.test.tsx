@@ -85,11 +85,21 @@ describe('策略庫', () => {
     expect(screen.getByText('未執行')).toBeInTheDocument()
   })
 
+  it('策略英文 id 只留在列名的提示, 不佔版面', async () => {
+    mockAll()
+    renderPage()
+
+    expect(await screen.findByTitle('boll_breakout')).toHaveTextContent('布林突破')
+    expect(screen.queryByText('boll_breakout')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '策略庫' })).toBeInTheDocument()
+  })
+
   it('未執行的策略要說明原因, 不能只是沒有結果', async () => {
     mockAll()
     renderPage()
 
-    expect(await screen.findByText(/這支策略本輪沒有執行/)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: '高換手拉升 的細節' }))
+    expect(screen.getByText(/這支策略本輪沒有執行/)).toBeInTheDocument()
     expect(screen.getByText(/流通股數/)).toBeInTheDocument()
   })
 
@@ -239,11 +249,11 @@ describe('策略庫 — 選股上限揭露', () => {
     mockCapped()
     renderPage()
 
-    // 策略名稱在共振區的標籤上也會出現, 用唯一的策略 id 定位那一列。
-    const capped = (await screen.findByText('capped')).closest('section')!
+    // Names also appear as resonance chips, so locate each row by its id tooltip.
+    const capped = (await screen.findByTitle('capped')).closest('li')!
     expect(within(capped).getByText('已達上限')).toBeInTheDocument()
 
-    const roomy = screen.getByText('roomy').closest('section')!
+    const roomy = screen.getByTitle('roomy').closest('li')!
     expect(within(roomy).queryByText('已達上限')).not.toBeInTheDocument()
   })
 
@@ -252,7 +262,7 @@ describe('策略庫 — 選股上限揭露', () => {
     renderPage()
 
     const panel = (await screen.findByText('多策略共振')).closest('section')!
-    expect(within(panel).getByText(/出現在幾支策略的選股清單中/)).toBeInTheDocument()
+    expect(within(panel).getByTitle(/出現在幾支策略的選股清單中/)).toBeInTheDocument()
     expect(within(panel).getByText(/均線多頭 已達各自的選股上限/)).toBeInTheDocument()
   })
 
@@ -276,7 +286,7 @@ describe('策略庫 — 選股上限揭露', () => {
     renderPage()
 
     const panel = (await screen.findByText('多策略共振')).closest('section')!
-    expect(within(panel).getByText(/出現在幾支策略的選股清單中/)).toBeInTheDocument()
+    expect(within(panel).getByTitle(/出現在幾支策略的選股清單中/)).toBeInTheDocument()
     expect(within(panel).queryByText(/已達各自的選股上限/)).not.toBeInTheDocument()
   })
 })
@@ -878,7 +888,7 @@ describe('策略庫 — 事後統計分頁', () => {
     const { container } = renderPage('/strategies?tab=performance')
 
     fireEvent.click(await screen.findByRole('button', { name: '布林突破 的選股紀錄' }))
-    await screen.findByText('X4.TWSE')
+    await screen.findByText('X4')
 
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(screen.getByText('缺席 2')).toBeInTheDocument()
@@ -982,8 +992,10 @@ describe('策略庫 — 分級與大盤濾鏡', () => {
     renderPage()
 
     expect(await screen.findByText('選股基準日 2026-09-22')).toBeInTheDocument()
-    const line = screen.getByText(INVESTMENT_DISCLAIMER).closest('p') as HTMLElement
-    expect(line).toHaveTextContent('大盤：未跌破 20 日均線')
+    const help = screen.getByTitle(new RegExp(INVESTMENT_DISCLAIMER))
+    expect(help.title).toContain('大盤：未跌破 20 日均線')
+    expect(help.closest('p')).toHaveTextContent('大盤未跌破 MA20')
+    expect(screen.queryByText(INVESTMENT_DISCLAIMER)).not.toBeInTheDocument()
   })
 
   it('跌破時列出大盤降級的徽章與說明', async () => {
@@ -995,7 +1007,10 @@ describe('策略庫 — 分級與大盤濾鏡', () => {
       'title',
       '加權指數 2026-09-22 收盤 21000.00 低於 20 日均線 21500.00（價格指數，不含股利）',
     )
-    expect(screen.getByText('大盤：跌破 20 日均線，買進已降為觀察')).toBeInTheDocument()
+    const state = screen.getByText('跌破', { selector: '.text-warning' })
+    expect(state.parentElement).toHaveTextContent('大盤跌破 MA20，買進降為觀察')
+    expect(state.parentElement).toHaveAttribute('title', '加權指數 2026-09-22 收盤 21000.00，20 日均線 21500.00（價格指數，不含股利）')
+    expect(screen.getByTitle(/大盤：跌破 20 日均線，買進已降為觀察/)).toBeInTheDocument()
     expect(screen.queryByText('買進')).not.toBeInTheDocument()
   })
 
@@ -1007,9 +1022,11 @@ describe('策略庫 — 分級與大盤濾鏡', () => {
     renderPage()
 
     expect(await screen.findByText('選股基準日 2026-09-22')).toBeInTheDocument()
-    const line = screen.getByText(INVESTMENT_DISCLAIMER).closest('p') as HTMLElement
-    expect(line).toHaveTextContent('大盤：未跌破 20 日均線')
-    expect(line).toHaveTextContent('加權指數 MA60：站上（回測大盤濾網依此判斷）')
+    const help = screen.getByTitle(new RegExp(INVESTMENT_DISCLAIMER))
+    const line = help.closest('p') as HTMLElement
+    expect(line).toHaveTextContent('大盤未跌破 MA20')
+    expect(line).toHaveTextContent('MA60 站上')
+    expect(help.title).toContain('加權指數 MA60：站上（回測大盤濾網依此判斷）')
   })
 
   it('無法判定時說明濾鏡未套用', async () => {

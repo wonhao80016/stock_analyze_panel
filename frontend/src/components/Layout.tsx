@@ -18,9 +18,7 @@ import {
 import { QK } from '@/lib/queryKeys'
 import {
   Settings,
-  DatabaseZap,
   Loader2,
-  Cpu,
   ChevronRight,
   ChevronDown,
   Sun,
@@ -43,10 +41,13 @@ import { ExtensionSlot } from '@/extensions/ExtensionSlot'
 import { getFrontendExtensionNavigation } from '@/extensions/registry'
 import { CORE_NAV as nav } from '@/lib/navigation'
 import type { LucideIcon } from 'lucide-react'
+import { DataStamp } from './shell/DataStamp'
 
-// Phase 8B-2.1: nav 的定義已抽到 @/lib/navigation.ts (CORE_NAV), 與
-// MenuSettings.tsx 共用同一份 metadata。此處用別名 import 保持下方既有
-// 代碼(nav.findIndex 等)不必改名。
+// Routes outside this set, including extension pages, fall into the research group.
+const DAILY_ROUTES = new Set(['/', '/watchlist', '/monitor'])
+
+const FOOTER_ICON_BUTTON =
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-btn text-foreground/80 transition-colors duration-150 ease-smooth hover:bg-elevated hover:text-foreground cursor-pointer'
 
 /** 亮/暗主題切換 — 狀態存 localStorage, 生效見 lib/theme.ts */
 function ThemeToggle() {
@@ -55,7 +56,7 @@ function ThemeToggle() {
   return (
     <button
       onClick={() => toggleTheme()}
-      className="flex items-center justify-center rounded-btn p-2 text-foreground/80 transition-colors duration-150 ease-smooth hover:bg-elevated hover:text-foreground cursor-pointer"
+      className={FOOTER_ICON_BUTTON}
       title={dark ? '切換到亮色模式' : '切換到暗色模式'}
     >
       {dark ? <Sun className="h-4 w-4 shrink-0" /> : <Moon className="h-4 w-4 shrink-0" />}
@@ -75,50 +76,6 @@ function MonitorBadge({ active }: { active: boolean }) {
     <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 font-mono text-3xs font-medium tabular-nums text-white">
       {unread > 99 ? '99+' : unread}
     </span>
-  )
-}
-
-// ===== 資料來源卡片 =====
-function DataSourceBadge({ providerName }: { providerName: string }) {
-  return (
-    <NavLink
-      to="/settings?tab=data-sources"
-      className="group flex h-8 items-center gap-2 rounded-btn px-2 transition-colors duration-150 hover:bg-elevated/70"
-      title={`資料來源 · ${providerName}`}
-    >
-      <DatabaseZap className="h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-secondary" />
-      <span className="min-w-0 truncate text-2xs font-medium text-secondary group-hover:text-foreground transition-colors">
-        {providerName || '台灣官方資料源'}
-      </span>
-      <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-accent" />
-      <span className="ml-auto text-2xs leading-none text-muted">
-        官方公開
-      </span>
-    </NavLink>
-  )
-}
-
-function AIConfigBadge({ configured, model }: { configured?: boolean; model?: string }) {
-  const descText = configured ? (model || '已接入模型') : '接入策略生成模型'
-  return (
-    <NavLink
-      to="/settings?tab=ai"
-      className="group flex h-8 items-center gap-2 rounded-btn px-2 transition-colors duration-150 hover:bg-elevated/70"
-      title={`AI 設定 — ${descText}`}
-    >
-      <Cpu className="h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-secondary" />
-      {configured ? (
-        <span className="truncate text-2xs font-medium text-secondary group-hover:text-foreground transition-colors">
-          {model || '已接入模型'}
-        </span>
-      ) : (
-        <>
-          <span className="text-2xs text-secondary group-hover:text-foreground transition-colors">AI 設定</span>
-          <span className="ml-auto text-2xs font-mono leading-none text-muted">未設定</span>
-        </>
-      )}
-      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${configured ? 'bg-bear' : 'bg-warning'}`} />
-    </NavLink>
   )
 }
 
@@ -267,6 +224,24 @@ export function Layout() {
   const activeProviderName = activeProvider === 'taiwan'
     ? '台灣官方資料源'
     : (dataSources?.custom?.find(s => s.name === activeProvider)?.display_name || activeProvider)
+  const dataSourceNeedsAttention = (() => {
+    if (activeProvider === 'taiwan' || !dataSources) return false
+    const plugin = dataSources.plugins?.find(p => p.name === activeProvider)
+    if (plugin) return !plugin.available
+    return ![...(dataSources.builtin ?? []), ...(dataSources.custom ?? [])].some(s => s.name === activeProvider)
+  })()
+  const aiConfigured = settingsState
+    ? (settingsState.ai_configured ?? settingsState.has_ai_key)
+    : undefined
+  const settingsAttention = [
+    dataSourceNeedsAttention ? `資料來源未設定 · ${activeProviderName}` : null,
+    aiConfigured === false ? 'AI 模型未設定' : null,
+  ].filter((line): line is string => line !== null)
+  const settingsTitle = [
+    '設定',
+    ...settingsAttention,
+    aiConfigured && settingsState?.ai_model ? `AI 模型 · ${settingsState.ai_model}` : null,
+  ].filter(Boolean).join('\n')
 
   // Background tabs skip this poll; the SSE alert event invalidates the key instead.
   const recentAlertsQuery = useQuery({
@@ -322,6 +297,10 @@ export function Layout() {
 
   const hiddenIds = new Set(prefs?.nav_hidden ?? [])
   const visibleNavItems = navItems.filter(n => !hiddenIds.has(n.to))
+  const navGroups = [
+    { id: 'daily', label: '每日', items: visibleNavItems.filter(n => DAILY_ROUTES.has(n.to)) },
+    { id: 'research', label: '研究', items: visibleNavItems.filter(n => !DAILY_ROUTES.has(n.to)) },
+  ].filter(group => group.items.length > 0)
 
   const handleToggle = async (enabled: boolean) => {
     // 開啟時重新校驗實時權限 (以 quote_status 的數據源無關判定為準)
@@ -342,6 +321,123 @@ export function Layout() {
     }
   }
 
+  const renderNavItem = ({ to, label, icon: Icon, badge }: NavItem) => {
+    // 「自選」項 — 開啟分組側欄且未整體收起時, 渲染為可展開父項 + 二級分組
+    const isWatchlistExpandable = to === '/watchlist' && groupsInNav && !navCollapsed && watchlistGroups.length > 0
+    return (
+      <div key={to}>
+        {isWatchlistExpandable ? (
+          <button
+            onClick={() => setWatchlistNavExpanded(v => !v)}
+            className={cn(
+              'group relative flex h-9 w-full items-center gap-3 rounded-btn px-3 text-sm transition-colors duration-150 ease-smooth',
+              location.pathname === '/watchlist'
+                ? 'bg-elevated text-foreground font-medium'
+                : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
+            )}
+          >
+            <span
+              className={cn(
+                'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
+                location.pathname === '/watchlist' ? 'opacity-100' : 'opacity-0',
+              )}
+            />
+            <Icon className={cn('h-4 w-4 shrink-0 transition-colors', location.pathname === '/watchlist' ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
+            <span className="flex-1 text-left">{label}</span>
+            {watchlistNavExpanded
+              ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" />
+              : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" />
+            }
+          </button>
+        ) : (
+          <NavLink
+            to={to}
+            title={navCollapsed ? label : undefined}
+            className={({ isActive }) =>
+              cn(
+                'group relative flex h-9 items-center rounded-btn text-sm transition-colors duration-150 ease-smooth',
+                navCollapsed ? 'justify-center px-0' : 'gap-3 px-3',
+                isActive
+                  ? 'bg-elevated text-foreground font-medium'
+                  : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span
+                  className={cn(
+                    'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
+                    isActive ? 'opacity-100' : 'opacity-0',
+                  )}
+                />
+                <Icon className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
+                {!navCollapsed && <span className="flex-1">{label}</span>}
+                {!navCollapsed && badge && (
+                  <span className="ml-auto shrink-0 text-2xs text-muted">
+                    {badge}
+                  </span>
+                )}
+                {to === '/monitor' && !navCollapsed && <MonitorBadge active={isActive} />}
+              </>
+            )}
+          </NavLink>
+        )}
+
+        {isWatchlistExpandable && watchlistNavExpanded && (
+          <div className="mt-0.5 space-y-0.5">
+            <NavLink
+              to="/watchlist"
+              className={({ isActive }) => cn(
+                'flex items-center gap-2 rounded-btn py-1.5 pl-9 pr-3 text-xs transition-colors duration-150 ease-smooth',
+                isActive && !location.search
+                  ? 'text-accent font-medium'
+                  : 'text-foreground/60 hover:text-foreground hover:bg-elevated/50',
+              )}
+            >
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted" />
+              <span>全部</span>
+              {(() => {
+                const info = navGroupPcts['all']
+                return info && info.pct != null ? (
+                  <span className={`ml-auto font-mono text-3xs tabular-nums ${groupPctColor(info.pct)}`} title={groupPctTitle(info)}>
+                    {fmtPct(info.pct)}
+                  </span>
+                ) : null
+              })()}
+            </NavLink>
+            {watchlistGroups.map(group => {
+              const color = resolveWatchlistGroupColor(group.color)
+              const groupPath = `/watchlist?group=${group.id}`
+              const isGroupActive = location.pathname === '/watchlist' && location.search === `?group=${group.id}`
+              const pctInfo = navGroupPcts[group.id]
+              return (
+                <NavLink
+                  key={group.id}
+                  to={groupPath}
+                  className={cn(
+                    'flex items-center gap-2 rounded-btn py-1.5 pl-9 pr-3 text-xs transition-colors duration-150 ease-smooth',
+                    isGroupActive
+                      ? 'text-accent font-medium'
+                      : 'text-foreground/60 hover:text-foreground hover:bg-elevated/50',
+                  )}
+                >
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${color.dot}`} />
+                  <span className="truncate">{group.name}</span>
+                  {pctInfo && pctInfo.pct != null && (
+                    <span className={`ml-auto font-mono text-3xs tabular-nums ${groupPctColor(pctInfo.pct)}`} title={groupPctTitle(pctInfo)}>
+                      {fmtPct(pctInfo.pct)}
+                    </span>
+                  )}
+                </NavLink>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <StockPreviewProvider>
     <div
@@ -349,167 +445,48 @@ export function Layout() {
       style={{ gridTemplateColumns: navCollapsed ? '3.5rem 1fr' : '15rem 1fr' }}
     >
       <aside className="border-r border-border bg-surface flex flex-col h-full min-h-0 overflow-hidden">
-        <div className={cn('border-b border-border shrink-0', navCollapsed ? 'px-2 pt-3 pb-2' : 'px-4 pt-4 pb-3')}>
-          {/* Brand block — 收起時只顯 logo 居中 */}
-          <div className={cn('flex', navCollapsed ? 'flex-col items-center gap-2' : 'items-center gap-2')}>
-            <Logo size={22} className="shrink-0 text-accent" />
-            {!navCollapsed && (
-              <div className="whitespace-nowrap text-sm font-medium text-foreground">
-                Itoy<span className="font-normal text-muted"> 的台股監控看板</span>
-              </div>
-            )}
-            {/* 收起/展開 按鈕 */}
-            <button
-              onClick={toggleNavCollapsed}
-              className={cn(
-                'flex items-center rounded-btn text-muted hover:text-foreground hover:bg-elevated/60 transition-colors duration-150 ease-smooth',
-                navCollapsed ? 'justify-center p-1.5' : 'ml-auto p-1.5',
-              )}
-              title={navCollapsed ? '展開選單' : '收起選單'}
-            >
-              {navCollapsed
-                ? <PanelLeftOpen className="h-3.5 w-3.5 shrink-0" />
-                : <PanelLeftClose className="h-3.5 w-3.5 shrink-0" />
-              }
-            </button>
-          </div>
-
-          {/* 狀態卡 — 收起時隱藏 */}
+        <div
+          className={cn(
+            'border-b border-border shrink-0 flex h-14',
+            navCollapsed ? 'flex-col items-center justify-center gap-1 px-2' : 'items-center gap-2 px-4',
+          )}
+        >
+          <Logo size={22} className="shrink-0 text-accent" />
           {!navCollapsed && (
-            <div className="mt-3 space-y-0.5">
-              <DataSourceBadge
-                providerName={activeProviderName}
-              />
-              <AIConfigBadge
-                configured={settingsState?.ai_configured ?? settingsState?.has_ai_key}
-                model={settingsState?.ai_model}
-              />
+            <div className="whitespace-nowrap text-sm font-medium text-foreground">
+              Itoy<span className="font-normal text-muted"> 的台股監控看板</span>
             </div>
           )}
+          <button
+            onClick={toggleNavCollapsed}
+            className={cn(
+              'flex items-center rounded-btn text-muted hover:text-foreground hover:bg-elevated/60 transition-colors duration-150 ease-smooth',
+              navCollapsed ? 'justify-center p-1.5' : 'ml-auto p-1.5',
+            )}
+            title={navCollapsed ? '展開選單' : '收起選單'}
+          >
+            {navCollapsed
+              ? <PanelLeftOpen className="h-3.5 w-3.5 shrink-0" />
+              : <PanelLeftClose className="h-3.5 w-3.5 shrink-0" />
+            }
+          </button>
         </div>
 
-        <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-3 space-y-0.5">
-          {visibleNavItems.map(({ to, label, icon: Icon, badge }) => {
-            // 「自選」項 — 開啟分組側欄且未整體收起時, 渲染為可展開父項 + 二級分組
-            const isWatchlistExpandable = to === '/watchlist' && groupsInNav && !navCollapsed && watchlistGroups.length > 0
-            return (
-              <div key={to}>
-                {isWatchlistExpandable ? (
-                  /* 可展開的自選父項 — 點擊切換展開, 不直接跳頁 */
-                  <button
-                    onClick={() => setWatchlistNavExpanded(v => !v)}
-                    className={cn(
-                      'group relative flex h-9 w-full items-center gap-3 rounded-btn px-3 text-sm transition-colors duration-150 ease-smooth',
-                      location.pathname === '/watchlist'
-                        ? 'bg-elevated text-foreground font-medium'
-                        : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
-                        location.pathname === '/watchlist' ? 'opacity-100' : 'opacity-0',
-                      )}
-                    />
-                    <Icon className={cn('h-4 w-4 shrink-0 transition-colors', location.pathname === '/watchlist' ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
-                    <span className="flex-1 text-left">{label}</span>
-                    {watchlistNavExpanded
-                      ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" />
-                      : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" />
-                    }
-                  </button>
-                ) : (
-                  /* 普通菜單項 */
-                  <NavLink
-                    to={to}
-                    title={navCollapsed ? label : undefined}
-                    className={({ isActive }) =>
-                      cn(
-                        'group relative flex h-9 items-center rounded-btn text-sm transition-colors duration-150 ease-smooth',
-                        navCollapsed ? 'justify-center px-0' : 'gap-3 px-3',
-                        isActive
-                          ? 'bg-elevated text-foreground font-medium'
-                          : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
-                      )
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        {/* active 左側 accent 豎條指示 */}
-                        <span
-                          className={cn(
-                            'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
-                            isActive ? 'opacity-100' : 'opacity-0',
-                          )}
-                        />
-                        <Icon className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
-                        {!navCollapsed && <span className="flex-1">{label}</span>}
-                        {!navCollapsed && badge && (
-                          <span className="ml-auto shrink-0 text-2xs text-muted">
-                            {badge}
-                          </span>
-                        )}
-                        {/* 監控中心徽標: 僅非監控頁且有未讀時顯示 */}
-                        {to === '/monitor' && !navCollapsed && <MonitorBadge active={isActive} />}
-                      </>
-                    )}
-                  </NavLink>
-                )}
-
-                {/* 自選分組二級子菜單 — 展開時顯示 */}
-                {isWatchlistExpandable && watchlistNavExpanded && (
-                  <div className="mt-0.5 space-y-0.5">
-                    <NavLink
-                      to="/watchlist"
-                      className={({ isActive }) => cn(
-                        'flex items-center gap-2 rounded-btn py-1.5 pl-9 pr-3 text-[12px] transition-colors duration-150 ease-smooth',
-                        isActive && !location.search
-                          ? 'text-accent font-medium'
-                          : 'text-foreground/60 hover:text-foreground hover:bg-elevated/50',
-                      )}
-                    >
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted" />
-                      <span>全部</span>
-                      {(() => {
-                        const info = navGroupPcts['all']
-                        return info && info.pct != null ? (
-                          <span className={`ml-auto font-mono text-3xs tabular-nums ${groupPctColor(info.pct)}`} title={groupPctTitle(info)}>
-                            {fmtPct(info.pct)}
-                          </span>
-                        ) : null
-                      })()}
-                    </NavLink>
-                    {watchlistGroups.map(group => {
-                      const color = resolveWatchlistGroupColor(group.color)
-                      const groupPath = `/watchlist?group=${group.id}`
-                      const isGroupActive = location.pathname === '/watchlist' && location.search === `?group=${group.id}`
-                      const pctInfo = navGroupPcts[group.id]
-                      return (
-                        <NavLink
-                          key={group.id}
-                          to={groupPath}
-                          className={cn(
-                            'flex items-center gap-2 rounded-btn py-1.5 pl-9 pr-3 text-[12px] transition-colors duration-150 ease-smooth',
-                            isGroupActive
-                              ? 'text-accent font-medium'
-                              : 'text-foreground/60 hover:text-foreground hover:bg-elevated/50',
-                          )}
-                        >
-                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${color.dot}`} />
-                          <span className="truncate">{group.name}</span>
-                          {pctInfo && pctInfo.pct != null && (
-                            <span className={`ml-auto font-mono text-3xs tabular-nums ${groupPctColor(pctInfo.pct)}`} title={groupPctTitle(pctInfo)}>
-                              {fmtPct(pctInfo.pct)}
-                            </span>
-                          )}
-                        </NavLink>
-                      )
-                    })}
+        <nav className={cn('flex-1 min-h-0 overflow-y-auto px-2 pb-3', navCollapsed && 'pt-3')}>
+          {navGroups.map((group, groupIndex) => (
+            <div key={group.id} role="group" aria-label={group.label}>
+              {navCollapsed
+                ? groupIndex > 0 && <div className="mx-3 my-2 h-px bg-border" />
+                : (
+                  <div className={cn('px-3 pb-2 text-2xs text-muted', groupIndex === 0 ? 'pt-4' : 'pt-6')}>
+                    {group.label}
                   </div>
                 )}
+              <div className="space-y-0.5">
+                {group.items.map(renderNavItem)}
               </div>
-            )
-          })}
+            </div>
+          ))}
           <ExtensionSlot
             name="layout.navigation.extra"
             context={{ collapsed: navCollapsed, pathname: location.pathname }}
@@ -517,31 +494,34 @@ export function Layout() {
           />
         </nav>
 
-        {/* 全局行情開關 — 收起時只顯示狀態指示點 */}
-        {navCollapsed ? (
-          <div className="border-t border-border px-2 py-2.5 shrink-0 flex justify-center">
+        <div
+          className={cn(
+            'border-t border-border shrink-0 px-2 py-2',
+            navCollapsed ? 'flex flex-col items-center gap-1' : 'space-y-1',
+          )}
+        >
+          <DataStamp collapsed={navCollapsed} sourceName={activeProviderName} />
+          {navCollapsed ? (
             <button
               onClick={() => handleToggle(!realtimeEnabled)}
               disabled={realtimeToggleDisabled}
               aria-label={realtimeToggleTitle}
               aria-busy={toggleQuote.isPending}
               title={realtimeToggleTitle}
-              className="flex items-center justify-center rounded-btn p-1.5 transition-colors hover:bg-elevated/70 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-8 w-8 items-center justify-center rounded-btn transition-colors hover:bg-elevated/70 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className={`inline-block h-2 w-2 rounded-full ${realtimeIndicatorClass}`} />
             </button>
-          </div>
-        ) : (
-        <div className="border-t border-border px-3 py-2.5 shrink-0">
-          {realtimeUnavailable && !realtimeProviderName ? (
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-secondary truncate">即時行情</span>
-                <span className="text-3xs text-muted/80 bg-elevated px-1.5 py-0.5 rounded">
-                  不可用
+          ) : realtimeUnavailable && !realtimeProviderName ? (
+            <div className="px-3 py-1">
+              <div className="flex items-center gap-3">
+                <span className="flex w-4 shrink-0 justify-center">
+                  <span className="inline-block h-2 w-2 rounded-full bg-muted" />
                 </span>
+                <span className="text-xs text-secondary">即時行情</span>
+                <span className="ml-auto text-3xs text-muted">不可用</span>
               </div>
-              <div className="mt-1.5 text-3xs leading-snug text-muted">
+              <div className="mt-1 pl-7 text-3xs leading-snug text-muted">
                 目前資料來源無即時行情權限,
                 <button
                   type="button"
@@ -553,17 +533,16 @@ export function Layout() {
               </div>
             </div>
           ) : (
-            /* 實時可用 — 開關 + 跳轉設置 */
-            <div className="flex items-center gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${realtimeIndicatorClass}`} />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium leading-none text-foreground">即時行情</div>
-                  <div className="mt-1 flex min-w-0 items-center gap-1 text-3xs leading-none">
-                    <span className="truncate text-muted">{realtimeProviderName || realtimeModeLabel}</span>
-                    <span className="shrink-0 text-border" aria-hidden="true">·</span>
-                    <span className={`shrink-0 ${realtimeStatusClass}`}>{realtimeStatusLabel}</span>
-                  </div>
+            <div className="flex items-center gap-3 pl-3">
+              <span className="flex w-4 shrink-0 justify-center">
+                <span className={`inline-block h-2 w-2 rounded-full ${realtimeIndicatorClass}`} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-medium leading-none text-foreground">即時行情</div>
+                <div className="mt-1 flex min-w-0 items-center gap-1 text-3xs leading-none">
+                  <span className="truncate text-muted">{realtimeProviderName || realtimeModeLabel}</span>
+                  <span className="shrink-0 text-border" aria-hidden="true">·</span>
+                  <span className={`shrink-0 ${realtimeStatusClass}`}>{realtimeStatusLabel}</span>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
@@ -600,64 +579,66 @@ export function Layout() {
               </div>
             </div>
           )}
-
-          {/* 狀態提示 */}
-          {realtimeEnabled
-            && (!realtimeUnavailable || realtimeProviderName)
-            && isPaused
-            && (
-              <div className="mt-1.5 text-3xs leading-snug space-y-0.5">
-                <div className="text-warning/80">資料同步進行中,即時行情已暫時暫停</div>
-              </div>
-            )}
         </div>
-        )}
 
-        <div className={cn('border-t border-border py-3 shrink-0', navCollapsed ? 'px-2 flex flex-col items-center gap-1' : 'px-2')}>
-          <div className={navCollapsed ? 'flex flex-col items-center gap-1' : 'flex items-center gap-1'}>
-            <ThemeToggle />
-            {/* With no panel password there is no session to end, and /login would trap the user on the setup form. */}
-            {passwordConfigured && (
-              <button
-                onClick={handleLogout}
-                className="flex items-center justify-center rounded-btn p-2 text-foreground/80 transition-colors duration-150 ease-smooth hover:bg-elevated hover:text-foreground cursor-pointer"
-                title="登出"
-              >
-                <LogOut className="h-4 w-4 shrink-0" />
-              </button>
-            )}
-            <NavLink
-              to="/settings"
-              title={navCollapsed ? '設定' : undefined}
-              className={({ isActive }) =>
-                cn(
-                  'group relative flex h-9 items-center rounded-btn text-sm transition-colors duration-150 ease-smooth',
-                  navCollapsed ? 'justify-center px-0' : 'flex-1 gap-3 px-3',
-                  isActive
-                    ? 'bg-elevated text-foreground font-medium'
-                    : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
+        <div
+          className={cn(
+            'border-t border-border shrink-0 px-2 py-2',
+            navCollapsed ? 'flex flex-col items-center gap-1' : 'flex items-center gap-1',
+          )}
+        >
+          <NavLink
+            to="/settings"
+            title={settingsTitle}
+            className={({ isActive }) =>
+              cn(
+                'group relative flex h-8 items-center rounded-btn text-sm transition-colors duration-150 ease-smooth',
+                navCollapsed ? 'w-8 justify-center' : 'min-w-0 flex-1 gap-3 px-3',
+                isActive
+                  ? 'bg-elevated text-foreground font-medium'
+                  : 'text-foreground/75 hover:bg-elevated/70 hover:text-foreground',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span
+                  className={cn(
+                    'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
+                    isActive ? 'opacity-100' : 'opacity-0',
+                  )}
+                />
+                <Settings className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
+                {!navCollapsed && <span>設定</span>}
+                {settingsAttention.length > 0 && (
                   <span
+                    data-testid="settings-attention"
+                    aria-label={settingsAttention.join(', ')}
                     className={cn(
-                      'pointer-events-none absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent transition-opacity duration-150',
-                      isActive ? 'opacity-100' : 'opacity-0',
+                      'h-1.5 w-1.5 shrink-0 rounded-full bg-warning',
+                      navCollapsed && 'absolute right-1.5 top-1.5',
                     )}
                   />
-                  <Settings className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-foreground/60 group-hover:text-foreground/85')} />
-                  {!navCollapsed && <span>設定</span>}
-                  {!navCollapsed && version && (
-                    <span className="ml-auto font-mono text-3xs text-muted/50 select-none shrink-0">
-                      {version}
-                    </span>
-                  )}
-                </>
-              )}
-            </NavLink>
-          </div>
+                )}
+                {!navCollapsed && version && (
+                  <span className="ml-auto font-mono text-3xs text-muted/50 select-none shrink-0">
+                    {version}
+                  </span>
+                )}
+              </>
+            )}
+          </NavLink>
+          <ThemeToggle />
+          {/* With no panel password there is no session to end, and /login would trap the user on the setup form. */}
+          {passwordConfigured && (
+            <button
+              onClick={handleLogout}
+              className={FOOTER_ICON_BUTTON}
+              title="登出"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+            </button>
+          )}
         </div>
       </aside>
 

@@ -59,3 +59,19 @@ describe('GenericRulesList', () => {
     expect(api.monitorRuleSave).not.toHaveBeenCalled()
   })
 })
+
+describe('GenericRulesList empty state', () => {
+  it('shows one line with a create action', async () => {
+    vi.mocked(api.monitorRulesList).mockResolvedValue({ rules: [] })
+    const onCreate = vi.fn()
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <GenericRulesList onEdit={() => {}} onCreate={onCreate} />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('尚無監控規則')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '新增規則' }))
+    expect(onCreate).toHaveBeenCalledTimes(1)
+  })
+})

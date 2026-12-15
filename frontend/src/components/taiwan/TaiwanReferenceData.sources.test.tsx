@@ -5,13 +5,11 @@ import type { TaiwanDataSection } from '@/lib/api'
 
 function renderSections(sections: Record<string, TaiwanDataSection>) {
   const response = { symbol: '2454.TWSE', exchange: 'TWSE', security_type: 'stock', identity: {}, sections }
-  render(
-    <TaiwanReferenceData response={response as any} isLoading={false} isError={false} isFetching={false} onRetry={() => {}} />,
-  )
+  render(<TaiwanReferenceData response={response as any} isLoading={false} isError={false} />)
 }
 
-function card(title: string) {
-  return within(screen.getByRole('heading', { name: title }).closest('article') as HTMLElement)
+function capitalCard() {
+  return within(screen.getByRole('heading', { name: '股本與權益' }).closest('section') as HTMLElement)
 }
 
 function capital(overrides: Partial<TaiwanDataSection> = {}): TaiwanDataSection {
@@ -34,37 +32,38 @@ function capital(overrides: Partial<TaiwanDataSection> = {}): TaiwanDataSection 
   }
 }
 
-describe('TaiwanReferenceData status badges', () => {
-  it('shows 目前參考 once for a current reference with official figures, plus 官方資料', () => {
+describe('TaiwanReferenceData provenance', () => {
+  it('keeps the usage scope in the source tooltip instead of per-card badges', () => {
     renderSections({ share_capital_record: capital() })
 
-    const section = card('股本資料')
-    expect(section.getAllByText('目前參考')).toHaveLength(1)
-    expect(section.getByText('官方資料')).toBeInTheDocument()
-    expect(section.getByText('不供歷史回測')).toBeInTheDocument()
+    const source = screen.getByTestId('reference-share_capital_record')
+    expect(source.getAttribute('title')).toContain('目前參考・不供歷史回測')
+    expect(source.getAttribute('title')).toContain('未提供可驗證的首次公開時間')
+    expect(screen.queryByText('目前參考')).not.toBeInTheDocument()
+    expect(screen.queryByText('官方資料')).not.toBeInTheDocument()
+    expect(screen.queryByText('不供歷史回測')).not.toBeInTheDocument()
   })
 
-  it('shows no status badge for a current reference without figures', () => {
-    renderSections({
-      share_capital_record: capital({ data: { period_end: '', values: { issued_shares: null, reason: 'unavailable' } } }),
-    })
+  it('names the first public time when the section has one', () => {
+    renderSections({ share_capital_record: capital({ available_at: '2026-10-28T18:00:00+08:00', historically_eligible: true }) })
 
-    const section = card('股本資料')
-    expect(section.getAllByText('目前參考')).toHaveLength(1)
-    expect(section.queryByText('官方資料')).not.toBeInTheDocument()
-    expect(section.getByText('不供歷史回測')).toBeInTheDocument()
+    const title = screen.getByTestId('reference-share_capital_record').getAttribute('title')
+    expect(title).toContain('可用時間：2026-10-28T18:00:00+08:00')
+    expect(title).not.toContain('不供歷史回測')
   })
 
-  it.each([
-    ['official', '官方資料'],
-    ['unsupported', '不適用'],
-    ['error', '暫時讀取失敗'],
-  ])('keeps the %s badge', (status, label) => {
-    renderSections({ share_capital_record: capital({ status, data: null }) })
+  it('marks an unsupported section next to its source', () => {
+    renderSections({ share_capital_record: capital({ status: 'unsupported', data: null }) })
 
-    const section = card('股本資料')
-    expect(section.getByText(label)).toBeInTheDocument()
-    expect(section.getAllByText('目前參考')).toHaveLength(1)
+    expect(screen.getByTestId('reference-share_capital_record')).toHaveTextContent('股本來源・不適用')
+  })
+
+  it('says a failed section could not be read and leaves the rest alone', () => {
+    renderSections({ share_capital_record: capital({ status: 'error', data: null }) })
+
+    expect(capitalCard().getByText('股本資料暫時無法讀取，其他區塊不受影響')).toBeInTheDocument()
+    expect(screen.getByTestId('reference-share_capital_record')).toHaveTextContent('股本來源・暫時讀取失敗')
+    expect(capitalCard().queryByText('已發行普通股數')).not.toBeInTheDocument()
   })
 })
 
@@ -72,10 +71,11 @@ describe('TaiwanReferenceData share capital source', () => {
   it('says the live fetch failed and names the after-close archive and its refresh time', () => {
     renderSections({ share_capital_record: capital() })
 
-    expect(card('股本資料').getByText('來源：TWSE・即時查詢失敗，改用盤後存檔 2026-10-28 21:56')).toBeInTheDocument()
-    expect(card('股本資料').getByText('出表日期').nextSibling).toHaveTextContent('2026-10-28')
-    expect(card('股本資料').getByText('實收資本額').nextSibling).toHaveTextContent('--')
-    expect(card('股本資料').getByText('每股面額').nextSibling).toHaveTextContent('--')
+    expect(screen.getByTestId('reference-share_capital_record').getAttribute('title'))
+      .toContain('來源：TWSE・即時查詢失敗，改用盤後存檔 2026-10-28 21:56')
+    expect(capitalCard().getByText('出表日期').nextSibling).toHaveTextContent('2026-10-28')
+    expect(capitalCard().getByText('實收資本額').nextSibling).toHaveTextContent('--')
+    expect(capitalCard().getByText('每股面額').nextSibling).toHaveTextContent('--')
   })
 
   it('names a live fetch and its retrieval time', () => {
@@ -86,12 +86,13 @@ describe('TaiwanReferenceData share capital source', () => {
       }),
     })
 
-    expect(card('股本資料').getByText('來源：TWSE・即時查詢 2026-10-29 00:47')).toBeInTheDocument()
+    expect(screen.getByTestId('reference-share_capital_record').getAttribute('title'))
+      .toContain('來源：TWSE・即時查詢 2026-10-29 00:47')
   })
 
   it('keeps the plain source when the capital section failed', () => {
     renderSections({ share_capital_record: capital({ status: 'error', provider: null, source: null, data: null }) })
 
-    expect(card('股本資料').getByText('來源：--')).toBeInTheDocument()
+    expect(screen.getByTestId('reference-share_capital_record').getAttribute('title')).toContain('來源：--')
   })
 })

@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Edit2, ListChecks, Power, Trash2 } from 'lucide-react'
+import { Edit2, Power, Trash2 } from 'lucide-react'
 
 import { api, type MonitorRule } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { cn } from '@/lib/cn'
 import { cnSignal } from '@/lib/signals'
+import { symbolCode } from '@/components/stock-table/primitives'
 
 const RULE_TYPE_LABELS: Record<string, string> = {
   strategy: '策略',
@@ -50,9 +51,10 @@ export function conditionSummary(rule: { conditions?: MonitorRule['conditions'];
 
 interface GenericRulesListProps {
   onEdit: (rule: MonitorRule) => void
+  onCreate?: () => void
 }
 
-export function GenericRulesList({ onEdit }: GenericRulesListProps) {
+export function GenericRulesList({ onEdit, onCreate }: GenericRulesListProps) {
   const qc = useQueryClient()
   const rulesQuery = useQuery({ queryKey: QK.monitorRules, queryFn: api.monitorRulesList })
 
@@ -69,107 +71,108 @@ export function GenericRulesList({ onEdit }: GenericRulesListProps) {
   const rules = rulesQuery.data?.rules ?? []
 
   if (rulesQuery.isLoading) {
-    return <div className="p-6 text-center text-xs text-muted">載入中...</div>
+    return <div className="text-xs text-muted">載入中…</div>
   }
 
   if (!rules.length) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 text-center text-muted">
-        <ListChecks className="h-6 w-6 text-muted/60 mb-2" />
-        <p className="text-xs font-medium">尚未建立訊號規則</p>
-        <p className="text-3xs text-muted mt-0.5">於個股預覽視窗的「加監控」建立後會列在這裡</p>
+      <div className="flex items-center gap-2 text-xs text-muted">
+        <span title="也可從個股預覽視窗的「加監控」建立">尚無監控規則</span>
+        {onCreate && (
+          <button type="button" onClick={onCreate} className="text-accent hover:underline">
+            新增規則
+          </button>
+        )}
       </div>
     )
   }
 
   return (
-    <div className="space-y-2">
+    <div>
       {toggleMut.error && (
-        <div className="rounded border border-danger/30 bg-danger/5 px-2 py-1 text-2xs text-danger">
+        <div className="mb-2 rounded border border-danger/30 bg-danger/5 px-2 py-1 text-2xs text-danger">
           {String((toggleMut.error as Error).message ?? toggleMut.error)}
         </div>
       )}
-      {rules.map(r => (
-        <motion.div
-          key={r.id}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={cn(
-            'group relative flex flex-col rounded-xl border p-3 text-xs transition-colors shadow-sm',
-            r.enabled
-              ? 'border-border/80 bg-surface/90 hover:border-accent/40'
-              : 'border-border/40 bg-elevated/20 opacity-60'
-          )}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-semibold text-foreground">{r.name || r.id}</span>
-              <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted">
-                {RULE_TYPE_LABELS[r.type] || r.type}
-              </span>
+      <div className="divide-y divide-border">
+        {rules.map(r => (
+          <motion.div
+            key={r.id}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={cn(
+              'group relative flex flex-col py-2.5 text-xs first:pt-0 last:pb-0',
+              !r.enabled && 'opacity-60',
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-medium text-foreground">{r.name || r.id}</span>
+                <span className="shrink-0 text-3xs text-muted">
+                  {RULE_TYPE_LABELS[r.type] || r.type}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  onClick={() => toggleMut.mutate(r)}
+                  title={r.enabled ? '點擊停用' : '點擊啟用'}
+                  className={cn(
+                    'relative rounded p-1 transition-colors hover:bg-elevated',
+                    r.enabled ? 'text-foreground' : 'text-muted',
+                  )}
+                >
+                  <Power className="h-3 w-3" />
+                  {r.enabled && <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent" />}
+                </button>
+                <button
+                  onClick={() => onEdit(r)}
+                  title="編輯規則"
+                  className="rounded p-1 text-muted transition-colors hover:bg-elevated hover:text-accent"
+                >
+                  <Edit2 className="h-3 w-3" />
+                </button>
+                <button
+                  onClick={() => deleteMut.mutate(r.id)}
+                  title="刪除規則"
+                  className="rounded p-1 text-muted transition-colors hover:bg-elevated hover:text-danger"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                onClick={() => toggleMut.mutate(r)}
-                title={r.enabled ? '點擊停用' : '點擊啟用'}
-                className={cn(
-                  'relative p-1.5 rounded-lg border transition-colors cursor-pointer',
-                  r.enabled
-                    ? 'border-border bg-elevated text-foreground'
-                    : 'border-border text-muted hover:bg-elevated'
-                )}
-              >
-                <Power className="h-3 w-3" />
-                {r.enabled && <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent" />}
-              </button>
-              <button
-                onClick={() => onEdit(r)}
-                title="編輯規則"
-                className="p-1.5 rounded-lg border border-border bg-surface text-muted hover:text-accent hover:border-accent/40 transition-colors cursor-pointer"
-              >
-                <Edit2 className="h-3 w-3" />
-              </button>
-              <button
-                onClick={() => deleteMut.mutate(r.id)}
-                title="刪除規則"
-                className="p-1.5 rounded-lg border border-border bg-surface text-muted hover:text-danger hover:border-danger/40 transition-colors cursor-pointer"
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-2xs">
-            <span className="rounded bg-elevated px-1.5 py-0.5 font-medium text-foreground/90">
-              {SCOPE_LABELS[r.scope] || r.scope}
-            </span>
-            {r.scope === 'symbols' && r.symbols?.length > 0 && (
-              <span className="font-mono text-accent">{r.symbols.slice(0, 4).join(', ')}{r.symbols.length > 4 ? ` +${r.symbols.length - 4}` : ''}</span>
-            )}
-            <span className="text-muted">{conditionSummary(r)}</span>
-            {r.cooldown_seconds > 0 && (
-              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-3xs text-muted">
-                冷卻 {r.cooldown_seconds}s
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs">
+              <span className="text-secondary">
+                {SCOPE_LABELS[r.scope] || r.scope}
               </span>
-            )}
-            {r.trigger_mode === 'level' && (
-              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-3xs text-muted">
-                持續觸發
-              </span>
-            )}
-            {r.conditions?.some(c => c.rearm_value != null) && (
-              <span className="rounded bg-surface border border-border/50 px-1 py-0.5 text-3xs text-muted">
-                含遲滯重置
-              </span>
-            )}
-          </div>
-          {r.runtime_warning && (
-            <div className="mt-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-2xs text-warning">
-              {r.runtime_warning}
+              {r.scope === 'symbols' && r.symbols?.length > 0 && (
+                <span title={r.symbols.join(', ')} className="font-mono tabular-nums text-secondary">{r.symbols.slice(0, 4).map(symbolCode).join(', ')}{r.symbols.length > 4 ? ` +${r.symbols.length - 4}` : ''}</span>
+              )}
+              <span className="text-muted">{conditionSummary(r)}</span>
+              {r.cooldown_seconds > 0 && (
+                <span className="text-3xs text-muted">
+                  冷卻 {r.cooldown_seconds}s
+                </span>
+              )}
+              {r.trigger_mode === 'level' && (
+                <span className="text-3xs text-muted">
+                  持續觸發
+                </span>
+              )}
+              {r.conditions?.some(c => c.rearm_value != null) && (
+                <span className="text-3xs text-muted">
+                  含遲滯重置
+                </span>
+              )}
             </div>
-          )}
-        </motion.div>
-      ))}
+            {r.runtime_warning && (
+              <div className="mt-1.5 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-2xs text-warning">
+                {r.runtime_warning}
+              </div>
+            )}
+          </motion.div>
+        ))}
+      </div>
     </div>
   )
 }

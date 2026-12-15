@@ -7,6 +7,7 @@ import type {
   TaiwanStrategySelection,
 } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { Button } from '@/components/Button'
 import { MarketFilterNote, PickGradeBadge } from '@/components/PickGrade'
 import { SignalStatSummary, TaiwanSignalStats, signalName, type SignalStatsQuery } from './TaiwanSignalStats'
 
@@ -150,26 +151,21 @@ export function TaiwanCurrentSignals({ symbol, response, isLoading, isError, isF
   const current = response?.symbol === symbol ? response : undefined
   const currentStats = stats?.response?.symbol === symbol ? stats.response : undefined
   return (
-    <section aria-labelledby="taiwan-current-signals-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
-      <div>
-        <h3 id="taiwan-current-signals-heading" className="text-sm font-medium text-foreground">目前觸發的訊號</h3>
-        <p className="mt-1 text-2xs leading-5 text-muted">取自盤後發佈的指標與策略結果，只含價量訊號，不含基本面。</p>
+    <section aria-labelledby="taiwan-current-signals-heading" className="space-y-3 rounded-card border border-border bg-surface p-5">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <h3 id="taiwan-current-signals-heading" className="text-sm font-semibold text-foreground">目前觸發的訊號</h3>
+        <span className="text-2xs text-muted">盤後價量指標與策略結果，不含基本面</span>
       </div>
       {isError ? (
-        <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-danger">
+        <div className="text-xs text-muted">
+          <div className="flex items-center gap-2 text-danger">
             <AlertTriangle className="h-4 w-4" />
             目前訊號暫時讀取失敗
           </div>
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={isFetching}
-            className="mt-2 flex items-center gap-1.5 rounded-lg border border-border bg-base px-2.5 py-1 text-xs text-muted hover:text-foreground disabled:opacity-60"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
+          <Button size="xs" className="mt-2" onClick={onRetry} disabled={isFetching}>
+            <RefreshCw className={cn('h-3 w-3', isFetching && 'animate-spin')} />
             重試
-          </button>
+          </Button>
         </div>
       ) : isLoading || current == null ? (
         <div className="flex min-h-20 items-center justify-center text-xs text-muted" data-testid="current-signals-loading">

@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TaiwanStockDetail } from './TaiwanStockDetail'
@@ -114,13 +114,15 @@ describe('B065 AI report follows the symbol', () => {
     vi.mocked(api.taiwanStockAIResearch).mockResolvedValue(report('2330.TWSE') as any)
     const view = renderEmbedded('2330.TWSE')
 
+    fireEvent.click(await screen.findByRole('tab', { name: '監控與研究' }))
     fireEvent.click(screen.getByRole('button', { name: /生成 AI 研究報告/ }))
     expect(await screen.findByText('2330.TWSE 研究摘要')).toBeInTheDocument()
 
     view.switchTo('2317.TWSE')
 
     expect(screen.queryByText('2330.TWSE 研究摘要')).not.toBeInTheDocument()
-    expect(screen.getByText('尚未生成 AI 研究報告')).toBeInTheDocument()
+    expect(await screen.findByText('尚未生成 AI 研究報告')).toBeInTheDocument()
+    expect(screen.queryByText('2330.TWSE 研究摘要')).not.toBeInTheDocument()
   })
 
   it('discards a response that arrives after the symbol changed', async () => {
@@ -129,14 +131,47 @@ describe('B065 AI report follows the symbol', () => {
     vi.mocked(api.taiwanStockAIResearch).mockReturnValue(new Promise(r => { resolve = r }) as any)
     const view = renderEmbedded('2330.TWSE')
 
+    fireEvent.click(await screen.findByRole('tab', { name: '監控與研究' }))
     fireEvent.click(screen.getByRole('button', { name: /生成 AI 研究報告/ }))
     expect(screen.getByText('正在客觀分析中...')).toBeInTheDocument()
     view.switchTo('2317.TWSE')
     await act(async () => { resolve(report('2330.TWSE')) })
 
+    expect(await screen.findByText('尚未生成 AI 研究報告')).toBeInTheDocument()
     expect(screen.queryByText('2330.TWSE 研究摘要')).not.toBeInTheDocument()
     expect(screen.queryByText('正在客觀分析中...')).not.toBeInTheDocument()
-    expect(screen.getByText('尚未生成 AI 研究報告')).toBeInTheDocument()
+  })
+})
+
+describe('embedded tabs stay out of the host URL', () => {
+  it('switches tabs without touching the location', async () => {
+    vi.mocked(api.taiwanStockDetail).mockImplementation(async (s: string) => detail(s) as any)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/monitor']}>
+          <TaiwanStockDetail embeddedSymbol="2330.TWSE" />
+          <LocationProbe />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(await screen.findByRole('tab', { name: '監控與研究' }))
+
+    expect(screen.getByRole('tab', { name: '監控與研究' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('location')).toHaveTextContent('/monitor')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('tab=')
+  })
+
+  it('offers an embedded index only 監控與研究, since the host draws the chart', async () => {
+    vi.mocked(api.taiwanStockDetail).mockImplementation(async (s: string) => detail(s, {
+      identity: { symbol: s, code: 't00', name: '加權指數', exchange: 'TWSE', instrument_type: 'index', is_supported: true },
+    }) as any)
+    renderEmbedded('t00.TWSE')
+
+    await screen.findByRole('heading', { name: '加權指數' })
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['監控與研究'])
+    expect(screen.getByRole('heading', { name: '標的監控規則' })).toBeInTheDocument()
   })
 })
 
@@ -281,16 +316,66 @@ describe('B312 order book levels', () => {
   })
 })
 
-describe('B313 chip factor card periods', () => {
-  it('labels the single-day margin change and ratio apart from the 5-day flows', async () => {
+describe('B313 one chip card', () => {
+  function chipDetail() {
+    return detail('2330.TWSE', {
+      institutional: {
+        status: 'available', foreign_net: 2000, investment_trust_net: -1000, dealer_net: 0, total_net: 1000,
+        foreign_net_5d: 5000, investment_trust_net_5d: -3000, dealer_net_5d: 0, meta: { trade_date: '2026-10-22' },
+      },
+      margin: {
+        status: 'available', margin_balance: 900_000, margin_change: -2000, short_balance: 30_000, short_change: 1000,
+        short_margin_ratio: 3.2, meta: { trade_date: '2026-10-22' },
+      },
+      factors: {
+        status: 'available', foreign_net_5d: 5000, investment_trust_net_5d: -3000, dealer_net_5d: 0,
+        margin_balance_change: -2000, short_margin_ratio: 3.2,
+      },
+    })
+  }
+
+  it('puts the single-day and 5-day institutional flows side by side', async () => {
+    vi.mocked(api.taiwanStockDetail).mockResolvedValue(chipDetail() as any)
+    renderRoute()
+
+    const table = await screen.findByTestId('institutional-table')
+    expect(within(table).getByRole('columnheader', { name: '當日' })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: '近 5 日' })).toBeInTheDocument()
+    const foreign = within(table).getByRole('rowheader', { name: '外資及陸資' }).closest('tr') as HTMLElement
+    expect(within(foreign).getByText('+2張')).toHaveClass('text-bull')
+    expect(within(foreign).getByText('+5張')).toHaveClass('text-bull')
+    const trust = within(table).getByRole('rowheader', { name: '投信' }).closest('tr') as HTMLElement
+    expect(within(trust).getByText('-3張')).toHaveClass('text-bear')
+  })
+
+  it('shows the margin change and short ratio once', async () => {
+    vi.mocked(api.taiwanStockDetail).mockResolvedValue(chipDetail() as any)
+    renderRoute()
+
+    const margin = await screen.findByTestId('margin-list')
+    expect(within(margin).getByText('融資增減').nextSibling).toHaveTextContent('-2張')
+    expect(screen.getAllByText('券資比')).toHaveLength(1)
+    expect(screen.getAllByText('3.20%')).toHaveLength(1)
+    expect(screen.queryByText('核心籌碼滾動因子')).not.toBeInTheDocument()
+    expect(screen.queryByText('融資單日增減')).not.toBeInTheDocument()
+  })
+
+  it('drops the 5-day column when no 5-day flow is known', async () => {
     vi.mocked(api.taiwanStockDetail).mockResolvedValue(detail('2330.TWSE', {
-      factors: { status: 'available', foreign_net_5d: 1000, investment_trust_net_5d: 0, dealer_net_5d: 0, margin_balance_change: -2000, short_margin_ratio: 3.2 },
+      institutional: { status: 'available', foreign_net: 2000, investment_trust_net: 0, dealer_net: 0, total_net: 2000 },
     }) as any)
     renderRoute()
 
-    expect(await screen.findByText('融資單日增減')).toBeInTheDocument()
-    expect(screen.getByText('當日券資比')).toBeInTheDocument()
-    expect(screen.queryByText('近 5 日指標')).not.toBeInTheDocument()
+    const table = await screen.findByTestId('institutional-table')
+    expect(within(table).queryByRole('columnheader', { name: '近 5 日' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the empty states of both columns', async () => {
+    vi.mocked(api.taiwanStockDetail).mockResolvedValue(detail() as any)
+    renderRoute()
+
+    expect(await screen.findByText('暫無法人買賣超資料')).toBeInTheDocument()
+    expect(screen.getByText('暫無資券籌碼資料')).toBeInTheDocument()
   })
 })
 
@@ -300,7 +385,7 @@ describe('B314 alert time', () => {
       recent_alerts: [{ alert_id: 'a1', rule_id: 'r1', rule_name: '突破', rule_type: 'price', severity: 'warning',
         trigger_price: 100, trigger_value: 0, message: 'm', triggered_at: '2026-10-21T18:30:00+00:00' }],
     }) as any)
-    renderRoute()
+    renderRoute('/stocks/2330.TWSE?tab=research')
 
     expect(await screen.findByText('10-22 02:30:00')).toBeInTheDocument()
   })
@@ -318,8 +403,11 @@ describe('B315 research card colours', () => {
       technical_context: { distance_to_ma20: 0.02, vol_ratio_5d: 1.2 },
       industry_context: { industry: null },
     } as any)
-    renderRoute()
+    renderRoute('/stocks/2330.TWSE?tab=research')
 
+    const evidence = await screen.findByTestId('research-evidence')
+    expect(evidence.tagName).toBe('DETAILS')
+    expect(within(evidence).getByText('報告使用的資料')).toBeInTheDocument()
     expect(await screen.findByText('5.00%')).toHaveClass('text-bull')
     expect(screen.getByText('-3.00%')).toHaveClass('text-bear')
     expect(screen.getByText('2.00%')).toHaveClass('text-bull')

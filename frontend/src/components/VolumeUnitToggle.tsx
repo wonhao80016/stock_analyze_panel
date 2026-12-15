@@ -9,7 +9,7 @@ const OPTIONS: { unit: VolumeUnit; label: string; title: string }[] = [
 export function VolumeUnitToggle({ className = '' }: { className?: string }) {
   const [unit, setUnit] = useVolumeUnit()
   return (
-    <div role="group" aria-label="成交量單位" className={`inline-flex items-center rounded bg-elevated overflow-hidden ${className}`}>
+    <div role="group" aria-label="成交量單位" className={`inline-flex shrink-0 items-center rounded bg-elevated overflow-hidden ${className}`}>
       {OPTIONS.map((option, index) => (
         <Fragment key={option.unit}>
           {index > 0 && <span className="w-px h-3 bg-border/40" />}

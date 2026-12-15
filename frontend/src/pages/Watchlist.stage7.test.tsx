@@ -240,3 +240,82 @@ describe('F2 flags from an earlier session are dated on screen', () => {
     expect(screen.getByText('MACD金叉').parentElement).toHaveTextContent('10-22')
   })
 })
+
+describe('IA quote stamp and symbol cell', () => {
+  const LIVE = { source: 'twse:mis', status: 'realtime', is_stale: false, freshness_class: 'best_effort_near_realtime' }
+  const LIVE_TIME = '2026-10-23T13:30:00+08:00'
+
+  it('shows the common quote stamp once and stamps only the exception row', async () => {
+    mockWatchlist([
+      row('2330.TWSE', '台積電', { source_meta: LIVE, quote_time: LIVE_TIME }),
+      row('2317.TWSE', '鴻海', { source_meta: LIVE, quote_time: LIVE_TIME }),
+      row('2454.TWSE', '聯發科', { source_meta: { ...LIVE, is_stale: true }, quote_time: '2026-10-22T13:30:00+08:00' }),
+    ])
+    renderWatchlist()
+    await screen.findByText('聯發科')
+    expect(screen.getAllByText('近即時')).toHaveLength(1)
+    expect(screen.getByText('近即時').closest('tr')).toBeNull()
+    const staleRow = screen.getByText('聯發科').closest('tr') as HTMLElement
+    expect(within(staleRow).getByText('資料過期')).toBeInTheDocument()
+    const liveRow = screen.getByText('台積電').closest('tr') as HTMLElement
+    expect(within(liveRow).queryByText('近即時')).not.toBeInTheDocument()
+  })
+
+  it('shows the code without its suffix and marks only TPEX', async () => {
+    mockWatchlist([row('2330.TWSE', '台積電'), row('8069.TPEX', '元太')])
+    renderWatchlist()
+    const twse = (await screen.findByText('台積電')).closest('tr') as HTMLElement
+    expect(within(twse).getByText('2330')).toBeInTheDocument()
+    expect(within(twse).getByTitle('2330.TWSE')).toBeInTheDocument()
+    expect(within(twse).queryByText('上市')).not.toBeInTheDocument()
+    const tpex = screen.getByText('元太').closest('tr') as HTMLElement
+    expect(within(tpex).getByText('8069')).toBeInTheDocument()
+    expect(within(tpex).getByTitle('上櫃')).toHaveTextContent('櫃')
+  })
+
+  it('marks estimated turnover once in the column header', async () => {
+    mockWatchlist([
+      row('2330.TWSE', '台積電', { turnover_rate_status: 'board_lot_estimate', board_lot_volume: true }),
+      row('2317.TWSE', '鴻海', { turnover_rate_status: 'board_lot_estimate', board_lot_volume: true }),
+    ])
+    renderWatchlist()
+    await screen.findByText('鴻海')
+    const header = screen.getByRole('columnheader', { name: /換手率/ })
+    expect(within(header).getByText('暫估')).toHaveAttribute('title', expect.stringContaining('換手率暫估'))
+    expect(screen.queryByText('整股暫估')).not.toBeInTheDocument()
+    const cell = screen.getByText('台積電').closest('tr')!.querySelector('td[title^="換手率暫估"]')
+    expect(cell).not.toBeNull()
+  })
+})
+
+describe('IA toolbar', () => {
+  it('switches views through one segmented control', async () => {
+    mockWatchlist([row('2330.TWSE', '台積電')])
+    renderWatchlist()
+    await screen.findByText('台積電')
+    const views = screen.getByRole('group', { name: '檢視方式' })
+    expect(within(views).getByRole('button', { name: /列表/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(views).getByRole('button', { name: /卡片/ }))
+    expect(within(views).getByRole('button', { name: /卡片/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(storage.watchlistView.get('table')).toBe('card')
+    expect(screen.getByText('台積電').closest('tr')).toBeNull()
+    fireEvent.click(within(views).getByRole('button', { name: /分組/ }))
+    expect(within(views).getByRole('button', { name: /分組/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(storage.watchlistView.get('table')).toBe('card')
+  })
+
+  it('keeps clear-all separate and disabled on an empty list', async () => {
+    vi.mocked(api.watchlistList).mockResolvedValue({ symbols: [] } as any)
+    renderWatchlist()
+    expect(await screen.findByText('自選股為空')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '清空自選' })).toBeDisabled()
+  })
+
+  it('opens the clear-all confirmation when the list has stocks', async () => {
+    mockWatchlist([row('2330.TWSE', '台積電')])
+    renderWatchlist()
+    await screen.findByText('台積電')
+    fireEvent.click(screen.getByRole('button', { name: '清空自選' }))
+    expect(screen.getByText('確認清空自選')).toBeInTheDocument()
+  })
+})

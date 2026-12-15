@@ -14,12 +14,15 @@ vi.mock('@/lib/api', async (importOriginal) => ({
     taiwanIndustryIntelligence: vi.fn().mockResolvedValue(null),
     watchlistEnriched: vi.fn().mockResolvedValue({ rows: [], as_of: null, elapsed_ms: 0 }),
     screenerCached: vi.fn(),
+    screenerCachedSummary: vi.fn().mockResolvedValue(null),
     screenerStrategies: vi.fn().mockResolvedValue({
       presets: [{ id: 'high_turnover_surge', name: '高換手拉升' }],
       load_errors: [],
     }),
   },
 }))
+
+vi.mock('@/components/monitor/TaiwanIndexBar', () => ({ TaiwanIndexBar: () => null }))
 
 vi.mock('@/components/StockPreviewDialog', () => ({ StockPreviewDialog: () => null }))
 
@@ -49,7 +52,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('Dashboard — 策略當日推薦卡的計算失敗', () => {
+describe('Dashboard — 多策略共同選中的計算失敗', () => {
   it('沒有選股且有策略計算失敗時顯示失敗狀態, 不說等待排程', async () => {
     mockCache({
       high_turnover_surge: { error: 'boom' },

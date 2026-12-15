@@ -6,6 +6,7 @@ import type { AlertEvent } from '@/lib/api'
 import { fmtPct, fmtPrice } from '@/lib/format'
 import { cnSignal } from '@/lib/signals'
 import { cn } from '@/lib/cn'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { playNotificationSound } from '@/lib/notificationSound'
 import { speakAlerts } from '@/lib/voiceBroadcast'
 import { usePreferences } from '@/lib/useSharedQueries'
@@ -156,8 +157,9 @@ export function AlertToastContainer() {
                 <span className={cn('shrink-0 rounded px-1 py-px text-3xs font-medium', badge.cls)}>
                   {badge.label}
                 </span>
-                {ev.symbol && <span className="font-mono text-xs font-medium text-foreground shrink-0">{ev.symbol}</span>}
+                {ev.symbol && <span title={ev.symbol} className="font-mono text-xs font-medium text-foreground shrink-0">{symbolCode(ev.symbol)}</span>}
                 {ev.name && <span className="text-xs text-secondary truncate flex-1">{ev.name}</span>}
+                {ev.symbol && <MarketMark symbol={ev.symbol} />}
                 {ev.change_pct != null && (
                   <span className={cn('inline-flex items-center gap-0.5 text-3xs font-mono font-medium shrink-0', pct >= 0 ? 'text-danger' : 'text-bear')}>
                     {pct >= 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}

@@ -7,6 +7,7 @@ import { ListColumnCustomizer } from '@/components/ListColumnCustomizer'
 import { INFO_GROUPS, type ColumnConfig } from '@/lib/stock-info-fields'
 import { resolveTurnoverRate } from '@/lib/turnoverRate'
 import { useChartTheme } from '@/lib/theme'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 
 interface Props {
   symbol: string
@@ -193,8 +194,9 @@ export function StockInfoBar({
     <div className="px-2 pb-3 font-mono text-[12px] select-none space-y-1">
       {/* Row 1: code, name, price, change, change% */}
       <div className="flex items-baseline gap-x-3 flex-wrap">
-        <span className="text-foreground font-medium text-sm tracking-wide">{symbol}</span>
+        <span title={symbol} className="text-foreground font-medium text-sm tracking-wide">{symbolCode(symbol)}</span>
         <span className="text-secondary font-medium">{displayName}</span>
+        <MarketMark symbol={symbol} className="self-center font-sans" />
         <span style={{ color: clr }} className="text-lg font-semibold tabular-nums">
           {fmtPrice(close)}
         </span>

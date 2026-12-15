@@ -1,6 +1,7 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import type { TaiwanSignalHorizonStats, TaiwanSignalStat, TaiwanSignalStatsResponse } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { Button } from '@/components/Button'
 import { fmtPct, priceColorClass } from '@/lib/format'
 import { VOLUME_PATTERN_DEFINITIONS, cnSignal } from '@/lib/signals'
 
@@ -129,7 +130,9 @@ function Notes({ response }: { response: TaiwanSignalStatsResponse }) {
   const method = response.method
   const from = response.benchmark?.covered_from
   return (
-    <ul className="list-disc space-y-0.5 pl-4 text-2xs leading-5 text-muted" data-testid="signal-stats-notes">
+    <details className="text-2xs text-muted">
+      <summary className="cursor-pointer select-none">計算說明</summary>
+      <ul className="mt-2 list-disc space-y-0.5 pl-4 leading-5" data-testid="signal-stats-notes">
       <li>以訊號日的下一個交易日開盤進場，持有 20／60 個交易日後以收盤計；價格為前復權含息，不扣交易成本。</li>
       <li>上漲比例為報酬大於 0 的比例；已結算樣本少於 {method?.min_samples ?? 5} 次顯示「樣本不足」。開盤漲停買不到的事件不計入，列在排除數。</li>
       <li>
@@ -142,7 +145,8 @@ function Notes({ response }: { response: TaiwanSignalStatsResponse }) {
       <li>
         252日新高以前復權收盤計；外資連5買只能回溯到法人資料最早日{response.institutional_from ? ` ${response.institutional_from}` : '（尚無資料）'}。
       </li>
-    </ul>
+      </ul>
+    </details>
   )
 }
 
@@ -192,15 +196,10 @@ export function TaiwanSignalStats({ symbol, query }: { symbol: string; query: Si
             <AlertTriangle className="h-3.5 w-3.5" />
             訊號統計暫時讀取失敗
           </span>
-          <button
-            type="button"
-            onClick={query.onRetry}
-            disabled={query.isFetching}
-            className="flex items-center gap-1.5 rounded-lg border border-border bg-base px-2.5 py-1 text-xs text-muted hover:text-foreground disabled:opacity-60"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', query.isFetching && 'animate-spin')} />
+          <Button size="xs" onClick={query.onRetry} disabled={query.isFetching}>
+            <RefreshCw className={cn('h-3 w-3', query.isFetching && 'animate-spin')} />
             重試
-          </button>
+          </Button>
         </div>
       ) : query.isLoading || current == null ? (
         <p className="flex items-center text-xs text-muted" data-testid="signal-stats-loading">

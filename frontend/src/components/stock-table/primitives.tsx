@@ -22,6 +22,19 @@ export function boardTag(symbol: string): { label: string; color: string } | nul
   return null
 }
 
+/** Ticker without the `.TWSE` / `.TPEX` market suffix. */
+export function symbolCode(symbol: string): string {
+  return symbol.replace(/\.(TWSE|TPEX)$/, '')
+}
+
+/** TWSE is the default market and stays unmarked; TPEX gets one quiet `櫃`. */
+export function MarketMark({ symbol, className = '' }: { symbol: string; className?: string }) {
+  if (!symbol.endsWith('.TPEX')) return null
+  return (
+    <span title="上櫃" className={`shrink-0 text-3xs leading-none text-muted ${className}`}>櫃</span>
+  )
+}
+
 // ===== RSI 指標帶顏色 =====
 
 export function RSIBadge({ value }: { value: number | null | undefined }) {

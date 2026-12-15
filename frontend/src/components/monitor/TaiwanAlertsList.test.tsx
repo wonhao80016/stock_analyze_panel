@@ -88,3 +88,17 @@ describe('TaiwanAlertsList symbol button (B274)', () => {
     expect(openPreview).toHaveBeenCalledWith('2330.TWSE', '台積電')
   })
 })
+
+describe('TaiwanAlertsList compact rows', () => {
+  it('shows one empty line', () => {
+    renderList([])
+    expect(screen.getByText('尚無觸發記錄，規則符合條件時會列在這裡')).toBeInTheDocument()
+  })
+
+  it('shows the code without its suffix and no per-row market badge', () => {
+    renderList([{ ...makeAlert('a1', '2330.TWSE'), name: '台積電', severity: 'critical' }])
+    expect(screen.getByText('2330')).toBeInTheDocument()
+    expect(screen.queryByText('台股即時')).not.toBeInTheDocument()
+    expect(screen.getByText('緊急')).toBeInTheDocument()
+  })
+})

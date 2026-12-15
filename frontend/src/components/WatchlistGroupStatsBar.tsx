@@ -89,7 +89,7 @@ export function WatchlistGroupStatsBar({
   }, [0.0001]))
 
   return (
-    <div className="border-b border-border bg-surface/40 px-5 py-2">
+    <div className="border-b border-border bg-surface/40 px-6 py-2">
       <div className="mb-1 flex items-center justify-between">
         <div className="text-3xs text-muted">分組漲跌 · {metricLabel}</div>
         <GroupStatsSettings config={config} onChange={onConfigChange} />

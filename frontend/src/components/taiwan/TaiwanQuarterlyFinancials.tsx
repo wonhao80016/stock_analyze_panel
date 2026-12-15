@@ -6,6 +6,7 @@ import type {
   TaiwanQuarterlyPeriod,
 } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { Button } from '@/components/Button'
 import { TaiwanQuarterlyMarginChart } from './TaiwanQuarterlyMarginChart'
 
 type Mode = 'single' | 'cumulative'
@@ -135,17 +136,13 @@ function Header({ mode, onMode, response }: {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 id="taiwan-quarterly-heading" className="text-sm font-medium text-foreground">季度財報</h3>
-          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-3xs font-medium text-accent">歷史參考・僅供顯示</span>
+          <h3 id="taiwan-quarterly-heading" className="text-sm font-semibold text-foreground">季度財報</h3>
           {response?.applicable && response.accumulating && (
-            <span className="rounded-full bg-warning/10 px-2 py-0.5 text-3xs font-medium text-warning">
+            <span className="text-2xs text-warning">
               累積中（已存 {response.quarters.length}／{response.target_quarters} 季）
             </span>
           )}
         </div>
-        <p className="mt-1 max-w-3xl text-2xs leading-5 text-muted">
-          回溯取得，可能為更正後數值。從開始存檔起每季保存官方最新一季，不用於回測或選股。
-        </p>
       </div>
       {showToggle && (
         <div role="group" aria-label="單季或累計" className="flex rounded-lg border border-border bg-base p-0.5 text-xs">
@@ -157,7 +154,7 @@ function Header({ mode, onMode, response }: {
               onClick={() => onMode(value)}
               className={cn(
                 'rounded-md px-2.5 py-1 transition-colors',
-                mode === value ? 'bg-accent/15 font-semibold text-accent' : 'text-muted hover:text-foreground',
+                mode === value ? 'bg-accent/15 font-medium text-accent' : 'text-muted hover:text-foreground',
               )}
             >
               {value === 'single' ? '單季' : '累計'}
@@ -202,9 +199,9 @@ function QuarterCards({ periods, mode }: { periods: TaiwanQuarterlyPeriod[]; mod
   return (
     <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:hidden" data-testid="quarterly-cards">
       {periods.map(period => (
-        <li key={quarterLabel(period)} className="min-w-0 rounded-xl border border-border/80 bg-base p-3">
+        <li key={quarterLabel(period)} className="min-w-0 rounded-card border border-border/80 bg-base p-3">
           <div className="mb-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-xs font-semibold text-foreground">{quarterLabel(period)}</span>
+            <span className="text-xs font-medium text-foreground">{quarterLabel(period)}</span>
             <span className="text-3xs text-muted">期末 {period.period_end}</span>
           </div>
           <dl className="space-y-1 text-xs">
@@ -244,10 +241,28 @@ function AnnualEps({ response }: { response: TaiwanQuarterlyFinancialsResponse }
 function SourceLine({ period }: { period: TaiwanQuarterlyPeriod }) {
   const source = period.source ? SOURCE_LABELS[period.source] ?? period.source : '--'
   return (
-    <p className="text-2xs leading-5 text-muted">
+    <p>
       {quarterLabel(period)} 來源：{source}；首次取得 {retrievedText(period.first_retrieved_at)}，最後確認 {retrievedText(period.last_retrieved_at)}
       {period.revised_at && `；官方值於 ${retrievedText(period.revised_at)} 有更動，已改用新值`}
     </p>
+  )
+}
+
+function MethodNotes({ mode, latest }: { mode: Mode; latest?: TaiwanQuarterlyPeriod }) {
+  return (
+    <details className="text-2xs text-muted" data-testid="quarterly-method">
+      <summary className="cursor-pointer select-none">計算說明</summary>
+      <div className="mt-2 space-y-1 leading-5">
+        <p>回溯取得，可能為更正後數值。從開始存檔起每季保存官方最新一季，不用於回測或選股。</p>
+        <p>
+          {mode === 'single'
+            ? '單季值為本季累計減上一季累計（第 1 季即累計）；三率以單季金額除以單季營收。'
+            : '累計值為年初至該季的官方累計數字。'}
+          顏色依去年同季比較，滑過數值可看差距。
+        </p>
+        {latest && <SourceLine period={latest} />}
+      </div>
+    </details>
   )
 }
 
@@ -263,24 +278,21 @@ function Body({ response, mode }: { response: TaiwanQuarterlyFinancialsResponse;
   }
   if (shown.length === 0) {
     return (
-      <p className="text-xs text-muted" data-testid="quarterly-accumulating">
-        累積中：尚未存到任何一季。盤後排程會在官方公布新一季後自動保存。
-      </p>
+      <div className="space-y-2">
+        <p className="text-xs text-muted" data-testid="quarterly-accumulating">
+          累積中：尚未存到任何一季，盤後排程會在官方公布新一季後自動保存
+        </p>
+        <MethodNotes mode={mode} />
+      </div>
     )
   }
   return (
     <div className="space-y-3">
       <TaiwanQuarterlyMarginChart points={points} />
-      <p className="text-2xs text-muted">
-        {mode === 'single'
-          ? '單季值為本季累計減上一季累計（第 1 季即累計）；三率以單季金額除以單季營收。'
-          : '累計值為年初至該季的官方累計數字。'}
-        顏色依去年同季比較，滑過數值可看差距。
-      </p>
       <QuarterTable periods={newestFirst} mode={mode} />
       <QuarterCards periods={newestFirst} mode={mode} />
       <AnnualEps response={response} />
-      <SourceLine period={newestFirst[0]} />
+      <MethodNotes mode={mode} latest={newestFirst[0]} />
     </div>
   )
 }
@@ -289,23 +301,18 @@ export function TaiwanQuarterlyFinancials({ symbol, response, isLoading, isError
   const [mode, setMode] = useState<Mode>('single')
   const current = response?.symbol === symbol ? response : undefined
   return (
-    <section aria-labelledby="taiwan-quarterly-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+    <section aria-labelledby="taiwan-quarterly-heading" className="space-y-3 rounded-card border border-border bg-surface p-5">
       <Header mode={mode} onMode={setMode} response={isError ? undefined : current} />
       {isError ? (
-        <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-danger">
+        <div className="text-xs text-muted">
+          <div className="flex items-center gap-2 text-danger">
             <AlertTriangle className="h-4 w-4" />
             季度財報暫時讀取失敗
           </div>
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={isFetching}
-            className="mt-2 flex items-center gap-1.5 rounded-lg border border-border bg-base px-2.5 py-1 text-xs text-muted hover:text-foreground disabled:opacity-60"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
+          <Button size="xs" className="mt-2" onClick={onRetry} disabled={isFetching}>
+            <RefreshCw className={cn('h-3 w-3', isFetching && 'animate-spin')} />
             重試
-          </button>
+          </Button>
         </div>
       ) : isLoading || current == null ? (
         <div className="flex min-h-20 items-center justify-center text-xs text-muted" data-testid="quarterly-loading">

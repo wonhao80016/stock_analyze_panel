@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Activity, AlertCircle, Loader2, Play, TrendingUp } from 'lucide-react'
+import { AlertCircle, ChevronRight, Loader2, Play, TrendingUp } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { BacktestEquityChart } from '@/components/backtest/BacktestEquityChart'
 import { api, type RegimeFilter, type StrategyBacktestBenchmark, type StrategyBacktestBenchmarkEntry, type StrategyBacktestExchangeCoverageWarning, type StrategyBacktestResult, type StrategyBacktestRunPayload } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { cnSignal } from '@/lib/signals'
 import { cn } from '@/lib/cn'
+import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
+import { EmptyState } from '@/components/EmptyState'
+import { PageHeader } from '@/components/PageHeader'
 
 type AssetType = 'stock' | 'etf'
 type Matching = 'close_t' | 'open_t+1'
@@ -157,7 +162,7 @@ const EXCLUSION_REASON_LABELS: Record<string, string> = {
 }
 
 function exclusionNote(excluded: { symbol: string; reason: string }[]): string {
-  const items = excluded.map(item => `${item.symbol}（${EXCLUSION_REASON_LABELS[item.reason] ?? '原因不明'}）`)
+  const items = excluded.map(item => `${symbolCode(item.symbol)}（${EXCLUSION_REASON_LABELS[item.reason] ?? '原因不明'}）`)
   return `以下標的未納入回測：${items.join('、')}`
 }
 
@@ -194,11 +199,11 @@ function exchangeCoverageNotes(warnings: StrategyBacktestExchangeCoverageWarning
 
 function MetricCard({ label, value, tone }: { label: string; value: string; tone?: 'positive' | 'negative' }) {
   return (
-    <div className="rounded-md border border-border/70 bg-base/50 px-3 py-2">
+    <div className="min-w-0">
       <div className="text-2xs text-muted">{label}</div>
       <div className={cn(
-        'mt-1 font-mono text-base font-semibold tabular-nums text-foreground',
-        tone === 'positive' && 'text-danger',
+        'mt-1 font-mono text-base font-medium tabular-nums text-foreground',
+        tone === 'positive' && 'text-bull',
         tone === 'negative' && 'text-bear',
       )}>
         {value}
@@ -232,37 +237,30 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
   const fieldCoverageNote = coverageNote(result.stats.field_coverage)
   const exchangeNotes = exchangeCoverageNotes(result.stats.exchange_coverage_warnings)
 
+  const warnings = [
+    ...(excludedSymbols.length > 0 ? [exclusionNote(excludedSymbols)] : []),
+    ...(fieldCoverageNote ? [fieldCoverageNote] : []),
+    ...(unclosedAtEnd != null && unclosedAtEnd > 0
+      ? [`另有 ${formatNumber(unclosedAtEnd, 0)} 筆候選到資料結尾仍未平倉，以最後收盤價估值列於交易紀錄${unclosedPnl != null ? `（估值損益 ${formatNumber(unclosedPnl)}）` : ''}，不計入交易數、勝率與平均報酬。`]
+      : []),
+    ...exchangeNotes,
+  ]
+  const benchmarkUnavailable = benchmark != null && benchmarkReturn == null
+  const etf0050Unavailable = etf0050 != null && etf0050Return == null
+
   return (
-    <div className="space-y-3">
-      <section className="rounded-card border border-border bg-surface p-3">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-accent" />
-            <h2 className="text-sm font-semibold text-foreground">回測摘要</h2>
-          </div>
-          <span className="font-mono text-2xs text-muted">耗時 {formatNumber(result.elapsed_ms, 1)} ms</span>
-        </div>
-        {excludedSymbols.length > 0 && (
-          <div role="status" className="mb-3 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-2xs leading-relaxed text-warning">
-            {exclusionNote(excludedSymbols)}
-          </div>
+    <div className="space-y-4">
+      <Card
+        title="回測摘要"
+        actions={<span className="font-mono text-2xs tabular-nums text-muted">耗時 {formatNumber(result.elapsed_ms, 1)} ms</span>}
+        bodyClassName="space-y-4"
+      >
+        {warnings.length > 0 && (
+          <ul role="status" className="space-y-1 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-2xs leading-relaxed text-warning">
+            {warnings.map(note => <li key={note}>{note}</li>)}
+          </ul>
         )}
-        {fieldCoverageNote && (
-          <div role="status" className="mb-3 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-2xs leading-relaxed text-warning">
-            {fieldCoverageNote}
-          </div>
-        )}
-        {unclosedAtEnd != null && unclosedAtEnd > 0 && (
-          <div role="status" className="mb-3 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-2xs leading-relaxed text-warning">
-            另有 {formatNumber(unclosedAtEnd, 0)} 筆候選到資料結尾仍未平倉，以最後收盤價估值列於交易紀錄{unclosedPnl != null && `（估值損益 ${formatNumber(unclosedPnl)}）`}，不計入交易數、勝率與平均報酬。
-          </div>
-        )}
-        {exchangeNotes.map(note => (
-          <div key={note} role="status" className="mb-3 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-2xs leading-relaxed text-warning">
-            {note}
-          </div>
-        ))}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 xl:grid-cols-4">
           <MetricCard label="總報酬" value={formatPercent(totalReturn)} tone={totalReturn == null ? undefined : totalReturn >= 0 ? 'positive' : 'negative'} />
           <MetricCard label="年化報酬" value={formatPercent(annualReturn)} tone={annualReturn == null ? undefined : annualReturn >= 0 ? 'positive' : 'negative'} />
           <MetricCard label="最大回撤" value={formatPercent(maxDrawdown)} tone="negative" />
@@ -282,23 +280,32 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
             </>
           )}
         </div>
-        {benchmark && (
-          <p className="mt-2 text-3xs leading-relaxed text-muted">{benchmarkNote(benchmark, benchmarkReturn)}</p>
-        )}
-        {etf0050 && (
-          <p className="mt-2 text-3xs leading-relaxed text-muted">{etf0050Note(etf0050, benchmark?.base_date)}</p>
-        )}
         {lotMode === 'odd_lot' && (
-          <p role="note" className="mt-2 text-3xs leading-relaxed text-warning">{ODD_LOT_NOTE}</p>
+          <p role="note" className="text-2xs leading-relaxed text-warning">{ODD_LOT_NOTE}</p>
         )}
-        <p className="mt-2 text-3xs leading-relaxed text-muted">
-          年化報酬依回測期間的實際日曆天數以複利換算；Sharpe 先從每期報酬扣除無風險利率，再乘以每年報酬期數的平方根。每年報酬期數＝報酬期數 ÷（日曆天數 ÷ 365.25），無風險年利率依 (1＋年利率)^(1÷每年報酬期數)－1 換算為每期利率{riskFreeRate != null && `，本次使用 ${formatPercent(riskFreeRate, false)}`}。回測少於 60 個交易日時不計算年化報酬與 Sharpe。交易紀錄的價格與股數為當時實際成交價與股數，持有期間遇分割或減資時，以「→」列出出場股數；損益與報酬率以前復權價計算，含持有期間的股利，因此可能與（出場價－進場價）×股數不同。配股增加的股數不在交易紀錄中追蹤；減資退還股款時，出場股數為近似值。
-        </p>
-      </section>
+        {benchmark && benchmarkUnavailable && (
+          <p className="text-2xs leading-relaxed text-muted">{benchmarkNote(benchmark, benchmarkReturn)}</p>
+        )}
+        {etf0050 && etf0050Unavailable && (
+          <p className="text-2xs leading-relaxed text-muted">{etf0050Note(etf0050, benchmark?.base_date)}</p>
+        )}
+        <details className="text-2xs leading-relaxed text-muted">
+          <summary className="cursor-pointer select-none text-secondary hover:text-foreground">計算說明</summary>
+          <div className="mt-2 space-y-2">
+            {benchmark && !benchmarkUnavailable && <p>{benchmarkNote(benchmark, benchmarkReturn)}</p>}
+            {etf0050 && !etf0050Unavailable && <p>{etf0050Note(etf0050, benchmark?.base_date)}</p>}
+            <p>
+              年化報酬依回測期間的實際日曆天數以複利換算；Sharpe 先從每期報酬扣除無風險利率，再乘以每年報酬期數的平方根。每年報酬期數＝報酬期數 ÷（日曆天數 ÷ 365.25），無風險年利率依 (1＋年利率)^(1÷每年報酬期數)－1 換算為每期利率{riskFreeRate != null && `，本次使用 ${formatPercent(riskFreeRate, false)}`}。回測少於 60 個交易日時不計算年化報酬與 Sharpe。
+            </p>
+            <p>
+              交易紀錄的價格與股數為當時實際成交價與股數，持有期間遇分割或減資時，以「→」列出出場股數；損益與報酬率以前復權價計算，含持有期間的股利，因此可能與（出場價－進場價）×股數不同。配股增加的股數不在交易紀錄中追蹤；減資退還股款時，出場股數為近似值。
+            </p>
+          </div>
+        </details>
+      </Card>
 
       {result.equity_curve.length > 0 && (
-        <section className="rounded-card border border-border bg-surface p-3">
-          <h2 className="mb-2 text-sm font-semibold text-foreground">資金與回撤曲線</h2>
+        <Card title="資金與回撤曲線">
           <BacktestEquityChart
             equityCurve={result.equity_curve}
             drawdownCurve={result.drawdown_curve}
@@ -306,16 +313,15 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
             benchmarkCurves={result.benchmark_curves}
             initialCapital={finiteNumber(result.config?.initial_capital)}
           />
-        </section>
+        </Card>
       )}
 
-      <section className="rounded-card border border-border bg-surface p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-foreground">交易紀錄</h2>
-          <span className="font-mono text-2xs text-muted">{result.trades.length} 筆</span>
-        </div>
+      <Card
+        title="交易紀錄"
+        actions={<span className="font-mono text-2xs tabular-nums text-muted">{result.trades.length} 筆</span>}
+      >
         {result.trades.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border px-4 py-6 text-center text-xs text-muted">
+          <div className="py-6 text-center text-xs text-muted">
             <p>回測完成，但期間內沒有產生交易。</p>
             {entryCandidates != null && lotSizeRejections != null && lotSizeRejections > 0 && (
               <div className="mx-auto mt-3 max-w-xl rounded-md border border-warning/30 bg-warning/10 px-3 py-2 leading-relaxed text-warning">
@@ -325,8 +331,8 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-[900px] w-full text-left text-xs">
+          <div className="-mx-5 overflow-x-auto px-5">
+            <table className="min-w-[900px] w-full text-left text-xs tabular-nums">
               <thead className="border-b border-border text-2xs text-muted">
                 <tr>
                   <th className="px-2 py-2 font-medium">標的</th>
@@ -350,7 +356,10 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
                   const exitLots = sharesChanged && lots != null && entryShares ? exitShares * lots / entryShares : null
                   return (
                     <tr key={`${trade.symbol}-${trade.entry_date}-${trade.exit_date}-${index}`} className="text-secondary">
-                      <td className="whitespace-nowrap px-2 py-2 font-mono text-foreground">{trade.symbol}</td>
+                      <td title={trade.symbol} className="whitespace-nowrap px-2 py-2 font-mono text-foreground">
+                        {symbolCode(trade.symbol)}
+                        <MarketMark symbol={trade.symbol} className="ml-1 font-sans" />
+                      </td>
                       <td className="whitespace-nowrap px-2 py-2 font-mono">{trade.entry_date}<span className="ml-1 text-muted">@ {formatNumber(trade.entry_price)}</span></td>
                       <td className="whitespace-nowrap px-2 py-2 font-mono">{trade.exit_date}<span className="ml-1 text-muted">@ {formatNumber(trade.exit_price)}</span></td>
                       <td className="whitespace-nowrap px-2 py-2 text-right font-mono">
@@ -363,8 +372,8 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
                           {exitLots != null && <span className="ml-1 text-muted">→ {formatNumber(exitLots)}</span>}
                         </td>
                       )}
-                      <td className={cn('px-2 py-2 text-right font-mono', pnl != null && (pnl >= 0 ? 'text-danger' : 'text-bear'))}>{formatNumber(pnl)}</td>
-                      <td className={cn('px-2 py-2 text-right font-mono', returnValue != null && (returnValue >= 0 ? 'text-danger' : 'text-bear'))}>{formatPercent(returnValue)}</td>
+                      <td className={cn('px-2 py-2 text-right font-mono', pnl != null && (pnl >= 0 ? 'text-bull' : 'text-bear'))}>{formatNumber(pnl)}</td>
+                      <td className={cn('px-2 py-2 text-right font-mono', returnValue != null && (returnValue >= 0 ? 'text-bull' : 'text-bear'))}>{formatPercent(returnValue)}</td>
                       <td className="whitespace-nowrap px-2 py-2">{exitReasonLabel(trade.exit_reason, trade.exit_signal_id)}</td>
                     </tr>
                   )
@@ -373,7 +382,7 @@ function Results({ result, lotMode }: { result: StrategyBacktestResult; lotMode:
             </table>
           </div>
         )}
-      </section>
+      </Card>
     </div>
   )
 }
@@ -411,6 +420,7 @@ export function StrategyBacktest() {
   const [resolvedSymbols, setResolvedSymbols] = useState<string[]>([])
   const [isResolvingSymbols, setIsResolvingSymbols] = useState(false)
   const [submittedFingerprint, setSubmittedFingerprint] = useState<string | null>(null)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
 
   const strategies = useQuery({
     queryKey: QK.screenerStrategies(assetType),
@@ -423,6 +433,19 @@ export function StrategyBacktest() {
   const regimeFilterOn = regimeFilterChoice ?? defaultRegimeFilter != null
   const defaultAtrMult = selectedStrategy?.stop_loss_atr_mult ?? null
   const atrMultText = atrMultChoice ?? (defaultAtrMult != null ? String(defaultAtrMult) : '')
+  // A collapsed section must never hide a value the run will use that differs from its default.
+  const advancedCustomised = commissionDiscount !== 1
+    || minimumCommission !== DEFAULT_MINIMUM_COMMISSION[lotMode]
+    || minimumHoldingSessions !== 1
+    || riskFreeRate !== 0
+    || atrMultText.trim() !== (defaultAtrMult != null ? String(defaultAtrMult) : '')
+  const advancedShown = advancedOpen || advancedCustomised
+  const advancedSummary = [
+    `折扣 ${commissionDiscount}`,
+    `低消 ${minimumCommission}`,
+    `持有 ≥${minimumHoldingSessions} 日`,
+    atrMultText.trim() === '' ? 'ATR 無' : `ATR ×${atrMultText.trim()}`,
+  ].join('・')
   const currentFingerprint = useMemo(() => JSON.stringify({
     strategyId,
     symbols: parseSymbols(symbolsText),
@@ -572,41 +595,39 @@ export function StrategyBacktest() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-3 py-3">
-      <div className="mb-3 flex items-center gap-2">
-        <Activity className="h-4 w-4 text-accent" />
-        <div>
-          <h1 className="text-sm font-semibold text-foreground">策略回測</h1>
-          <p className="text-2xs text-muted">以台股交易規則驗證策略的歷史表現</p>
-        </div>
-      </div>
+    <div className="w-full">
+      <PageHeader title="策略回測" subtitle="依台股交易規則驗證策略的歷史表現" />
 
-      <div className="grid gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <form onSubmit={handleSubmit} className="self-start rounded-card border border-border bg-surface p-3 lg:sticky lg:top-3">
-          <h2 className="mb-3 text-sm font-semibold text-foreground">回測設定</h2>
-          <div className="space-y-3">
-            <label className="block text-2xs text-secondary">
-              資產類型
-              <select aria-label="資產類型" value={assetType} onChange={event => handleAssetType(event.target.value as AssetType)} disabled={isBusy} className={`${inputClass} mt-1`}>
-                <option value="stock">股票</option>
-                <option value="etf">ETF</option>
-              </select>
-            </label>
-
-            <label className="block text-2xs text-secondary">
-              策略
-              <select aria-label="策略" value={strategyId} onChange={event => handleStrategy(event.target.value)} disabled={strategies.isLoading || isBusy} className={`${inputClass} mt-1`}>
-                <option value="">{strategies.isLoading ? '正在讀取策略…' : '請選擇策略'}</option>
-                {strategyId && !presets.some(strategy => strategy.id === strategyId) && <option value={strategyId}>{strategyId}</option>}
-                {presets.map(strategy => <option key={strategy.id} value={strategy.id}>{strategy.name || strategy.id}{strategy.not_recommended ? '（不建議）' : ''}</option>)}
-              </select>
-            </label>
+      <div className="grid gap-4 px-6 py-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col self-start rounded-card border border-border bg-surface lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)]"
+        >
+          <h2 className="px-4 pt-4 text-sm font-semibold text-foreground">回測設定</h2>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-3 pt-3">
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-2">
+              <label className="block text-2xs text-secondary">
+                資產類型
+                <select aria-label="資產類型" value={assetType} onChange={event => handleAssetType(event.target.value as AssetType)} disabled={isBusy} className={`${inputClass} mt-1`}>
+                  <option value="stock">股票</option>
+                  <option value="etf">ETF</option>
+                </select>
+              </label>
+              <label className="block text-2xs text-secondary">
+                策略
+                <select aria-label="策略" value={strategyId} onChange={event => handleStrategy(event.target.value)} disabled={strategies.isLoading || isBusy} className={`${inputClass} mt-1`}>
+                  <option value="">{strategies.isLoading ? '正在讀取策略…' : '請選擇策略'}</option>
+                  {strategyId && !presets.some(strategy => strategy.id === strategyId) && <option value={strategyId}>{strategyId}</option>}
+                  {presets.map(strategy => <option key={strategy.id} value={strategy.id}>{strategy.name || strategy.id}{strategy.not_recommended ? '（不建議）' : ''}</option>)}
+                </select>
+              </label>
+            </div>
             {selectedStrategy?.not_recommended && (
-              <div role="note" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-3xs leading-relaxed text-warning">
+              <p role="note" className="text-2xs leading-relaxed text-warning">
                 不建議使用：{selectedStrategy.not_recommended.reason}
-              </div>
+              </p>
             )}
-            {strategies.isError && <div className="text-2xs text-danger">策略清單讀取失敗，請稍後重試。</div>}
+            {strategies.isError && <p className="text-2xs text-danger">策略清單讀取失敗，請稍後重試</p>}
 
             <label className="block text-2xs text-secondary">
               標的
@@ -619,14 +640,14 @@ export function StrategyBacktest() {
                   setResolvedSymbols([])
                 }}
                 disabled={isBusy}
-                rows={3}
-                placeholder="2330.TWSE, 2317.TWSE"
+                rows={2}
+                placeholder="2330, 2317.TWSE, 台積電"
                 className="mt-1 w-full resize-y rounded-md border border-border bg-base px-3 py-2 font-mono text-xs text-foreground outline-none transition-colors focus:border-accent/60 disabled:cursor-not-allowed disabled:opacity-60"
               />
-              <span className="mt-1 block text-3xs text-muted">可輸入代號、完整代號或名稱，並用逗號、空白或換行分隔。</span>
+              <span className="mt-1 block text-3xs text-muted">代號或名稱，以逗號、空白或換行分隔</span>
               {symbolError && <span role="alert" className="mt-1 block text-3xs leading-relaxed text-danger">{symbolError}</span>}
               {!symbolError && resolvedSymbols.length > 0 && (
-                <span role="status" className="mt-1 block text-3xs leading-relaxed text-accent">已解析：{resolvedSymbols.join('、')}</span>
+                <span role="status" className="mt-1 block text-3xs leading-relaxed text-secondary">已解析：{resolvedSymbols.join('、')}</span>
               )}
             </label>
 
@@ -635,12 +656,9 @@ export function StrategyBacktest() {
               <label className="block text-2xs text-secondary">結束日期<input aria-label="結束日期" type="date" value={end} onChange={event => setEnd(event.target.value)} disabled={isBusy} className={`${inputClass} mt-1`} /></label>
             </div>
 
-            <label className="flex items-start gap-2 text-2xs text-secondary">
-              <input aria-label="大盤濾網（加權指數站上 MA60 才進場）" type="checkbox" checked={regimeFilterOn} onChange={event => setRegimeFilterChoice(event.target.checked)} disabled={isBusy} className="mt-0.5" />
-              <span>
-                大盤濾網（加權指數站上 MA60 才進場）
-                <span className="mt-0.5 block text-3xs text-muted">依前一交易日收盤判斷；預設跟隨所選策略。</span>
-              </span>
+            <label className="flex items-center gap-2 text-2xs text-secondary" title="依前一交易日收盤判斷；預設跟隨所選策略">
+              <input aria-label="大盤濾網（加權指數站上 MA60 才進場）" type="checkbox" checked={regimeFilterOn} onChange={event => setRegimeFilterChoice(event.target.checked)} disabled={isBusy} />
+              大盤濾網（加權指數站上 MA60 才進場）
             </label>
 
             <div className="grid grid-cols-2 gap-2">
@@ -658,65 +676,91 @@ export function StrategyBacktest() {
                   <option value="odd_lot">零股</option>
                 </select>
               </label>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
               <label className="block text-2xs text-secondary">初始資金<input aria-label="初始資金" type="number" min="1" step="1" value={initialCapital} onChange={event => setInitialCapital(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
               <label className="block text-2xs text-secondary">最大持倉數<input aria-label="最大持倉數" type="number" min="1" step="1" value={maxPositions} onChange={event => setMaxPositions(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
-              <label className="block text-2xs text-secondary">佣金折扣<input aria-label="佣金折扣" type="number" min="0" max="1" step="0.01" value={commissionDiscount} onChange={event => setCommissionDiscount(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
-              <label className="block text-2xs text-secondary">最低手續費<input aria-label="最低手續費" type="number" min="0" step="1" value={minimumCommission} onChange={event => setMinimumCommission(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
             </div>
             {positionBudget != null && (
-              <div className="rounded-md border border-border/70 bg-base/40 px-3 py-2 font-mono text-3xs text-secondary">
+              <p className="font-mono text-3xs tabular-nums text-secondary">
                 每檔預算約 {formatNumber(positionBudget, 0)} 元
-              </div>
+              </p>
             )}
 
-            <label className="block text-2xs text-secondary">最少持有交易日<input aria-label="最少持有交易日" type="number" min="1" step="1" value={minimumHoldingSessions} onChange={event => setMinimumHoldingSessions(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
-
-            <label className="block text-2xs text-secondary">
-              ATR 停損倍數
-              <input aria-label="ATR 停損倍數" type="number" min={ATR_MULT_MIN} max={ATR_MULT_MAX} step="any" value={atrMultText} placeholder="留空不使用" onChange={event => setAtrMultChoice(event.target.value)} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} />
-              <span className="mt-1 block text-3xs text-muted">停損線＝進場價－倍數×訊號日 ATR(14)，進場時鎖定、之後不隨 ATR 移動；策略另有百分比停損時取較緊者。留空表示不用，預設跟隨所選策略。</span>
-            </label>
-
-            <label className="block text-2xs text-secondary">
-              無風險利率（年）
-              <input aria-label="無風險利率（年）" type="number" min={RISK_FREE_RATE_MIN} max={RISK_FREE_RATE_MAX} step="0.0001" value={riskFreeRate} onChange={event => setRiskFreeRate(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} />
-              <span className="mt-1 block text-3xs text-muted">以小數輸入，例如 0.015 代表 1.5%；用於 Sharpe 與 Sortino。</span>
-            </label>
-
-            <div className="rounded-md border border-border/70 bg-base/40 px-3 py-2 text-3xs leading-relaxed text-muted">
-              佣金基準、交易稅與每檔交易單位由台股市場規則接管；此處只設定券商折扣與最低手續費；最低手續費預設整股 20 元、零股 1 元，未自訂時會隨交易單位切換。買進與賣出各另計 {SLIPPAGE_BPS / 100}% 滑價。
-            </div>
+            <details
+              open={advancedShown}
+              onToggle={event => setAdvancedOpen(event.currentTarget.open)}
+              className="rounded-md border border-border"
+            >
+              <summary
+                onClick={event => { if (advancedCustomised) event.preventDefault() }}
+                className={cn(
+                  'flex select-none items-center gap-2 px-3 py-2 text-2xs text-secondary',
+                  advancedCustomised ? 'cursor-default' : 'cursor-pointer hover:text-foreground',
+                )}
+              >
+                <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted transition-transform', advancedShown && 'rotate-90')} strokeWidth={1.75} />
+                <span className="shrink-0 whitespace-nowrap">進階設定</span>
+                {advancedCustomised && <span className="shrink-0 whitespace-nowrap text-accent">已調整</span>}
+                {!advancedShown && <span title={advancedSummary} className="ml-auto min-w-0 truncate text-3xs tabular-nums text-muted">{advancedSummary}</span>}
+              </summary>
+              <div className="space-y-3 px-3 pb-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block text-2xs text-secondary">佣金折扣<input aria-label="佣金折扣" type="number" min="0" max="1" step="0.01" value={commissionDiscount} onChange={event => setCommissionDiscount(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
+                  <label className="block text-2xs text-secondary">最低手續費<input aria-label="最低手續費" type="number" min="0" step="1" value={minimumCommission} onChange={event => setMinimumCommission(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
+                  <label className="block text-2xs text-secondary">最少持有交易日<input aria-label="最少持有交易日" type="number" min="1" step="1" value={minimumHoldingSessions} onChange={event => setMinimumHoldingSessions(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} /></label>
+                  <label className="block text-2xs text-secondary" title="停損線＝進場價－倍數×訊號日 ATR(14)，進場時鎖定、之後不隨 ATR 移動；策略另有百分比停損時取較緊者。留空表示不用，預設跟隨所選策略">
+                    ATR 停損倍數
+                    <input aria-label="ATR 停損倍數" type="number" min={ATR_MULT_MIN} max={ATR_MULT_MAX} step="any" value={atrMultText} placeholder="不使用" onChange={event => setAtrMultChoice(event.target.value)} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} />
+                  </label>
+                </div>
+                <label className="block text-2xs text-secondary">
+                  無風險利率（年）
+                  <input aria-label="無風險利率（年）" type="number" min={RISK_FREE_RATE_MIN} max={RISK_FREE_RATE_MAX} step="0.0001" value={riskFreeRate} onChange={event => setRiskFreeRate(Number(event.target.value))} disabled={isBusy} className={`${inputClass} mt-1 font-mono`} />
+                  <span className="mt-1 block text-3xs text-muted">小數，0.015 即 1.5%，用於 Sharpe 與 Sortino</span>
+                </label>
+                <p className="text-3xs leading-relaxed text-muted">
+                  佣金基準、交易稅與每檔交易單位由台股市場規則接管；此處只設定券商折扣與最低手續費；最低手續費預設整股 20 元、零股 1 元，未自訂時會隨交易單位切換。買進與賣出各另計 {SLIPPAGE_BPS / 100}% 滑價。
+                </p>
+              </div>
+            </details>
 
             {validationError && <ErrorPanel message={validationError} />}
+          </div>
 
-            <button type="submit" disabled={isBusy || strategies.isLoading} aria-label={isResolvingSymbols ? '標的解析中' : run.isPending ? '回測執行中' : '執行回測'} className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+          <div className="border-t border-border p-4">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={isBusy || strategies.isLoading}
+              aria-label={isResolvingSymbols ? '標的解析中' : run.isPending ? '回測執行中' : '執行回測'}
+              className="w-full"
+            >
               {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
               {isResolvingSymbols ? '標的解析中' : run.isPending ? '回測執行中' : '執行回測'}
-            </button>
+            </Button>
           </div>
         </form>
 
-        <main className="min-w-0">
+        <main className="flex min-w-0 flex-col">
           {run.isPending && (
-            <div className="flex min-h-56 items-center justify-center gap-2 rounded-card border border-border bg-surface text-xs text-muted">
+            <div className="flex min-h-56 flex-1 items-center justify-center gap-2 rounded-card border border-border bg-surface text-xs text-muted">
               <Loader2 className="h-4 w-4 animate-spin text-accent" />正在計算回測結果…
             </div>
           )}
           {run.isError && <ErrorPanel message={errorMessage(run.error)} />}
           {run.isSuccess && run.data && submittedFingerprint === currentFingerprint && <Results result={run.data} lotMode={lotMode} />}
           {run.isSuccess && run.data && submittedFingerprint !== currentFingerprint && (
-            <div role="status" className="flex min-h-56 items-center justify-center rounded-card border border-warning/30 bg-warning/10 px-4 text-center text-xs text-warning">
+            <div role="status" className="flex min-h-56 flex-1 items-center justify-center rounded-card border border-warning/30 bg-warning/10 px-4 text-center text-xs text-warning">
               設定已變更，請重新執行回測。
             </div>
           )}
           {run.isIdle && (
-            <div className="flex min-h-56 flex-col items-center justify-center rounded-card border border-dashed border-border bg-surface/50 px-6 text-center">
-              <TrendingUp className="mb-3 h-7 w-7 text-muted" />
-              <div className="text-sm font-medium text-secondary">尚未執行回測</div>
-              <p className="mt-1 max-w-md text-2xs leading-relaxed text-muted">選擇策略、輸入標的並設定交易條件後，即可查看績效摘要、資金曲線與交易明細。</p>
+            <div className="flex flex-1 items-center justify-center rounded-card border border-border bg-surface">
+              <EmptyState
+                icon={TrendingUp}
+                title="尚未執行回測"
+                hint="設定策略與標的後執行，這裡會列出績效摘要、資金曲線與交易紀錄"
+              />
             </div>
           )}
         </main>

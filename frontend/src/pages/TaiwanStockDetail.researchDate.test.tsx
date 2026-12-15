@@ -57,7 +57,7 @@ function renderDetail() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/stocks/2330.TWSE']}>
+      <MemoryRouter initialEntries={['/stocks/2330.TWSE?tab=research']}>
         <Routes>
           <Route path="/stocks/:symbol" element={<TaiwanStockDetail />} />
         </Routes>
@@ -70,7 +70,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('research card data date', () => {
+describe('research evidence data date', () => {
   it('names the session only when it differs from the requested date', () => {
     expect(researchDataDate(research('2026-10-09', '2026-10-08') as any)).toBe('2026-10-08')
     expect(researchDataDate(research('2026-10-08', '2026-10-08') as any)).toBeNull()
@@ -89,7 +89,7 @@ describe('research card data date', () => {
     vi.mocked(api.taiwanStockResearchContext).mockResolvedValue(research('2026-10-08', '2026-10-08') as any)
     renderDetail()
 
-    expect(await screen.findByText('結構化研究證據上下文')).toBeInTheDocument()
+    expect(await screen.findByText('報告使用的資料')).toBeInTheDocument()
     expect(screen.queryByText(/資料日期/)).not.toBeInTheDocument()
   })
 })

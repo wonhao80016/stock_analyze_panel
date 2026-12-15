@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Building2, ChevronRight, RefreshCw, Search, Tags, Users, X } from 'lucide-react'
 import { Modal } from '@/components/Modal'
-import { boardTag } from '@/components/stock-table/primitives'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { api, type MarketSnapshotRow } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { fmtBigNum, fmtPct, fmtPrice, priceColorClass } from '@/lib/format'
@@ -253,7 +253,6 @@ function DimensionMembersDialogContent({ target, onClose, onStockClick }: Omit<P
               <div className="relative w-full" style={{ height: rowVirtualizer.getTotalSize() }}>
                 {rowVirtualizer.getVirtualItems().map(virtualRow => {
                   const row = visibleRows[virtualRow.index]
-                  const board = boardTag(row.symbol)
                   return (
                     <button
                       key={virtualRow.key}
@@ -265,10 +264,12 @@ function DimensionMembersDialogContent({ target, onClose, onStockClick }: Omit<P
                       style={{ transform: `translateY(${virtualRow.start}px)` }}
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        {board && <span className={`inline-flex h-[18px] shrink-0 items-center whitespace-nowrap px-1 justify-center rounded border text-3xs font-medium ${board.color}`}>{board.label}</span>}
                         <span className="min-w-0">
-                          <span className="block truncate font-medium text-foreground">{row.name || row.symbol}</span>
-                          <span className="block font-mono text-3xs text-muted">{row.symbol}</span>
+                          <span className="block truncate font-medium text-foreground">{row.name || symbolCode(row.symbol)}</span>
+                          <span title={row.symbol} className="flex items-center gap-1 font-mono text-3xs text-muted">
+                            {symbolCode(row.symbol)}
+                            <MarketMark symbol={row.symbol} className="font-sans" />
+                          </span>
                         </span>
                       </span>
                       <span className="text-right tabular-nums text-secondary">{fmtPrice(finite(row.close))}</span>

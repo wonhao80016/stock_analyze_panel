@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Trash2, RefreshCw, Star, X, Search, LayoutGrid, List, Rows3, BarChart3, Settings2, Plus, Check, Filter, Eye, EyeOff, Minus, ChevronsUp, Clock, RotateCcw, ImagePlus, FolderOpen, FolderMinus, FolderPlus, Scale } from 'lucide-react'
+import { Trash2, RefreshCw, Star, X, Search, LayoutGrid, List, Rows3, BarChart3, Settings2, Plus, Check, Filter, Eye, EyeOff, Minus, ChevronsUp, RotateCcw, ImagePlus, FolderOpen, FolderMinus, FolderPlus, Scale } from 'lucide-react'
 import { api, BOARD_LOT_VOLUME_NOTE, type KlineRow, type MinuteKlineRow, type WatchlistGroup, type WatchlistGroupColor } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { storage } from '@/lib/storage'
@@ -31,7 +31,7 @@ import { WatchlistGroupCards } from '@/components/WatchlistGroupCards'
 import { WatchlistGroupStatsBar } from '@/components/WatchlistGroupStatsBar'
 import { ExtensionSlot } from '@/extensions/ExtensionSlot'
 import { MIN_COMPARE_SYMBOLS, MAX_COMPARE_SYMBOLS } from '@/lib/taiwanCompareSymbols'
-import { DataQualityBadge } from '@/components/taiwan/TaiwanDataQuality'
+import { DataQualityBadge, formatQuoteTime, freshnessLabel } from '@/components/taiwan/TaiwanDataQuality'
 import { toast } from '@/components/Toast'
 import { useVolumeUnit } from '@/lib/volumeUnit'
 
@@ -44,7 +44,7 @@ import { VIRTUAL_LIST_THRESHOLD, useParentScroll } from '@/components/virtual-li
 import { useTableSort } from '@/components/stock-table/useTableSort'
 import { MiniCandlestick } from '@/components/stock-table/MiniCandlestick'
 import { MiniIntraday } from '@/components/stock-table/MiniIntraday'
-import { boardTag, renderBuiltinDataCell } from '@/components/stock-table/primitives'
+import { boardTag, MarketMark, renderBuiltinDataCell, symbolCode } from '@/components/stock-table/primitives'
 import { getSignals, signalCls, getSortValue, getIntradaySortValue, UNSORTABLE_KEYS } from '@/lib/stock-table'
 import { resolveCandleConfig, resolveIntradayConfig } from '@/lib/list-columns'
 import { useQuoteStatus, usePreferences } from '@/lib/useSharedQueries'
@@ -89,6 +89,40 @@ function taipeiToday(): string {
 function earlierSessionTag(indicatorDate: unknown): string | null {
   if (typeof indicatorDate !== 'string' || !indicatorDate) return null
   return indicatorDate < taipeiToday() ? indicatorDate.slice(5) : null
+}
+
+/** Rows sharing a freshness label and quote minute share one stamp in the header. */
+function quoteStampKey(r: any): string | null {
+  const info = freshnessLabel(r.source_meta)
+  if (!info) return null
+  const time = formatQuoteTime(r.quote_time, r.source_meta?.status === 'daily_fallback')
+  return `${info.label}|${time.slice(0, 5)}`
+}
+
+const TURNOVER_ESTIMATE_NOTE = turnoverDisplay({ turnover_rate: null, turnover_rate_status: 'board_lot_estimate' }).title
+
+type WatchlistView = 'table' | 'card' | 'groups'
+
+const VIEW_OPTIONS: { id: WatchlistView; label: string; title: string; icon: typeof List }[] = [
+  { id: 'table', label: '列表', title: '列表檢視', icon: List },
+  { id: 'card', label: '卡片', title: '卡片檢視', icon: LayoutGrid },
+  { id: 'groups', label: '分組', title: '分組卡片檢視', icon: Rows3 },
+]
+
+function ToolButton({ active = false, className = '', ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-btn transition-colors duration-150 ease-smooth disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary ${
+        active ? 'bg-accent/15 text-accent hover:bg-accent/25' : 'text-secondary hover:bg-elevated hover:text-foreground'
+      } ${className}`}
+    />
+  )
+}
+
+function ToolbarDivider() {
+  return <div aria-hidden="true" className="h-5 w-px bg-border" />
 }
 
 // ===== 換手率分檔色（卡片/表格用） =====
@@ -358,19 +392,13 @@ function StockSearchBox({
                     onClick={() => handleSelect(r)}
                     className="flex items-center gap-2.5 flex-1 min-w-0 text-left"
                   >
-                    <span className="font-mono shrink-0 w-[80px]">{r.symbol}</span>
-                    {/* 名稱+標籤組: 標籤緊貼名稱文字, 而不是被 flex-1 推到行尾 */}
+                    <span className="font-mono tabular-nums shrink-0 w-14" title={r.symbol}>{symbolCode(r.symbol)}</span>
                     <span className="flex min-w-0 flex-1 items-center gap-1">
                       <span className="truncate text-secondary">{r.name}</span>
                       {r.asset_type === 'etf' && (
-                        <span className="shrink-0 px-1 py-0.5 rounded text-3xs leading-none bg-accent/10 text-accent">ETF</span>
+                        <span className="shrink-0 text-3xs leading-none text-muted">ETF</span>
                       )}
-                      {(() => {
-                        const b = boardTag(r.symbol)
-                        return b && (
-                          <span className={`shrink-0 px-1 py-0.5 rounded text-3xs leading-none border ${b.color}`}>{b.label}</span>
-                        )
-                      })()}
+                      <MarketMark symbol={r.symbol} />
                     </span>
                   </button>
                   {inWatchlist ? (
@@ -472,6 +500,7 @@ const StockCard = React.memo(function StockCard({
   groups,
   onToggleMember,
   groupChangePending,
+  showQuoteStamp,
 }: {
   r: any
   candleRows: KlineRow[]
@@ -488,8 +517,8 @@ const StockCard = React.memo(function StockCard({
   groups: WatchlistGroup[]
   onToggleMember: (symbol: string, groupId: string, member: boolean) => void
   groupChangePending: boolean
+  showQuoteStamp: boolean
 }) {
-  const board = boardTag(r.symbol)
   const price = r.close
   const pct = r.change_pct
   const name = r.name
@@ -550,17 +579,13 @@ const StockCard = React.memo(function StockCard({
       <div className="pl-4 pr-2.5 pt-2.5 pb-0">
         {/* 第一行: 代碼 + 名稱 + 板塊標識 */}
         <div className="flex items-center gap-1.5 min-w-0 mb-2 pr-8">
-          <span className="shrink-0 font-mono text-foreground text-xs tracking-wide">
-            {r.symbol}
+          <span className="shrink-0 font-mono tabular-nums text-foreground text-xs" title={r.symbol}>
+            {symbolCode(r.symbol)}
           </span>
           {name && (
             <span className="text-xs text-secondary truncate">{name}</span>
           )}
-          {board && (
-            <span className={`shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded text-3xs font-medium leading-none ${board.color}`}>
-              {board.label}
-            </span>
-          )}
+          <MarketMark symbol={r.symbol} />
           {r.consecutive_limit_ups > 0 && (
             <span className="shrink-0 inline-flex items-center justify-center px-1 h-[16px] rounded bg-danger/15 text-danger text-3xs font-medium tabular-nums">
               {r.consecutive_limit_ups === 1 ? '首板' : `${r.consecutive_limit_ups}連`}
@@ -571,7 +596,9 @@ const StockCard = React.memo(function StockCard({
           )}
         </div>
 
-        {/* 第二行: 大價格 + 漲跌幅膠囊 */}
+        {showQuoteStamp && r.source_meta && (
+          <DataQualityBadge meta={r.source_meta} quoteTime={r.quote_time} className="mb-1" />
+        )}
         <div className="flex items-end justify-between gap-2 mb-2">
           <span className={`text-xl tabular-nums tracking-tighter leading-none ${priceColorClass(pct)}`}>
             {fmtPrice(price)}
@@ -585,7 +612,7 @@ const StockCard = React.memo(function StockCard({
 
         {/* 第三行: 指標 */}
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-3xs text-muted leading-relaxed">
-          <span title={turnover.title}>換手<span className={`font-mono ml-0.5 ${turnoverColor(r.turnover_rate)}`}>{turnover.text}</span>{turnover.suffix && <span className="ml-0.5">{turnover.suffix}</span>}</span>
+          <span title={turnover.title}>換手<span className={`font-mono ml-0.5 ${turnoverColor(r.turnover_rate)}`}>{turnover.text}</span></span>
           <span title="量比">量比<span className="font-mono ml-0.5">{fmtPrice(r.vol_ratio_5d)}</span></span>
           <span title="RSI14">RSI<span className="font-mono ml-0.5">{r.rsi_14 != null ? r.rsi_14.toFixed(1) : '—'}</span></span>
           {r.indicator_date && <span title={`指標日期 ${r.indicator_date}`}>指標{String(r.indicator_date).slice(5)}</span>}
@@ -770,17 +797,16 @@ export function Watchlist() {
   // 計算 ext 列參數
   const extColumnsParam = useMemo(() => buildExtColumnsParam(columns), [columns])
 
-  const toggleView = useCallback(() => {
+  const currentView: WatchlistView = groupCardsOpen ? 'groups' : viewMode
+  // Group cards are a temporary overview; leaving them restores the persisted stock view.
+  const selectView = useCallback((view: WatchlistView) => {
+    if (view === 'groups') {
+      setGroupCardsOpen(true)
+      return
+    }
     setGroupCardsOpen(false)
-    setViewMode(v => {
-      const next = v === 'table' ? 'card' : 'table'
-      storage.watchlistView.set(next)
-      return next
-    })
-  }, [])
-  // 分組卡片: 整頁臨時展示, 開關不觸碰個股視圖設置
-  const toggleGroupView = useCallback(() => {
-    setGroupCardsOpen(open => !open)
+    setViewMode(view)
+    storage.watchlistView.set(view)
   }, [])
   const toggleGroupStats = useCallback(() => {
     setGroupStatsOpen(open => !open)
@@ -1208,6 +1234,30 @@ export function Watchlist() {
     return dates.length > 0 ? earlierSessionTag(dates.reduce((a, b) => (a > b ? a : b))) : null
   }, [sortedRows])
 
+  const quoteStamp = useMemo(() => {
+    const counts = new Map<string, { n: number; row: any }>()
+    for (const r of rowsInSelectedGroup) {
+      const key = quoteStampKey(r)
+      if (!key) continue
+      const hit = counts.get(key)
+      if (hit) hit.n += 1
+      else counts.set(key, { n: 1, row: r })
+    }
+    let best: { key: string; n: number; row: any } | null = null
+    for (const [key, hit] of counts) {
+      if (!best || hit.n > best.n) best = { key, ...hit }
+    }
+    return best
+  }, [rowsInSelectedGroup])
+  const quoteStampDiffers = useCallback((r: any) => {
+    const key = quoteStampKey(r)
+    return key !== null && key !== quoteStamp?.key
+  }, [quoteStamp])
+  const turnoverEstimated = useMemo(
+    () => rowsInSelectedGroup.some((r: any) => r.turnover_rate_status === 'board_lot_estimate'),
+    [rowsInSelectedGroup],
+  )
+
   const pendingCount = useMemo(
     () => sortedRows.filter((r: any) => r.close == null).length,
     [sortedRows],
@@ -1235,6 +1285,7 @@ export function Watchlist() {
       groups={groups}
       onToggleMember={handleToggleMember}
       groupChangePending={addGroupMember.isPending || removeGroupMember.isPending}
+      showQuoteStamp={quoteStampDiffers(r)}
     />
   )
 
@@ -1243,60 +1294,31 @@ export function Watchlist() {
       <PageHeader
         title="自選股"
         titleExtra={
-          <span className="inline-flex items-center gap-1.5">
-            {/* 計數膠囊: 顯示數/總數, mono 字體突出數字 */}
-            <span className="inline-flex items-baseline gap-0.5 px-2 py-0.5 rounded-md bg-elevated/70 text-2xs">
-              <span className="font-mono font-semibold text-secondary tabular-nums">{sortedRows.length}</span>
-              <span className="text-muted/50">/</span>
-              <span className="font-mono text-muted tabular-nums">{rowsInSelectedGroup.length}</span>
-              <span className="text-muted/60 ml-0.5">檔</span>
+          <span className="inline-flex shrink-0 items-center gap-3 whitespace-nowrap text-xs text-muted">
+            <span
+              className="tabular-nums"
+              title={hiddenCount > 0 ? `${hiddenCount} 檔被篩選條件隱藏，清除篩選可查看全部` : undefined}
+            >
+              {hiddenCount > 0 ? `${sortedRows.length} / ${rowsInSelectedGroup.length}` : rowsInSelectedGroup.length} 檔
             </span>
-            {/* 數據未就緒提示: 自選了但 enriched 緩存未覆蓋 (新股/冷門/新用戶未同步), 指標全為 null */}
             {pendingCount > 0 && (
               <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-3xs font-medium bg-muted/15 text-muted border border-border/50 whitespace-nowrap"
+                className="tabular-nums"
                 title={`目前有 ${pendingCount} 檔指標暫未就緒 (新股/冷門股或資料尚未同步),等待每日資料更新後自動補全`}
               >
-                <Clock className="h-2.5 w-2.5" />
                 待資料 {pendingCount}
               </span>
             )}
-            {/* 過濾提示: 僅在有篩選隱藏時出現, 柔和橙色融入整體 */}
-            {hiddenCount > 0 && (
-              <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-3xs font-medium bg-warning/12 text-warning/90 border border-warning/25 whitespace-nowrap"
-                title={`目前有 ${hiddenCount} 檔被篩選條件隱藏,清除篩選可查看全部`}
-              >
-                <Filter className="h-2.5 w-2.5" />
-                已篩選 {hiddenCount}
-              </span>
+            {quoteStamp && (
+              <DataQualityBadge meta={quoteStamp.row.source_meta} quoteTime={quoteStamp.row.quote_time} />
+            )}
+            {turnoverEstimated && (viewMode === 'card' || groupCardsOpen) && (
+              <span className="cursor-help" title={TURNOVER_ESTIMATE_NOTE}>換手暫估</span>
             )}
           </span>
         }
         right={
-          <div className="flex items-center gap-2">
-            {/* 篩選 / 重置 / 搜索 */}
-            <button
-              onClick={() => setFilterOpen(v => !v)}
-              className={`inline-flex items-center justify-center h-8 w-8 rounded-btn transition-colors duration-150 ease-smooth ${
-                filterOpen || hasActiveFilters
-                  ? 'bg-accent/15 text-accent hover:bg-accent/25'
-                  : 'bg-elevated text-secondary hover:bg-elevated/80'
-              }`}
-              title={`篩選${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`}
-            >
-              <Filter className="h-4 w-4" />
-            </button>
-            {hasActiveFilters && (
-              <button
-                onClick={resetAllFilters}
-                className="inline-flex items-center justify-center h-8 w-8 rounded-btn bg-elevated text-secondary hover:bg-danger/10 hover:text-danger transition-colors duration-150 ease-smooth"
-                title="重置全部篩選"
-                aria-label="重置全部篩選"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
             <StockSearchBox
               onPreview={(sym, name) => { setPreviewSymbol(sym); setPreviewName(name) }}
               existingBySymbol={groupBySymbol}
@@ -1307,88 +1329,77 @@ export function Watchlist() {
               addPending={addMutation.isPending}
               memberPending={addGroupMember.isPending || removeGroupMember.isPending}
             />
-            <button
+            <ToolButton
               onClick={() => {
                 if (ocrAvailable === false) return
                 setImportOpen(true)
               }}
               disabled={ocrAvailable === false}
-              className="inline-flex items-center justify-center h-8 w-8 rounded-btn bg-elevated hover:bg-elevated/80 text-secondary hover:text-foreground transition-colors duration-150 ease-smooth disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-elevated disabled:hover:text-secondary"
               title={
                 ocrAvailable === false
                   ? ocrInstallHint || getOcrInstallHint()
                   : '從截圖匯入自選'
               }
+              aria-label="從截圖匯入自選"
             >
               <ImagePlus className="h-4 w-4" />
-            </button>
-            <div className="w-px h-5 bg-border" />
-            {/* 視圖 */}
-            <button
-              onClick={toggleView}
-              className="inline-flex items-center justify-center h-8 w-8 rounded-btn bg-elevated hover:bg-elevated/80 text-secondary hover:text-foreground transition-colors duration-150 ease-smooth"
-              title={viewMode === 'table' ? '卡片檢視' : '列表檢視'}
+            </ToolButton>
+            <ToolbarDivider />
+            <div role="group" aria-label="檢視方式" className="inline-flex h-8 items-center rounded-btn border border-border p-0.5">
+              {VIEW_OPTIONS.map(option => {
+                const active = currentView === option.id
+                const Icon = option.icon
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => selectView(option.id)}
+                    aria-pressed={active}
+                    title={option.title}
+                    className={`inline-flex h-full items-center gap-1 whitespace-nowrap rounded px-2 text-xs transition-colors duration-150 ease-smooth ${
+                      active ? 'bg-elevated text-foreground' : 'text-muted hover:text-foreground'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+            <ToolbarDivider />
+            <ToolButton
+              onClick={() => setFilterOpen(v => !v)}
+              active={filterOpen || hasActiveFilters}
+              aria-pressed={filterOpen}
+              title={`篩選${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`}
             >
-              {viewMode === 'table' ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
-            </button>
-            {/* 分組卡片視圖 */}
-            <button
-              onClick={toggleGroupView}
-              aria-pressed={groupCardsOpen}
-              className={`inline-flex items-center justify-center h-8 w-8 rounded-btn transition-colors duration-150 ease-smooth ${
-                groupCardsOpen
-                  ? 'bg-accent/15 text-accent hover:bg-accent/25'
-                  : 'bg-elevated text-secondary hover:bg-elevated/80 hover:text-foreground'
-              }`}
-              title={groupCardsOpen ? '退出分組卡片' : '分組卡片檢視'}
-              aria-label={groupCardsOpen ? '退出分組卡片' : '分組卡片檢視'}
-            >
-              <Rows3 className="h-4 w-4" />
-            </button>
-            {/* 分組統計條 */}
-            <button
+              <Filter className="h-4 w-4" />
+            </ToolButton>
+            {hasActiveFilters && (
+              <ToolButton onClick={resetAllFilters} title="重置全部篩選" aria-label="重置全部篩選">
+                <RotateCcw className="h-4 w-4" />
+              </ToolButton>
+            )}
+            <ToolButton
               onClick={toggleGroupStats}
+              active={groupStatsOpen}
               aria-pressed={groupStatsOpen}
-              className={`inline-flex items-center justify-center h-8 w-8 rounded-btn transition-colors duration-150 ease-smooth ${
-                groupStatsOpen
-                  ? 'bg-accent/15 text-accent hover:bg-accent/25'
-                  : 'bg-elevated text-secondary hover:bg-elevated/80 hover:text-foreground'
-              }`}
               title={groupStatsOpen ? '收起分組統計' : '分組統計'}
               aria-label={groupStatsOpen ? '收起分組統計' : '分組統計'}
             >
               <BarChart3 className="h-4 w-4" />
-            </button>
-            <div className="w-px h-5 bg-border" />
-            {/* 自定義列 / 刷新 */}
-            <button
-              onClick={() => setCustomizerOpen(true)}
-              className="inline-flex items-center justify-center h-8 w-8 rounded-btn bg-elevated hover:bg-elevated/80 text-secondary hover:text-foreground transition-colors duration-150 ease-smooth"
-              title="自訂欄位"
-            >
+            </ToolButton>
+            <ToolButton onClick={() => setCustomizerOpen(true)} title="自訂欄位" aria-label="自訂欄位">
               <Settings2 className="h-4 w-4" />
-            </button>
-            <button
+            </ToolButton>
+            <ToolButton
               onClick={() => enriched.refetch()}
               disabled={enriched.isFetching}
-              className="inline-flex items-center justify-center h-8 w-8 rounded-btn bg-elevated hover:bg-elevated/80 text-secondary hover:text-foreground transition-colors duration-150 ease-smooth disabled:opacity-50"
               title="重新整理"
+              aria-label="重新整理"
             >
               <RefreshCw className={`h-4 w-4 ${enriched.isFetching ? 'animate-spin' : ''}`} />
-            </button>
-            {allSymbols.length > 0 && (
-              <>
-                <div className="w-px h-5 bg-border" />
-                <button
-                  onClick={() => setConfirmClear(true)}
-                  className="inline-flex items-center justify-center h-8 w-8 rounded-btn bg-danger/10 text-danger hover:bg-danger/20 transition-colors duration-150 ease-smooth"
-                  title="清空自選"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </>
-            )}
-            {/* 擴展插槽: 自選頁工具欄二開區 (無註冊時不渲染) */}
+            </ToolButton>
             <ExtensionSlot
               name="watchlist.toolbar"
               context={{
@@ -1398,6 +1409,16 @@ export function Watchlist() {
                 refresh: () => enriched.refetch(),
               }}
             />
+            <ToolbarDivider />
+            <ToolButton
+              onClick={() => setConfirmClear(true)}
+              disabled={allSymbols.length === 0}
+              className="hover:bg-danger/10 hover:text-danger"
+              title="清空自選"
+              aria-label="清空自選"
+            >
+              <Trash2 className="h-4 w-4" />
+            </ToolButton>
           </div>
         }
       />
@@ -1430,9 +1451,9 @@ export function Watchlist() {
 
       {/* Phase 8C-A: 選 2–5 檔直接比較 — 有勾選時才出現的 compact action bar */}
       {selectedForCompare.size > 0 && (
-        <div className="flex items-center gap-2 px-5 py-1.5 border-b border-border bg-accent/5 text-xs">
+        <div className="flex items-center gap-2 px-6 py-1.5 border-b border-border bg-accent/5 text-xs">
           <span className="text-secondary">
-            已選 <span className="font-mono font-semibold text-foreground">{selectedForCompare.size}</span> / {MAX_COMPARE_SYMBOLS} 檔
+            已選 <span className="font-mono tabular-nums text-foreground">{selectedForCompare.size}</span> / {MAX_COMPARE_SYMBOLS} 檔
           </span>
           <Button
             variant="primary"
@@ -1459,7 +1480,7 @@ export function Watchlist() {
 
       {/* 篩選欄 */}
       {filterOpen && (
-        <div className="px-5 py-2 border-b border-border bg-surface/50 max-h-[184px] overflow-y-auto">
+        <div className="px-6 py-2 border-b border-border bg-surface/50 max-h-[184px] overflow-y-auto">
           {/* 板塊篩選 */}
           <div className="mb-2">
             <div className="text-3xs text-muted mb-0.5">板塊</div>
@@ -1526,17 +1547,12 @@ export function Watchlist() {
               </div>
             )
           })}
-          {hasActiveFilters && (
-            <button onClick={resetAllFilters} className="mt-1 text-3xs text-danger hover:text-danger/80 transition-colors">
-              重置全部篩選
-            </button>
-          )}
         </div>
       )}
 
       {/* 可滾動列表區 — 佔滿剩餘高度，內部獨立滾動，表頭 sticky 固定 */}
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="px-5 py-3">
+        <div className="px-6 py-3">
           {/* 列表 */}
           {(list.isRefetchError || enriched.isRefetchError) && (
             <div role="status" className="mb-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-2xs text-warning">
@@ -1553,13 +1569,13 @@ export function Watchlist() {
             <EmptyState
               icon={Star}
               title="自選股為空"
-              hint="點擊右上角搜尋新增標的,或點擊圖片圖示從券商自選截圖批次匯入。"
+              hint="用右上角搜尋新增，或從券商截圖匯入"
             />
           ) : rowsInSelectedGroup.length === 0 ? (
             <EmptyState
               icon={FolderOpen}
               title="該分組尚無標的"
-              hint="使用右上角搜尋新增,或透過股票旁的分組按鈕移入目前分組。"
+              hint="用右上角搜尋新增，或從股票旁的分組按鈕移入"
             />
           ) : groupCardsOpen ? (
             <WatchlistGroupCards
@@ -1589,6 +1605,14 @@ export function Watchlist() {
                     <span className="inline-flex items-center justify-center gap-1">
                       <span className="shrink-0 whitespace-nowrap">{col.label}</span>
                       <span className="text-3xs font-mono text-muted" title="訊號與連板為此日期的盤後資料，非今日">{flagHeaderTag}</span>
+                    </span>
+                  )
+                }
+                if (col.source.type === 'builtin' && col.source.key === 'turnover' && turnoverEstimated) {
+                  return (
+                    <span className="inline-flex items-center gap-1">
+                      <span className="shrink-0 whitespace-nowrap">{col.label}</span>
+                      <span className="cursor-help text-3xs text-muted" title={TURNOVER_ESTIMATE_NOTE}>暫估</span>
                     </span>
                   )
                 }
@@ -1663,11 +1687,9 @@ export function Watchlist() {
                 const name = r.name
                 // 自選頁 symbol 列：預覽 + 內嵌刪除（減號圖標，二次確認）
                 if (key === 'symbol') {
-                  const board = boardTag(r.symbol)
                   return (
                     <td className="px-1.5 py-1.5">
                       <div className="flex items-center gap-1 w-full">
-                        {/* Phase 8C-A: 選 2–5 檔直接比較 — 勾選框, 與預覽按鈕互不干擾 */}
                         <input
                           type="checkbox"
                           checked={selectedForCompare.has(r.symbol)}
@@ -1681,23 +1703,19 @@ export function Watchlist() {
                         <button
                           type="button"
                           onClick={() => { setPreviewSymbol(r.symbol); setPreviewName(name ?? '') }}
-                          className="flex items-center gap-1 text-left min-w-0"
+                          title={r.symbol}
+                          className="flex items-center gap-1.5 text-left min-w-0"
                         >
-                          <span className="font-mono text-foreground text-xs group-hover:text-accent transition-colors duration-150">
-                            {r.symbol}
+                          <span className="font-mono tabular-nums text-foreground text-xs group-hover:text-accent transition-colors duration-150">
+                            {symbolCode(r.symbol)}
                           </span>
                           {name && (
                             <span className="text-xs text-secondary truncate group-hover:text-foreground transition-colors duration-150">
                               {name}
                             </span>
                           )}
-                          {board ? (
-                            <span className={`shrink-0 inline-flex items-center justify-center whitespace-nowrap px-1 h-[18px] rounded text-3xs font-medium leading-none border ${board.color}`}>
-                              {board.label}
-                            </span>
-                          ) : null}
+                          <MarketMark symbol={r.symbol} />
                         </button>
-                        {/* 刪除入口：從分組移除 + 從自選移除(二次確認) + 移到頂部 */}
                         <div className="ml-auto pl-1 shrink-0">
                           {confirmRemove === r.symbol ? (
                             <div className="flex items-center gap-1">
@@ -1723,34 +1741,36 @@ export function Watchlist() {
                                 disabled={addGroupMember.isPending || removeGroupMember.isPending}
                                 onToggleMember={handleToggleMember}
                               />
-                              {selectedGroup !== 'all' && selectedGroup !== 'ungrouped' && r.group_ids?.includes(selectedGroup) && (
+                              <span className="flex items-center gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
+                                {selectedGroup !== 'all' && selectedGroup !== 'ungrouped' && r.group_ids?.includes(selectedGroup) && (
+                                  <button
+                                    onClick={() => handleToggleMember(r.symbol, selectedGroup, false)}
+                                    disabled={addGroupMember.isPending || removeGroupMember.isPending}
+                                    className="p-0.5 text-muted hover:text-warning transition-colors duration-150 ease-smooth disabled:opacity-50"
+                                    aria-label="移出目前分組"
+                                    title="移出目前分組（仍保留在自選中）"
+                                  >
+                                    <FolderMinus className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
                                 <button
-                                  onClick={() => handleToggleMember(r.symbol, selectedGroup, false)}
-                                  disabled={addGroupMember.isPending || removeGroupMember.isPending}
-                                  className="p-0.5 text-muted hover:text-warning transition-colors duration-150 ease-smooth disabled:opacity-50"
-                                  aria-label="移出目前分組"
-                                  title="移出目前分組（仍保留在自選中）"
+                                  onClick={() => setConfirmRemove(r.symbol)}
+                                  className="p-0.5 text-muted hover:text-danger transition-colors duration-150 ease-smooth"
+                                  aria-label="移除"
+                                  title="從自選移除"
                                 >
-                                  <FolderMinus className="h-3.5 w-3.5" />
+                                  <Minus className="h-3.5 w-3.5" />
                                 </button>
-                              )}
-                              <button
-                                onClick={() => setConfirmRemove(r.symbol)}
-                                className="p-0.5 text-muted hover:text-danger transition-colors duration-150 ease-smooth"
-                                aria-label="移除"
-                                title="從自選移除"
-                              >
-                                <Minus className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                onClick={() => moveToTop.mutate(r.symbol)}
-                                disabled={moveToTop.isPending || allSymbols[0] === r.symbol}
-                                className="p-0.5 text-muted hover:text-accent transition-colors duration-150 ease-smooth disabled:opacity-30 disabled:hover:text-muted"
-                                aria-label="移到頂部"
-                                title="移到頂部"
-                              >
-                                <ChevronsUp className="h-3.5 w-3.5" />
-                              </button>
+                                <button
+                                  onClick={() => moveToTop.mutate(r.symbol)}
+                                  disabled={moveToTop.isPending || allSymbols[0] === r.symbol}
+                                  className="p-0.5 text-muted hover:text-accent transition-colors duration-150 ease-smooth disabled:opacity-30 disabled:hover:text-muted"
+                                  aria-label="移到頂部"
+                                  title="移到頂部"
+                                >
+                                  <ChevronsUp className="h-3.5 w-3.5" />
+                                </button>
+                              </span>
                             </div>
                           )}
                         </div>
@@ -1763,7 +1783,7 @@ export function Watchlist() {
                   return (
                     <td className={`${numCls} ${priceColorClass(pct)}`}>
                       <span className="inline-flex items-center justify-end gap-1 w-full">
-                        {r.source_meta && <DataQualityBadge meta={r.source_meta} quoteTime={r.quote_time} />}
+                        {r.source_meta && quoteStampDiffers(r) && <DataQualityBadge meta={r.source_meta} quoteTime={r.quote_time} />}
                         <span>{fmtPrice(price)}</span>
                       </span>
                     </td>
@@ -1780,7 +1800,6 @@ export function Watchlist() {
                   return (
                     <td className={`${numCls} ${turnoverColor(r.turnover_rate)}`} title={turnover.title}>
                       {turnover.text}
-                      {turnover.suffix && <span className="ml-0.5 text-3xs text-muted">{turnover.suffix}</span>}
                     </td>
                   )
                 }

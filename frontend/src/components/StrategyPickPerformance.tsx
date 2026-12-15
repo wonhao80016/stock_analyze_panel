@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn'
 import { INVESTMENT_DISCLAIMER } from '@/lib/disclaimer'
 import { fmtPct, fmtPrice, priceColorClass } from '@/lib/format'
 import { Button } from '@/components/Button'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 
 const HORIZONS: readonly PickHorizon[] = ['1', '5', '10', '20']
 const DETAIL_LIMIT = 200
@@ -633,11 +634,12 @@ function PickRecords({ strategyId, horizon, version, onPreview }: {
                     <button
                       type="button"
                       onClick={() => onPreview({ symbol: r.symbol, name: r.name ?? undefined })}
-                      aria-label={`查看 ${r.name || r.symbol} 走勢`}
+                      aria-label={`查看 ${r.name || symbolCode(r.symbol)} 走勢`}
                       className="flex items-baseline gap-1 text-left hover:text-accent"
                     >
-                      <span>{r.name || r.symbol}</span>
-                      <span className="font-mono text-3xs text-muted">{r.symbol}</span>
+                      <span>{r.name || symbolCode(r.symbol)}</span>
+                      <span title={r.symbol} className="font-mono text-3xs text-muted">{symbolCode(r.symbol)}</span>
+                      <MarketMark symbol={r.symbol} />
                     </button>
                   </td>
                   <td className="py-1 pr-2 text-right font-mono">{fmtPrice(r.entry_price_raw)}</td>

@@ -5,7 +5,7 @@ import { Activity, BarChart3, Building2, ChartNoAxesCombined, Check, ChevronDown
 import { api, genRuleId, type MonitorRule, type MonitorCondition, type SectorKind, type SectorMonitorTarget, type StrategyNotifyEvent } from '@/lib/api'
 import { DEFAULT_STRATEGY_NOTIFY_EVENTS, LEGACY_STRATEGY_NOTIFY_EVENTS, STRATEGY_NOTIFY_EVENT_OPTIONS } from '@/lib/strategyMonitorEvents'
 import { QK } from '@/lib/queryKeys'
-import { boardTag } from '@/components/stock-table/primitives'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { resolveWatchlistGroupColor } from '@/lib/watchlist-group-colors'
 import { SignalPicker } from '@/components/screener/SignalPicker'
 import { Button } from '@/components/Button'
@@ -573,7 +573,10 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
         {draft.symbols.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {draft.symbols.map(s => (
-              <span key={s} className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-secondary font-mono">{s}</span>
+              <span key={s} title={s} className="inline-flex items-center gap-1 rounded bg-elevated px-1.5 py-0.5 text-3xs text-secondary font-mono">
+                {symbolCode(s)}
+                <MarketMark symbol={s} className="font-sans" />
+              </span>
             ))}
           </div>
         )}
@@ -1004,7 +1007,7 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     }`}
                   >
                     <span className="min-w-0 flex-1 truncate text-2xs">{targetLabel}</span>
-                    {target.symbol && <span className="shrink-0 font-mono text-3xs opacity-60">{target.symbol}</span>}
+                    {target.symbol && <span title={target.symbol} className="shrink-0 font-mono text-3xs opacity-60">{symbolCode(target.symbol)}</span>}
                     {target.kind !== 'index' && <span className="shrink-0 font-mono text-3xs opacity-60">{target.member_count}</span>}
                     <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${selected ? 'border-accent bg-accent text-accent-fg' : 'border-border text-transparent'}`}>
                       <Check className="h-2.5 w-2.5" />
@@ -1154,9 +1157,9 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                     <div className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded border border-border bg-surface shadow-lg">
                       {symbolSearch.data.results.map(r => (
                         <button key={r.symbol} onClick={() => addSymbol(r.symbol)} className="block w-full px-2 py-1 text-left text-2xs hover:bg-elevated cursor-pointer">
-                          <span className="font-mono text-foreground/80">{r.symbol}</span>
-                          {(() => { const b = boardTag(r.symbol); return b && <span className={`ml-1 inline-flex items-center justify-center rounded px-0.5 text-3xs font-medium leading-tight border ${b.color}`}>{b.label}</span> })()}
+                          <span title={r.symbol} className="font-mono text-foreground/80">{symbolCode(r.symbol)}</span>
                           <span className="ml-1 text-muted">{r.name}</span>
+                          <MarketMark symbol={r.symbol} className="ml-1" />
                         </button>
                       ))}
                     </div>
@@ -1199,13 +1202,12 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                   </div>
                   <div className="flex max-h-40 flex-wrap gap-1 overflow-y-auto rounded border border-border/60 bg-base/40 p-1.5">
                     {draft.symbols.map(sym => {
-                      const b = boardTag(sym)
                       const name = nameBySymbol[sym]
                       return (
                         <span key={sym} className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-1.5 py-0.5 text-3xs text-secondary">
-                          <span className="max-w-24 truncate text-foreground/90" title={name ? `${name} ${sym}` : sym}>{name ?? sym}</span>
-                          {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-3xs font-medium leading-tight border ${b.color}`}>{b.label}</span>}
-                          <span className="font-mono text-3xs tabular-nums text-muted">{sym}</span>
+                          <span className="max-w-24 truncate text-foreground/90" title={name ? `${name} ${sym}` : sym}>{name ?? symbolCode(sym)}</span>
+                          <span className="font-mono text-3xs tabular-nums text-muted">{symbolCode(sym)}</span>
+                          <MarketMark symbol={sym} />
                           <button
                             onClick={() => setDraft(d => ({ ...d, symbols: d.symbols.filter(s => s !== sym) }))}
                             className="text-muted transition-colors hover:text-danger cursor-pointer"
@@ -1278,14 +1280,13 @@ export function RuleEditor({ rule, preset, simple, onClose, onSaved }: Props) {
                   {selectedGroupSymbols.length > 0 ? (
                     <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto rounded border border-border/60 bg-base/40 p-1.5">
                       {selectedGroupSymbols.map(sym => {
-                        const b = boardTag(sym)
                         return (
                           <span key={sym} className="inline-flex items-center gap-1 rounded border border-border bg-elevated px-1.5 py-0.5 text-3xs text-secondary">
                             <span className="max-w-24 truncate text-foreground/90" title={groupNameBySymbol[sym] ? `${groupNameBySymbol[sym]} ${sym}` : sym}>
-                              {groupNameBySymbol[sym] ?? sym}
+                              {groupNameBySymbol[sym] ?? symbolCode(sym)}
                             </span>
-                            {b && <span className={`inline-flex items-center justify-center rounded px-0.5 text-3xs font-medium leading-tight border ${b.color}`}>{b.label}</span>}
-                            <span className="font-mono text-3xs tabular-nums text-muted">{sym}</span>
+                            <span className="font-mono text-3xs tabular-nums text-muted">{symbolCode(sym)}</span>
+                            <MarketMark symbol={sym} />
                           </span>
                         )
                       })}

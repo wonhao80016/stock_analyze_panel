@@ -98,11 +98,11 @@ function evidence(overrides: Record<string, unknown>) {
   }
 }
 
-function renderScreener() {
+function renderScreener(entry = '/taiwan-screener') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/taiwan-screener']}>
+      <MemoryRouter initialEntries={[entry]}>
         <TaiwanScreener />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -138,8 +138,8 @@ function translation(request: Record<string, unknown>) {
 
 async function translateAndApply(request: Record<string, unknown>) {
   vi.mocked(api.taiwanScreenerTranslate).mockResolvedValue(translation(request) as any)
-  fireEvent.change(await screen.findByPlaceholderText(/例如：找外資買超/), { target: { value: '條件' } })
-  fireEvent.click(screen.getByRole('button', { name: /解析條件/ }))
+  fireEvent.change(await screen.findByLabelText('用一句話描述條件'), { target: { value: '條件' } })
+  fireEvent.click(screen.getByRole('button', { name: '解析' }))
   fireEvent.click(await screen.findByRole('button', { name: '套用條件至表單' }))
 }
 
@@ -207,9 +207,25 @@ describe('B061 applying a translation keeps every whitelisted field', () => {
       translation({ distance_to_upper_limit_max: 0.02 }) as any,
     )
     renderScreener()
-    fireEvent.change(await screen.findByPlaceholderText(/例如：找外資買超/), { target: { value: '條件' } })
-    fireEvent.click(screen.getByRole('button', { name: /解析條件/ }))
+    fireEvent.change(await screen.findByLabelText('用一句話描述條件'), { target: { value: '條件' } })
+    fireEvent.click(screen.getByRole('button', { name: '解析' }))
     expect(await screen.findByText(/無法套用至表單/)).toHaveTextContent('distance_to_upper_limit_max')
+  })
+
+  it('explains that a parse fills the form and does not run the scan', async () => {
+    vi.mocked(api.taiwanScreenerTranslate).mockResolvedValue(translation({ price_max: 100 }) as any)
+    renderScreener()
+    expect(await screen.findByTitle('解析結果會先列出，確認後才填入下方條件，不會直接選股')).toBeInTheDocument()
+    await waitFor(() => expect(api.taiwanScreenerRun).toHaveBeenCalled())
+    const before = runPayloads().length
+    fireEvent.change(screen.getByLabelText('用一句話描述條件'), { target: { value: '條件' } })
+    fireEvent.click(screen.getByRole('button', { name: '解析' }))
+    await screen.findByRole('button', { name: '套用條件至表單' })
+    expect(runPayloads()).toHaveLength(before)
+    expect(screen.getByLabelText('價格上限 (元)')).toHaveValue(null)
+    fireEvent.click(screen.getByRole('button', { name: '套用條件至表單' }))
+    await waitFor(() => expect(lastRunPayload().price_max).toBe(100))
+    expect(screen.getByLabelText('價格上限 (元)')).toHaveValue(100)
   })
 })
 
@@ -220,7 +236,7 @@ describe('B062 reset clears the selected signals', () => {
     fireEvent.click(screen.getByRole('button', { name: 'MACD金叉' }))
     await waitFor(() => expect(lastRunPayload().signals).toEqual(['signal_macd_golden']))
     fireEvent.click(screen.getByRole('button', { name: /進階條件/ }))
-    fireEvent.click(screen.getByRole('button', { name: '重置所有篩選' }))
+    fireEvent.click(screen.getByRole('button', { name: '重置' }))
     // Back to the default payload the cached first scan answers, so change one control to see the next request.
     fireEvent.click(screen.getByRole('button', { name: '上市 (TWSE)' }))
     await waitFor(() => expect(lastRunPayload().exchange).toBe('TWSE'))
@@ -240,7 +256,7 @@ describe('B063 / B306 abnormal signal labels come from the signal library', () =
         evidence({ type: 'TURNOVER_SPIKE', observed: 5e8, baseline: 1e8, ratio: 5 }),
       ])],
     } as any)
-    renderScreener()
+    renderScreener('/taiwan-screener?tab=abnormal')
     const row = (await screen.findByRole('button', { name: /台積電/ })).closest('tr') as HTMLElement
     const cell = within(row)
     expect(cell.getByText('融券大減')).toBeInTheDocument()
@@ -259,7 +275,7 @@ describe('B063 / B306 abnormal signal labels come from the signal library', () =
         evidence({ type: 'PRICE_FLOW_DIVERGENCE', subtype: 'PRICE_UP_FOREIGN_SELL', observed: 4.2, baseline: -300000 }),
       ])],
     } as any)
-    renderScreener()
+    renderScreener('/taiwan-screener?tab=abnormal')
     const label = await screen.findByText('價漲外資賣')
     expect(label.getAttribute('title')).toContain('外資買賣超 -300,000 股')
     expect(label.getAttribute('title')).not.toContain('基期')
@@ -270,11 +286,11 @@ describe('B302 translation cannot be sent twice', () => {
   it('ignores Enter while a translation is in flight', async () => {
     vi.mocked(api.taiwanScreenerTranslate).mockReturnValue(new Promise(() => {}))
     renderScreener()
-    const input = await screen.findByPlaceholderText(/例如：找外資買超/)
+    const input = await screen.findByLabelText('用一句話描述條件')
     fireEvent.change(input, { target: { value: '外資買超' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     fireEvent.keyDown(input, { key: 'Enter' })
-    await screen.findByText('解析中...')
+    await screen.findByText('解析中')
     expect(api.taiwanScreenerTranslate).toHaveBeenCalledTimes(1)
   })
 })
@@ -292,11 +308,11 @@ describe('B303 typing does not rescan the market per keystroke', () => {
 
   it('marks the previous rows as updating while the next scan is loading', async () => {
     renderScreener()
-    expect(await screen.findByRole('button', { name: '2330.TWSE' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '2330' })).toBeInTheDocument()
     vi.mocked(api.taiwanScreenerRun).mockReturnValue(new Promise(() => {}))
     fireEvent.change(screen.getByLabelText('漲跌幅下限 (%)'), { target: { value: '3' } })
     await waitFor(() => expect(lastRunPayload().change_pct_min).toBeCloseTo(0.03))
-    expect(screen.getByRole('button', { name: '2330.TWSE' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '2330' })).toBeInTheDocument()
     expect(screen.getByText(/更新中/)).toBeInTheDocument()
     expect(document.getElementById('screener-results-table')).toHaveClass('opacity-50')
   })
@@ -342,8 +358,11 @@ describe('B304 / B285 Taiwan screener queries use the shared query keys', () => 
 
   it('registers the market intelligence queries under QK', async () => {
     const qc = renderScreener()
-    await waitFor(() => expect(api.taiwanAbnormalDiagnostics).toHaveBeenCalled())
     await waitFor(() => expect(api.taiwanScreenerRun).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('tab', { name: '產業輪動' }))
+    await waitFor(() => expect(api.taiwanMarketIntelligence).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('tab', { name: '異常異動' }))
+    await waitFor(() => expect(api.taiwanAbnormalDiagnostics).toHaveBeenCalled())
     const cache = qc.getQueryCache()
     expect(cache.find({ queryKey: QK.taiwanMarketIntelligence })).toBeDefined()
     expect(cache.find({ queryKey: QK.taiwanIndustryIntelligence('turnover', 'desc') })).toBeDefined()
@@ -353,14 +372,15 @@ describe('B304 / B285 Taiwan screener queries use the shared query keys', () => 
 })
 
 describe('B305 the industry picked from the table is visible and clearable', () => {
-  it('shows a chip for the applied industry and clears it', async () => {
+  it('shows the applied industry in the filter and clears it', async () => {
     vi.mocked(api.taiwanIndustryIntelligence).mockResolvedValue(industryIntelligence(['半導體業']) as any)
-    renderScreener()
+    renderScreener('/taiwan-screener?tab=industry')
     fireEvent.click(await screen.findByRole('button', { name: '半導體業' }))
     await waitFor(() => expect(lastRunPayload().industry).toBe('半導體業'))
-    expect(screen.getByText('產業：半導體業')).toBeInTheDocument()
+    expect(screen.getByLabelText('產業')).toHaveValue('半導體業')
     fireEvent.click(screen.getByRole('button', { name: '清除產業篩選' }))
-    expect(screen.queryByText('產業：半導體業')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('產業')).toHaveValue('ALL')
+    expect(screen.queryByRole('button', { name: '清除產業篩選' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '上市 (TWSE)' }))
     await waitFor(() => expect(lastRunPayload().exchange).toBe('TWSE'))
     expect(lastRunPayload().industry).toBeNull()

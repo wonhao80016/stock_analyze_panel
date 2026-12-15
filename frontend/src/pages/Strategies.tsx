@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, Loader2, Target } from 'lucide-react'
+import { BarChart3, ChevronDown, Info, Loader2 } from 'lucide-react'
 import { api, type StrategyDetail } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { StrategyRule, strategyRuleText } from '@/components/StrategyRule'
@@ -10,6 +10,9 @@ import { StrategyPickPerformance } from '@/components/StrategyPickPerformance'
 import { MarketFilterNote, PickGradeBadge } from '@/components/PickGrade'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
+import { PageHeader } from '@/components/PageHeader'
 
 const TABS = [
   { key: 'list', label: '策略清單' },
@@ -57,6 +60,8 @@ function runState(row: { ran: boolean; failure: string | null; total: number }):
 }
 
 const MIN_HITS_OPTIONS = [2, 3, 4, 5] as const
+
+const RESONANCE_HELP = '數字是這檔股票出現在幾支策略的選股清單中，不等於它符合幾支策略的條件'
 
 /** The cap a run actually applied: a saved display_limit overrides the module's. */
 function effectiveLimit(detail: StrategyDetail): number | null {
@@ -167,111 +172,113 @@ export function Strategies() {
   for (const r of rows) counts[runState(r)] += 1
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-3 py-3">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Target className="h-4 w-4 text-accent" />
-          <h1 className="text-sm font-semibold text-foreground">策略庫</h1>
-          {isList && cached.data?.as_of && (
-            <span className="font-mono text-2xs text-muted">選股基準日 {cached.data.as_of}</span>
+    <div className="w-full">
+      <PageHeader
+        title="策略庫"
+        subtitle={isList && cached.data?.as_of && (
+          <span className="tabular-nums">選股基準日 {cached.data.as_of}</span>
+        )}
+        right={isList && cached.data && (
+          <MarketFilterNote
+            compact
+            grading={cached.data.grading}
+            marketState={cached.data.market_state}
+            marketRegime={cached.data.market_regime}
+            resultDates={Object.values(results).map(r => r?.as_of)}
+          />
+        )}
+      />
+
+      <div className="space-y-4 px-6 py-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border">
+          <div role="tablist" aria-label="策略庫分頁" className="flex gap-1">
+            {TABS.map(t => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab.key === t.key}
+                onClick={() => setSearchParams({ tab: t.key }, { replace: true })}
+                className={cn(
+                  '-mb-px border-b-2 px-3 py-2 text-xs transition-colors cursor-pointer',
+                  activeTab.key === t.key
+                    ? 'border-accent text-foreground'
+                    : 'border-transparent text-muted hover:text-foreground',
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {isList && (
+            <div className="flex flex-wrap gap-1 pb-2">
+              {FILTERS.map(f => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFilter(f.key)}
+                  aria-pressed={filter === f.key}
+                  className={cn(
+                    'h-6 rounded-md px-2 text-2xs tabular-nums transition-colors cursor-pointer',
+                    filter === f.key
+                      ? 'bg-accent/10 text-accent'
+                      : 'text-muted hover:bg-elevated hover:text-foreground',
+                  )}
+                >
+                  {f.label}{resultsKnown && ` ${counts[f.key]}`}
+                </button>
+              ))}
+            </div>
           )}
         </div>
-        {isList && <div className="flex flex-wrap gap-1">
-          {FILTERS.map(f => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setFilter(f.key)}
-              aria-pressed={filter === f.key}
-              className={cn(
-                'rounded-md border px-2 py-0.5 text-2xs transition-colors cursor-pointer',
-                filter === f.key
-                  ? 'border-accent/60 bg-accent/10 text-accent'
-                  : 'border-border text-muted hover:text-foreground',
-              )}
-            >
-              {f.label}{resultsKnown && ` ${counts[f.key]}`}
-            </button>
-          ))}
-        </div>}
-      </div>
-      {isList && cached.data && (
-        <MarketFilterNote
-          grading={cached.data.grading}
-          marketState={cached.data.market_state}
-          marketRegime={cached.data.market_regime}
-          resultDates={Object.values(results).map(r => r?.as_of)}
-          className="-mt-2 mb-3"
-        />
-      )}
 
-      <div role="tablist" aria-label="策略庫分頁" className="mb-3 flex gap-1 border-b border-border">
-        {TABS.map(t => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={activeTab.key === t.key}
-            onClick={() => setSearchParams({ tab: t.key }, { replace: true })}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-1 text-[12px] transition-colors cursor-pointer',
-              activeTab.key === t.key
-                ? 'border-accent text-accent'
-                : 'border-transparent text-muted hover:text-foreground',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {isList && contributors.length >= 2 && (
-        <section className="mb-3 rounded-card border border-accent/30 bg-surface p-3">
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2">
-              <h2 className="text-[13px] font-medium text-foreground">多策略共振</h2>
-              <span className="text-2xs text-muted">
+        {isList && contributors.length >= 2 && (
+          <Card
+            className="border-accent/30"
+            title="多策略共振"
+            description={
+              <span className="inline-flex items-center gap-1 tabular-nums">
                 {resonanceShown.length} 檔同時被 {minHits} 支以上策略選中
-              </span>
-            </div>
-            <div className="flex gap-1">
-              {MIN_HITS_OPTIONS.map(v => {
-                const count = resonance.filter(h => h.strategies.length >= v).length
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    disabled={count === 0}
-                    onClick={() => setMinHits(v)}
-                    aria-pressed={minHits === v}
-                    className={cn(
-                      'rounded-md border px-2 py-0.5 text-2xs transition-colors',
-                      count === 0
-                        ? 'cursor-not-allowed border-border/50 text-muted/40'
-                        : minHits === v
-                          ? 'cursor-pointer border-accent/60 bg-accent/10 text-accent'
-                          : 'cursor-pointer border-border text-muted hover:text-foreground',
-                    )}
-                  >
-                    ≥{v} 支 {count}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div className="mb-2 rounded-md border border-border/60 bg-base/40 p-2">
-            <div className="mb-1 flex items-baseline justify-between gap-2">
-              <span className="text-2xs text-secondary">
-                指定必須命中的策略
-                <span className="ml-1 text-3xs text-muted">
-                  {required.size === 0 ? '未指定，列出所有重複命中' : `已指定 ${required.size} 支，需全部命中`}
+                <span
+                  role="img"
+                  aria-label={RESONANCE_HELP}
+                  title={RESONANCE_HELP}
+                  className="inline-flex cursor-help"
+                >
+                  <Info className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </span>
               </span>
-              <Button size="xs" onClick={() => setRequired(new Set())} disabled={required.size === 0}>
-                清除
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-1">
+            }
+            actions={
+              <div className="flex gap-1">
+                {MIN_HITS_OPTIONS.map(v => {
+                  const count = resonance.filter(h => h.strategies.length >= v).length
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      disabled={count === 0}
+                      onClick={() => setMinHits(v)}
+                      aria-pressed={minHits === v}
+                      className={cn(
+                        'h-6 rounded-md px-2 text-2xs tabular-nums transition-colors',
+                        count === 0
+                          ? 'cursor-not-allowed text-muted/40'
+                          : minHits === v
+                            ? 'cursor-pointer bg-accent/10 text-accent'
+                            : 'cursor-pointer text-muted hover:bg-elevated hover:text-foreground',
+                      )}
+                    >
+                      ≥{v} 支 {count}
+                    </button>
+                  )
+                })}
+              </div>
+            }
+            bodyClassName="space-y-3"
+          >
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="mr-1 text-2xs text-secondary">必須命中</span>
               {contributors.map(sid => {
                 const on = required.has(sid)
                 return (
@@ -292,211 +299,215 @@ export function Strategies() {
                       return next
                     })}
                     className={cn(
-                      'rounded border px-1.5 py-0.5 text-3xs transition-colors cursor-pointer',
+                      'h-6 rounded-md border px-2 text-2xs transition-colors cursor-pointer',
                       on
-                        ? 'border-accent/60 bg-accent/15 text-accent'
-                        : 'border-border text-muted hover:text-foreground',
+                        ? 'border-accent/60 bg-accent/10 text-accent'
+                        : 'border-border text-secondary hover:text-foreground',
                     )}
                   >
-                    {on && <span className="mr-0.5">✓</span>}
                     {nameById.get(sid) ?? sid}
-                    <span className="ml-1 font-mono text-3xs opacity-70">
+                    <span className="ml-1 tabular-nums text-muted">
                       {(results as any)[sid]?.rows?.length ?? 0}
                     </span>
                   </button>
                 )
               })}
+              <span className="ml-1 text-2xs text-muted">
+                {required.size === 0 ? '未指定，列出所有重複命中' : `已指定 ${required.size} 支，需全部命中`}
+              </span>
+              {required.size > 0 && (
+                <Button size="xs" variant="ghost" onClick={() => setRequired(new Set())}>
+                  清除
+                </Button>
+              )}
             </div>
-          </div>
 
-          <p className="mb-2 text-3xs leading-4 text-muted">
-            數字是這檔股票<span className="text-secondary">出現在幾支策略的選股清單中</span>，
-            不等於它符合幾支策略的條件。
             {cappedNames.length > 0 && (
-              <>
-                {' '}
-                <span className="text-warning">
-                  {cappedNames.join('、')} 已達各自的選股上限
-                </span>
-                ，排在上限之外的標的不會計入。
-              </>
+              <p className="text-2xs text-muted">
+                <span className="text-warning">{cappedNames.join('、')} 已達各自的選股上限</span>
+                ，排在上限之外的標的不會計入
+              </p>
             )}
-          </p>
-          {resonanceShown.length === 0 && (
-            <p className="py-3 text-center text-2xs text-muted">
-              {required.size > 0
-                ? '沒有個股同時被指定的這幾支策略選中。'
-                : '目前的門檻下沒有被重複命中的個股。'}
-            </p>
-          )}
-          <div className="max-h-96 space-y-1 overflow-y-auto pr-0.5">
-            {resonanceShown.map(({ row, strategies: names }) => (
-              <button
-                key={row.symbol}
-                type="button"
-                onClick={() => setPreview({ symbol: row.symbol, name: row.name ?? undefined })}
-                aria-label={`查看 ${row.name || row.symbol} 走勢`}
-                className="flex w-full items-center gap-3 rounded-md border border-transparent bg-elevated/40 px-2 py-1.5 text-left transition-colors hover:border-border/60 hover:bg-elevated"
-              >
-                <span className="w-7 shrink-0 text-center font-mono text-[13px] font-medium text-accent">
-                  {names.length}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="truncate text-[12px] text-foreground">{row.name || row.symbol}</span>
-                    <span className="shrink-0 font-mono text-3xs text-muted">{row.symbol}</span>
-                  </div>
-                  <div className="mt-0.5 flex flex-wrap gap-1">
-                    {names.map(name => {
-                      const d = [...detailById.values()].find(x => (x.name || x.id) === name)
-                      return (
-                        <span
-                          key={name}
-                          title={d ? strategyRuleText(d) : name}
-                          className="rounded border border-border px-1 text-3xs text-muted"
-                        >
-                          {name}
-                        </span>
-                      )
-                    })}
-                  </div>
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className="font-mono text-2xs text-foreground">{fmtPrice(row.close)}</div>
-                  <div className={`font-mono text-3xs font-semibold ${pctClass(row.change_pct)}`}>
-                    {fmtPct(row.change_pct)}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!isList ? (
-        <StrategyPickPerformance nameById={nameById} onPreview={setPreview} />
-      ) : strategies.isLoading ? (
-        <div className="flex items-center gap-2 py-6 text-xs text-muted">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />正在讀取策略清單…
-        </div>
-      ) : strategies.isError ? (
-        <p className="py-6 text-xs text-muted">目前無法讀取策略清單。</p>
-      ) : cached.isPending ? (
-        <div className="flex items-center gap-2 py-6 text-xs text-muted">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />正在讀取策略選股結果…
-        </div>
-      ) : !resultsKnown ? (
-        <div role="alert" className="flex items-center gap-2 py-6 text-xs text-muted">
-          <span>目前無法讀取策略選股結果。</span>
-          <Button size="xs" onClick={() => cached.refetch()} disabled={cached.isFetching}>
-            重試
-          </Button>
-        </div>
-      ) : shown.length === 0 ? (
-        <p className="py-6 text-center text-xs text-muted">此分類沒有策略。</p>
-      ) : (
-        <div className="space-y-2">
-          {shown.map(({ detail, ran, failure, total, picks }) => {
-            const open = expanded === detail.id
-            return (
-              <section key={detail.id} className="rounded-card border border-border bg-surface p-3">
-                <button
-                  type="button"
-                  onClick={() => setExpanded(open ? null : detail.id)}
-                  aria-expanded={open}
-                  aria-label={`${detail.name} 的細節`}
-                  className="flex w-full items-baseline justify-between gap-3 text-left cursor-pointer"
-                >
-                  <div className="flex min-w-0 items-baseline gap-2">
-                    <span className="truncate text-[13px] font-medium text-foreground">{detail.name}</span>
-                    {detail.not_recommended && (
-                      <span title={detail.not_recommended.reason} className="shrink-0 rounded border border-warning/40 px-1 text-3xs text-warning">不建議</span>
-                    )}
-                    <span className="shrink-0 font-mono text-3xs text-muted">{detail.id}</span>
-                  </div>
-                  <span className="shrink-0 font-mono text-2xs">
-                    {failure != null ? (
-                      <span className="text-danger">計算失敗</span>
-                    ) : !ran ? (
-                      <span className="text-warning">未執行</span>
-                    ) : total > 0 ? (
-                      <>
-                        <span className="text-accent">{total} 檔</span>
-                        {total === effectiveLimit(detail) && (
-                          <span className="ml-1 text-warning">已達上限</span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-muted">0 檔</span>
-                    )}
-                    <span className="ml-1 text-muted">{open ? '▴' : '▾'}</span>
-                  </span>
-                </button>
-
-                {failure != null ? (
-                  <p className="mt-1.5 break-words rounded border border-danger/30 bg-danger/5 px-2 py-1 text-2xs leading-5 text-danger">
-                    此策略本次計算失敗：{failure}
-                  </p>
-                ) : !ran && (
-                  <p className="mt-1.5 rounded border border-warning/30 bg-warning/5 px-2 py-1 text-2xs leading-5 text-warning">
-                    這支策略本輪沒有執行，因此沒有結果可看 — 通常是它需要的欄位在台股沒有資料
-                    （例如換手率需要流通股數，台灣官方不公布）。詳情記在後端日誌。
-                  </p>
-                )}
-
-                {open && (
-                  <>
-                    <div className="mt-2 flex justify-end">
-                      <Link
-                        to={`/backtest?${new URLSearchParams({ strategy_id: detail.id })}`}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-elevated px-2 py-1 text-2xs font-medium text-secondary transition-colors hover:border-accent/50 hover:text-accent"
-                      >
-                        <BarChart3 className="h-3.5 w-3.5" />
-                        回測此策略
-                      </Link>
-                    </div>
-                    <StrategyRule detail={detail} className="mt-2" />
-                    {ran && total > 0 && (
-                      <div className="mt-2 max-h-80 space-y-1 overflow-y-auto pr-0.5">
-                        {picks.map(r => (
-                          <button
-                            key={r.symbol}
-                            type="button"
-                            onClick={() => setPreview({ symbol: r.symbol, name: r.name ?? undefined })}
-                            aria-label={`查看 ${r.name || r.symbol} 走勢`}
-                            className="flex w-full items-center justify-between gap-2 rounded-md border border-transparent bg-elevated/40 px-2 py-1.5 text-left transition-colors hover:border-border/60 hover:bg-elevated"
-                          >
-                            <div className="min-w-0">
-                              <div className="flex min-w-0 items-center gap-1">
-                                <span className="truncate text-2xs text-foreground">{r.name || r.symbol}</span>
-                                <PickGradeBadge
-                                  row={r}
-                                  marketState={cached.data?.market_state}
-                                  topN={cached.data?.grading?.top_n}
-                                />
-                              </div>
-                              <div className="font-mono text-3xs text-muted">{r.symbol}</div>
-                            </div>
-                            <div className="shrink-0 text-right">
-                              <div className="font-mono text-2xs text-foreground">{fmtPrice(r.close)}</div>
-                              <div className={`font-mono text-3xs font-semibold ${pctClass(r.change_pct)}`}>
-                                {fmtPct(r.change_pct)}
-                              </div>
-                            </div>
-                          </button>
-                        ))}
+            {resonanceShown.length === 0 ? (
+              <p className="py-3 text-center text-2xs text-muted">
+                {required.size > 0
+                  ? '沒有個股同時被指定的這幾支策略選中'
+                  : '目前的門檻下沒有被重複命中的個股'}
+              </p>
+            ) : (
+              <ul className="max-h-96 divide-y divide-border/60 overflow-y-auto">
+                {resonanceShown.map(({ row, strategies: names }) => (
+                  <li key={row.symbol}>
+                    <button
+                      type="button"
+                      onClick={() => setPreview({ symbol: row.symbol, name: row.name ?? undefined })}
+                      aria-label={`查看 ${row.name || symbolCode(row.symbol)} 走勢`}
+                      className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-elevated"
+                    >
+                      <span className="w-6 shrink-0 text-center text-sm font-medium tabular-nums text-accent">
+                        {names.length}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline gap-2">
+                          <span className="truncate text-xs font-medium text-foreground">{row.name || symbolCode(row.symbol)}</span>
+                          <span title={row.symbol} className="shrink-0 font-mono text-3xs text-muted">{symbolCode(row.symbol)}</span>
+                          <MarketMark symbol={row.symbol} />
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {names.map(name => {
+                            const d = [...detailById.values()].find(x => (x.name || x.id) === name)
+                            return (
+                              <span
+                                key={name}
+                                title={d ? strategyRuleText(d) : name}
+                                className="rounded border border-border px-1 text-3xs text-muted"
+                              >
+                                {name}
+                              </span>
+                            )
+                          })}
+                        </div>
                       </div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        <div className="font-mono text-xs text-foreground">{fmtPrice(row.close)}</div>
+                        <div className={`font-mono text-2xs ${pctClass(row.change_pct)}`}>
+                          {fmtPct(row.change_pct)}
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+
+        {!isList ? (
+          <StrategyPickPerformance nameById={nameById} onPreview={setPreview} />
+        ) : strategies.isLoading ? (
+          <div className="flex items-center gap-2 py-6 text-xs text-muted">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />正在讀取策略清單…
+          </div>
+        ) : strategies.isError ? (
+          <p className="py-6 text-xs text-muted">目前無法讀取策略清單</p>
+        ) : cached.isPending ? (
+          <div className="flex items-center gap-2 py-6 text-xs text-muted">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />正在讀取策略選股結果…
+          </div>
+        ) : !resultsKnown ? (
+          <div role="alert" className="flex items-center gap-2 py-6 text-xs text-muted">
+            <span>目前無法讀取策略選股結果</span>
+            <Button size="xs" onClick={() => cached.refetch()} disabled={cached.isFetching}>
+              重試
+            </Button>
+          </div>
+        ) : shown.length === 0 ? (
+          <p className="py-6 text-center text-xs text-muted">此分類沒有策略</p>
+        ) : (
+          <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+            {shown.map(({ detail, ran, failure, total, picks }) => {
+              const open = expanded === detail.id
+              const capped = ran && total > 0 && total === effectiveLimit(detail)
+              return (
+                <li key={detail.id}>
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(open ? null : detail.id)}
+                    aria-expanded={open}
+                    aria-label={`${detail.name} 的細節`}
+                    className="flex h-10 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-elevated/60 cursor-pointer"
+                  >
+                    <span title={detail.id} className="min-w-0 truncate text-sm text-foreground">{detail.name}</span>
+                    {detail.not_recommended && (
+                      <span
+                        title={detail.not_recommended.reason}
+                        className="shrink-0 rounded border border-border px-1 text-3xs text-muted"
+                      >
+                        不建議
+                      </span>
                     )}
-                    {ran && total === 0 && (
-                      <p className="mt-2 text-2xs text-muted">基準日沒有任何標的符合這支策略的條件。</p>
-                    )}
-                  </>
-                )}
-              </section>
-            )
-          })}
-        </div>
-      )}
+                    <span className="ml-auto flex shrink-0 items-center gap-2 text-xs tabular-nums">
+                      {capped && <span className="text-2xs text-warning">已達上限</span>}
+                      {failure != null ? (
+                        <span title={failure} className="text-danger">計算失敗</span>
+                      ) : !ran ? (
+                        <span className="text-warning">未執行</span>
+                      ) : total > 0 ? (
+                        <span className="text-foreground">{total} 檔</span>
+                      ) : (
+                        <span className="text-muted">0 檔</span>
+                      )}
+                      <ChevronDown
+                        className={cn('h-3.5 w-3.5 text-muted transition-transform', open && 'rotate-180')}
+                        strokeWidth={1.75}
+                      />
+                    </span>
+                  </button>
+
+                  {open && (
+                    <div className="space-y-2 px-4 pb-4">
+                      {failure != null ? (
+                        <p className="break-words rounded-md border border-danger/30 bg-danger/5 px-2 py-1 text-2xs leading-5 text-danger">
+                          此策略本次計算失敗：{failure}
+                        </p>
+                      ) : !ran && (
+                        <p className="rounded-md border border-warning/30 bg-warning/5 px-2 py-1 text-2xs leading-5 text-warning">
+                          這支策略本輪沒有執行，通常是它需要的欄位在台股沒有資料
+                          （例如換手率需要流通股數，台灣官方不公布），詳情記在後端日誌
+                        </p>
+                      )}
+                      <div className="flex justify-end">
+                        <Link
+                          to={`/backtest?${new URLSearchParams({ strategy_id: detail.id })}`}
+                          className="inline-flex h-7 items-center gap-1.5 rounded-btn border border-border bg-elevated px-2.5 text-xs font-medium text-secondary transition-colors hover:text-accent"
+                        >
+                          <BarChart3 className="h-3.5 w-3.5" />
+                          回測此策略
+                        </Link>
+                      </div>
+                      <StrategyRule detail={detail} />
+                      {ran && total > 0 && (
+                        <ul className="max-h-80 divide-y divide-border/60 overflow-y-auto">
+                          {picks.map(r => (
+                            <li key={r.symbol}>
+                              <button
+                                type="button"
+                                onClick={() => setPreview({ symbol: r.symbol, name: r.name ?? undefined })}
+                                aria-label={`查看 ${r.name || symbolCode(r.symbol)} 走勢`}
+                                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-elevated"
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span className="truncate text-xs text-foreground">{r.name || symbolCode(r.symbol)}</span>
+                                  <span title={r.symbol} className="shrink-0 font-mono text-3xs text-muted">{symbolCode(r.symbol)}</span>
+                                  <MarketMark symbol={r.symbol} />
+                                  <PickGradeBadge
+                                    row={r}
+                                    marketState={cached.data?.market_state}
+                                    topN={cached.data?.grading?.top_n}
+                                  />
+                                </div>
+                                <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
+                                  <span className="text-xs text-foreground">{fmtPrice(r.close)}</span>
+                                  <span className={`w-16 text-right text-2xs ${pctClass(r.change_pct)}`}>
+                                    {fmtPct(r.change_pct)}
+                                  </span>
+                                </div>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {ran && total === 0 && (
+                        <p className="text-2xs text-muted">基準日沒有任何標的符合這支策略的條件</p>
+                      )}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
 
       {preview && (
         <StockPreviewDialog

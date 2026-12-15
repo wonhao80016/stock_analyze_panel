@@ -12,6 +12,8 @@ import type {
   TaiwanPositioningResponse,
 } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { Button } from '@/components/Button'
+import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { canonicalizeSymbols } from '@/lib/taiwanCompareSymbols'
 
 type Props = {
@@ -237,7 +239,7 @@ function MetricRow({ metric, industry }: { metric: TaiwanPositioningMetric; indu
 
 function DimensionBlock({ dimension, industry }: { dimension: TaiwanPositioningDimension; industry?: TaiwanIndustryRanking | null }) {
   return (
-    <div className="rounded-xl border border-border/80 bg-base p-3" data-testid={`positioning-dimension-${dimension.id}`}>
+    <div className="rounded-card border border-border/80 bg-base p-3" data-testid={`positioning-dimension-${dimension.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h4 className="text-xs font-semibold text-foreground">{DIMENSION_LABELS[dimension.id]}</h4>
@@ -293,7 +295,7 @@ function IndustryRankRow({ metric }: { metric: TaiwanIndustryRankMetric }) {
         <SignedNumber value={metric.value} unit={metric.unit} signed={SIGNED_INDUSTRY_METRICS.has(metric.id)} />
         {metric.status === 'ranked' && metric.rank != null && metric.compared != null ? (
           <>
-            <span className="font-semibold text-foreground" data-testid={`industry-rank-${metric.id}`}>
+            <span className="font-medium text-foreground" data-testid={`industry-rank-${metric.id}`}>
               第 {metric.rank} / {metric.compared} 名
             </span>
             {metric.percentile != null && <span>百分位 {metric.percentile.toFixed(1)}</span>}
@@ -313,7 +315,7 @@ function IndustryRankRow({ metric }: { metric: TaiwanIndustryRankMetric }) {
 function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanIndustryRanking }) {
   if (!industry.applicable) {
     return (
-      <div className="rounded-xl border border-border/80 bg-base p-3" data-testid="positioning-industry">
+      <div className="rounded-card border border-border/80 bg-base p-3" data-testid="positioning-industry">
         <h4 className="text-xs font-semibold text-foreground">同產業排名</h4>
         <p className="mt-1 text-2xs text-muted" data-testid="industry-not-applicable">
           證券主檔沒有可用的產業分類（未分類），不做同產業排名。
@@ -323,7 +325,7 @@ function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanI
   }
   const compareSymbols = canonicalizeSymbols([symbol, ...industry.peers.map(peer => peer.symbol)])
   return (
-    <div className="rounded-xl border border-border/80 bg-base p-3" data-testid="positioning-industry">
+    <div className="rounded-card border border-border/80 bg-base p-3" data-testid="positioning-industry">
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-xs font-semibold text-foreground">同產業排名</h4>
         <span className="text-2xs text-muted">
@@ -351,8 +353,9 @@ function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanI
             {industry.peers.map(peer => (
               <li key={peer.symbol} className="flex items-center justify-between gap-2">
                 <Link to={`/stocks/${encodeURIComponent(peer.symbol)}`} className="min-w-0 truncate text-foreground hover:text-accent">
-                  {peer.name ?? peer.symbol}
-                  <span className="ml-1 text-2xs text-muted">{peer.symbol}</span>
+                  {peer.name ?? symbolCode(peer.symbol)}
+                  <span title={peer.symbol} className="ml-1 text-2xs tabular-nums text-muted">{symbolCode(peer.symbol)}</span>
+                  <MarketMark symbol={peer.symbol} className="ml-1" />
                 </Link>
                 <SignedNumber value={peer.value} unit="percent" signed />
               </li>
@@ -360,11 +363,6 @@ function IndustryBlock({ symbol, industry }: { symbol: string; industry: TaiwanI
           </ol>
         </div>
       )}
-      <p className="mt-2 text-2xs leading-5 text-muted">
-        第 1 名為數值最高；百分位與名次同向，越高越前面；同值共用名次。可排名的同業少於 3 檔時不給名次。
-        本益比、淨值比與殖利率的同業名次列在上方估值構面。
-        許多中小型股 20 日投信買賣超為 0，會有大量同值共用名次。
-      </p>
     </div>
   )
 }
@@ -385,45 +383,51 @@ function Body({ response }: { response: TaiwanPositioningResponse }) {
           <DimensionBlock key={dimension.id} dimension={dimension} industry={response.industry} />
         ))}
       </div>
-      <p className="text-2xs leading-5 text-muted">
-        百分位越高代表在全市場越前面；本益比、股價淨值比反向計分（越便宜分數越高）。構面分數是可排名指標的平均，
-        等級不超出構面內最好與最差指標的等級。報酬與年增率紅色為正、綠色為負。
-      </p>
       {response.industry && <IndustryBlock symbol={response.symbol} industry={response.industry} />}
     </div>
+  )
+}
+
+function MethodNotes({ response }: { response?: TaiwanPositioningResponse }) {
+  return (
+    <details className="text-2xs text-muted" data-testid="positioning-method">
+      <summary className="cursor-pointer select-none">計算說明</summary>
+      <div className="mt-2 space-y-1 leading-5">
+        <p>
+          今日全市場橫斷面百分位（上市櫃普通股，不含 ETF、TDR
+          {response?.universe_size != null ? `，共 ${response.universe_size.toLocaleString('zh-TW')} 檔` : ''}
+          ），只在記憶體計算，不寫入歷史，請勿用於回測或選股。ROE、營業利益率與月營收年增率取自已存快照：回溯取得，可能為更正後數值。
+        </p>
+        <p>
+          百分位越高代表在全市場越前面；本益比、股價淨值比反向計分（越便宜分數越高）。構面分數是可排名指標的平均，
+          等級不超出構面內最好與最差指標的等級。報酬與年增率紅色為正、綠色為負。
+        </p>
+        {response?.industry?.applicable && (
+          <p>
+            同產業排名第 1 名為數值最高；百分位與名次同向，越高越前面；同值共用名次。可排名的同業少於 3 檔時不給名次。
+            本益比、淨值比與殖利率的同業名次列在估值構面。許多中小型股 20 日投信買賣超為 0，會有大量同值共用名次。
+          </p>
+        )}
+      </div>
+    </details>
   )
 }
 
 export function TaiwanPositioning({ symbol, response, isLoading, isError, isFetching, onRetry }: Props) {
   const current = response?.symbol === symbol ? response : undefined
   return (
-    <section aria-labelledby="taiwan-positioning-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 id="taiwan-positioning-heading" className="text-sm font-medium text-foreground">體質與估值定位</h3>
-          <span className="text-2xs text-muted">目前參考</span>
-        </div>
-        <p className="mt-1 max-w-3xl text-2xs leading-5 text-muted">
-          今日全市場橫斷面百分位（上市櫃普通股，不含 ETF、TDR
-          {current?.universe_size != null ? `，共 ${current.universe_size.toLocaleString('zh-TW')} 檔` : ''}
-          ），只在記憶體計算，不寫入歷史，請勿用於回測或選股。ROE、營業利益率與月營收年增率取自已存快照：回溯取得，可能為更正後數值。
-        </p>
-      </div>
+    <section aria-labelledby="taiwan-positioning-heading" className="space-y-3 rounded-card border border-border bg-surface p-5">
+      <h3 id="taiwan-positioning-heading" className="text-sm font-semibold text-foreground">體質與估值定位</h3>
       {isError ? (
-        <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-muted">
-          <div className="flex items-center gap-2 font-medium text-danger">
+        <div className="text-xs text-muted">
+          <div className="flex items-center gap-2 text-danger">
             <AlertTriangle className="h-4 w-4" />
             定位資料暫時讀取失敗
           </div>
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={isFetching}
-            className="mt-2 flex items-center gap-1.5 rounded-lg border border-border bg-base px-2.5 py-1 text-xs text-muted hover:text-foreground disabled:opacity-60"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} />
+          <Button size="xs" className="mt-2" onClick={onRetry} disabled={isFetching}>
+            <RefreshCw className={cn('h-3 w-3', isFetching && 'animate-spin')} />
             重試
-          </button>
+          </Button>
         </div>
       ) : isLoading || current == null ? (
         <div className="flex min-h-20 items-center justify-center text-xs text-muted" data-testid="positioning-loading">
@@ -433,6 +437,7 @@ export function TaiwanPositioning({ symbol, response, isLoading, isError, isFetc
       ) : (
         <Body response={current} />
       )}
+      {current?.applicable && <MethodNotes response={current} />}
     </section>
   )
 }

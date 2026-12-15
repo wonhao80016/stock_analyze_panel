@@ -1,29 +1,30 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams, useNavigate } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft,
-  RefreshCw,
-  RadioTower,
-  Search,
   AlertTriangle,
-  ShieldAlert,
-  FileText,
-  Loader2,
-  Scale,
-  Star,
-  ChevronDown,
-  History,
+  ArrowLeft,
   BarChart3,
+  ChevronDown,
+  FileText,
+  History,
+  Loader2,
+  RadioTower,
+  RefreshCw,
+  Scale,
+  Search,
+  ShieldAlert,
+  Star,
 } from 'lucide-react'
 import {
   api,
   type ApiError,
-  type TaiwanSearchResult,
   type TaiwanAIStockResearchReport,
   type TaiwanDailyItem,
   type TaiwanInstitutionalHistoryRow,
   type TaiwanMarginHistoryRow,
+  type TaiwanSearchResult,
+  type TaiwanStockDetailResponse,
   type TaiwanStockResearchContext,
 } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
@@ -34,17 +35,18 @@ import { isBenchmarkSymbol } from '@/lib/benchmarks'
 import { SHARES_PER_LOT, formatVolume, useVolumeUnit, volumeUnitLabel, type VolumeUnit } from '@/lib/volumeUnit'
 import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
+import { symbolCode } from '@/components/stock-table/primitives'
 import { Modal } from '@/components/Modal'
 import { RuleEditor } from '@/components/monitor/RuleEditor'
 import { conditionSummary } from '@/components/monitor/GenericRulesList'
 import { EChartsCandlestick, type OHLC } from '@/components/EChartsCandlestick'
 import { VolumeUnitToggle } from '@/components/VolumeUnitToggle'
-import { TaiwanReferenceData } from '@/components/taiwan/TaiwanReferenceData'
+import { TaiwanReferenceData, type ReferenceCoverage } from '@/components/taiwan/TaiwanReferenceData'
 import { TaiwanQuarterlyFinancials } from '@/components/taiwan/TaiwanQuarterlyFinancials'
 import { TaiwanMonthlyRevenue } from '@/components/taiwan/TaiwanMonthlyRevenue'
 import { TaiwanCurrentSignals } from '@/components/taiwan/TaiwanCurrentSignals'
 import { TaiwanPositioning } from '@/components/taiwan/TaiwanPositioning'
-import { DataQualityBadge, formatQuoteSource } from '@/components/taiwan/TaiwanDataQuality'
+import { DataQualityBadge } from '@/components/taiwan/TaiwanDataQuality'
 import { WatchlistAddMenu } from '@/components/WatchlistAddMenu'
 import { useSafeBack } from '@/lib/useSafeBack'
 import { taipeiSessionOpen, useMinuteClock } from '@/lib/taipeiSession'
@@ -65,6 +67,19 @@ const RANGE_OPTIONS = [
 const DEFAULT_RANGE_DAYS = 126
 const DETAIL_REFRESH_MS = 10_000
 const PUBLICATION_POLL_MS = 60_000
+
+type TabId = 'chart' | 'fundamentals' | 'signals' | 'research'
+
+const TAB_LABELS: Record<TabId, string> = {
+  chart: '走勢',
+  fundamentals: '基本面',
+  signals: '訊號',
+  research: '監控與研究',
+}
+
+const VALUATION_METRICS = ['pe', 'pb', 'dividend_yield']
+
+const LINK_BUTTON = 'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-btn border border-border bg-elevated px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-border/60'
 
 /** Reloads the detail when a post-close run publishes bars or chip data, since polling stops after the close. */
 function useDetailPublicationRefresh(symbol: string) {
@@ -110,6 +125,8 @@ const formatVolumeFull = (shares: number | null | undefined, unit: VolumeUnit): 
   const value = unit === 'lots' ? Math.round(shares / SHARES_PER_LOT) : shares
   return `${(Object.is(value, -0) ? 0 : value).toLocaleString('en-US')}${volumeUnitLabel(unit)}`
 }
+
+const formatPrice = (value: number | null | undefined) => (value != null ? value.toFixed(2) : '--')
 
 export const signColorClass = (v: number | null | undefined) => {
   if (v == null || Number.isNaN(v) || v === 0) return 'text-muted'
@@ -163,27 +180,44 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
   const { symbol: routeSymbol } = useParams<{ symbol: string }>()
   const navigate = useNavigate()
   const qc = useQueryClient()
-  // DAILY_USE_CORE_UX_FIXES (P1-2): 個股詳細頁可從監控中心/台股選股/自選股/
-  // StockPreview 等多處進入, 不再固定寫死「返回即時監控」→ /monitor。優先用
-  // 瀏覽器站內 history back; 直接輸入網址等沒有可信站內來源時, 回退到台股選股
-  // (最常見的個股研究起點)。
   const goBack = useSafeBack('/taiwan-screener')
+  const tabIdBase = useId()
 
   const rawSymbol = embeddedSymbol || routeSymbol || '2330.TWSE'
   const symbol = rawSymbol.toUpperCase()
-  // 指數只有日K/分時, 個股專屬端點 (即時資料/研究脈絡) 對它回 404。
+  // Indices only have daily and intraday bars; the stock-only endpoints answer 404 for them.
   const isIndex = isBenchmarkSymbol(symbol)
+
+  // An embedded index has no chart, order book or chips here, so its 走勢 tab would be empty.
+  const tabs: TabId[] = isIndex
+    ? (embedded ? ['research'] : ['chart', 'research'])
+    : ['chart', 'fundamentals', 'signals', 'research']
+  const [searchParams, setSearchParams] = useSearchParams()
+  // The embedded page lives inside another page's URL, so it keeps its tab in local state.
+  const [localTab, setLocalTab] = useState<TabId>('chart')
+  const requestedTab = embedded ? localTab : (searchParams.get('tab') as TabId | null)
+  const activeTab: TabId = requestedTab && tabs.includes(requestedTab) ? requestedTab : tabs[0]
+  const selectTab = (tab: TabId) => {
+    if (embedded) {
+      setLocalTab(tab)
+      return
+    }
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      if (tab === tabs[0]) next.delete('tab')
+      else next.set('tab', tab)
+      return next
+    }, { replace: true })
+  }
 
   const [selectedRange, setSelectedRange] = useState<number>(DEFAULT_RANGE_DAYS)
   const [isRuleEditorOpen, setIsRuleEditorOpen] = useState<boolean>(false)
-  const [volumeUnit, setVolumeUnit] = useVolumeUnit()
+  const [volumeUnit] = useVolumeUnit()
   const [historyModalType, setHistoryModalType] = useState<'institutional' | 'margin' | null>(null)
 
-  // Search state inside stock detail
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
 
-  // Query search results
   const searchQueryResult = useQuery({
     queryKey: QK.taiwanSearch(searchQuery),
     queryFn: () => api.taiwanSearch(searchQuery, 10),
@@ -191,8 +225,6 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
     staleTime: 60_000,
   })
 
-  // Phase 8C-A: 加入自選 — 與 StockPreviewDialog.tsx 相同的 query/mutation 慣例,
-  // 補齊本頁原本缺少的自選動作 (與已存在的「加入比較」「新增監控」看齊)。
   const watchlist = useQuery({
     queryKey: QK.watchlist,
     queryFn: api.watchlistList,
@@ -210,7 +242,6 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
   const sessionClock = useMinuteClock()
   useDetailPublicationRefresh(symbol)
 
-  // Query unified stock detail
   const detailQuery = useQuery({
     queryKey: QK.taiwanStockDetail(symbol, selectedRange),
     // Only a refresh over data already shown stays quiet; the page shows that failure itself.
@@ -222,59 +253,66 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
         : false,
   })
 
+  const data = detailQuery.data
+  const instrumentType = data?.identity?.instrument_type
+  const isEtf = instrumentType === 'etf'
+  const fundamentalsActive = activeTab === 'fundamentals'
+  const signalsActive = activeTab === 'signals'
+  const researchActive = activeTab === 'research'
+  const hasCompanyFinancials = data != null && !isEtf
+
   const currentDataQuery = useQuery({
     queryKey: QK.taiwanCurrentData(symbol),
     queryFn: () => api.taiwanCurrentData(symbol),
     staleTime: 5 * 60_000,
-    enabled: !isIndex,
+    enabled: !isIndex && fundamentalsActive,
   })
 
   const quarterlyQuery = useQuery({
     queryKey: QK.taiwanQuarterlyFinancials(symbol),
     queryFn: () => api.taiwanQuarterlyFinancials(symbol),
     staleTime: 5 * 60_000,
-    enabled: !isIndex,
+    enabled: !isIndex && fundamentalsActive && hasCompanyFinancials,
   })
 
   const monthlyRevenueQuery = useQuery({
     queryKey: QK.taiwanMonthlyRevenue(symbol),
     queryFn: () => api.taiwanMonthlyRevenue(symbol),
     staleTime: 5 * 60_000,
-    enabled: !isIndex,
+    enabled: !isIndex && fundamentalsActive && hasCompanyFinancials,
   })
 
   const currentSignalsQuery = useQuery({
     queryKey: QK.taiwanCurrentSignals(symbol),
     queryFn: () => api.taiwanCurrentSignals(symbol),
     staleTime: 5 * 60_000,
-    enabled: !isIndex,
+    enabled: !isIndex && signalsActive,
   })
 
   const signalStatsQuery = useQuery({
     queryKey: QK.taiwanSignalStats(symbol),
     queryFn: () => api.taiwanSignalStats(symbol),
     staleTime: 5 * 60_000,
-    enabled: !isIndex,
+    enabled: !isIndex && signalsActive,
   })
 
   // Only ordinary stocks are ranked; an ETF or index page never asks.
-  const isStockListing = !isIndex && detailQuery.data?.identity?.instrument_type === 'stock'
+  const isStockListing = !isIndex && instrumentType === 'stock'
   const positioningQuery = useQuery({
     queryKey: QK.taiwanPositioning(symbol),
     queryFn: () => api.taiwanPositioning(symbol),
     staleTime: 5 * 60_000,
-    enabled: isStockListing,
+    enabled: isStockListing && fundamentalsActive,
   })
 
-  // Phase 7C: Structured Research Context Query
   const researchQuery = useQuery({
     queryKey: ['taiwanStockResearchContext', symbol],
     queryFn: () => api.taiwanStockResearchContext(symbol),
     staleTime: 5 * 60_000,
-    enabled: !isIndex,
+    enabled: !isIndex && researchActive,
   })
 
-  // Phase 7E: Grounded AI Stock Research Report state (MANUAL ONLY, NEVER AUTO-TRIGGER)
+  // The report is generated only on an explicit click and is never requested automatically.
   const [aiReport, setAiReport] = useState<TaiwanAIStockResearchReport | null>(null)
   const [isAiLoading, setIsAiLoading] = useState<boolean>(false)
   const [aiError, setAiError] = useState<string | null>(null)
@@ -311,79 +349,80 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
     }
   }
 
-  const data = detailQuery.data
   const isLoading = detailQuery.isLoading
   const isError = detailQuery.isError
   const detailError = detailQuery.error
   const detailStatus = (detailError as Partial<ApiError> | null)?.status
   const isInvalidSymbol = detailStatus === 400 || detailStatus === 422
-  const backtestAssetType = data?.identity?.instrument_type === 'stock' || data?.identity?.instrument_type === 'etf'
-    ? data.identity.instrument_type
-    : null
+  const backtestAssetType = instrumentType === 'stock' || instrumentType === 'etf' ? instrumentType : null
 
-  // Format K-line rows for EChartsCandlestick
   const ohlcRows: OHLC[] = useMemo(
     () => dailyRowsToOHLC(data?.daily_history?.rows ?? []),
     [data?.daily_history?.rows],
   )
 
-  // Price movement classes
-  const isUp = (data?.realtime?.change || 0) > 0
-  const isDown = (data?.realtime?.change || 0) < 0
-  const priceColor = isUp ? 'text-bull' : isDown ? 'text-bear' : 'text-foreground'
-  const sign = isUp ? '+' : ''
-  const prevClose = data?.realtime?.prev_close
-  const levelColor = (price: number) => (prevClose ? signColorClass(price - prevClose) : 'text-foreground')
-
   const formatVol = (shares: number | null | undefined) => formatVolume(shares, volumeUnit)
+
+  const positioningCurrent = positioningQuery.data?.symbol === symbol ? positioningQuery.data : undefined
+  const monthlyCurrent = monthlyRevenueQuery.data?.symbol === symbol ? monthlyRevenueQuery.data : undefined
+  const quarterlyCurrent = quarterlyQuery.data?.symbol === symbol ? quarterlyQuery.data : undefined
+  const coverage: ReferenceCoverage = {
+    revenueMonths: monthlyCurrent?.months.filter(m => m.revenue != null).map(m => m.period),
+    quarterEnds: quarterlyCurrent?.quarters.filter(q => q.cumulative.revenue != null).map(q => q.period_end),
+    valuation: (isStockListing && positioningQuery.isLoading) || Boolean(
+      positioningCurrent?.applicable && positioningCurrent.dimensions.some(
+        d => d.id === 'valuation' && VALUATION_METRICS.every(id => d.metrics.some(m => m.id === id)),
+      ),
+    ),
+  }
+
+  const openRuleEditor = embedded ? onCreateRule : () => setIsRuleEditorOpen(true)
+
+  const refreshFundamentals = () => {
+    // refetch() ignores `enabled`, so each call repeats that query's own guard.
+    void currentDataQuery.refetch()
+    if (hasCompanyFinancials) {
+      void quarterlyQuery.refetch()
+      void monthlyRevenueQuery.refetch()
+    }
+    if (isStockListing) void positioningQuery.refetch()
+  }
+  const fundamentalsFetching = currentDataQuery.isFetching || quarterlyQuery.isFetching
+    || monthlyRevenueQuery.isFetching || positioningQuery.isFetching
 
   return (
     <div className={cn('flex flex-col bg-base text-foreground', embedded ? 'pb-4' : 'min-h-screen pb-12')}>
-      {/* 頂部導航列與搜尋 */}
       {!embedded && (
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5">
-        <div className="flex items-center gap-3">
-          <Button size="sm" onClick={goBack}>
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>返回</span>
-          </Button>
-          <div className="h-4 w-px bg-border" />
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-medium text-accent">{symbol}</span>
-            <span className="text-sm font-semibold">{data?.identity?.name || '--'}</span>
-            <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs font-mono text-muted">
-              {data?.identity?.exchange === 'TPEX' ? '上櫃' : '上市'}
-            </span>
-            <span className="rounded bg-accent/10 px-1.5 py-0.5 text-3xs font-medium text-accent">
-              {data?.identity?.instrument_type === 'etf' ? 'ETF' : '股票'}
-            </span>
-            {/* Phase 8C-A fix: ⭐ 主按鈕 1 click 直接加入未分組(canonical group_id=null,
-                與既有「未分組」選項相同 backend 語意), 選特定分組改為旁邊小 chevron
-                觸發既有 WatchlistAddMenu, quick-add 不再彈選單。已加自選時顯示狀態,
-                可切換移出。 */}
+        <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-6 py-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={goBack}>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>返回</span>
+            </Button>
+            <div className="h-4 w-px bg-border" />
             {inWatchlist ? (
-              <button
-                type="button"
+              <Button
+                size="sm"
                 onClick={() => toggleWatchlist.mutate({ action: 'remove' })}
                 disabled={toggleWatchlist.isPending}
                 title="移出自選"
                 aria-label={`將 ${symbol} 移出自選`}
-                className="flex items-center gap-1 rounded-lg border border-accent/50 bg-base px-1.5 py-0.5 text-3xs font-medium text-accent transition-colors cursor-pointer disabled:opacity-50"
+                className="text-accent"
               >
-                <Star className="h-3 w-3 fill-current" />
+                <Star className="h-3.5 w-3.5 fill-current" />
                 已加自選
-              </button>
+              </Button>
             ) : (
-              <div className="flex items-center rounded-lg border border-border/60 bg-base overflow-hidden">
+              <div className="flex items-center overflow-hidden rounded-btn border border-border bg-elevated">
                 <button
                   type="button"
                   onClick={() => toggleWatchlist.mutate({ action: 'add' })}
                   disabled={toggleWatchlist.isPending}
                   title="加入自選"
                   aria-label={`將 ${symbol} 加入自選`}
-                  className="flex items-center gap-1 px-1.5 py-0.5 text-3xs font-medium text-muted hover:text-accent transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex h-7 items-center gap-1.5 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-border/60 disabled:opacity-50"
                 >
-                  <Star className="h-3 w-3" />
+                  <Star className="h-3.5 w-3.5" />
                   加入自選
                 </button>
                 <WatchlistAddMenu
@@ -391,138 +430,135 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
                   disabled={toggleWatchlist.isPending}
                   title="選擇分組加入自選"
                   ariaLabel={`選擇分組將 ${symbol} 加入自選`}
-                  triggerClassName="flex items-center px-1 py-0.5 border-l border-border/60 text-muted hover:text-accent transition-colors cursor-pointer disabled:opacity-50"
+                  triggerClassName="flex h-7 items-center border-l border-border px-1.5 text-muted transition-colors hover:bg-border/60 hover:text-foreground disabled:opacity-50"
                 >
-                  <ChevronDown className="h-3 w-3" />
+                  <ChevronDown className="h-3.5 w-3.5" />
                 </WatchlistAddMenu>
               </div>
             )}
-            <button
+            <Button
+              size="sm"
               onClick={() => {
                 const merged = addToCompareList(loadLastCompareSymbols(), symbol)
                 if (merged) navigate(`/stocks/compare?symbols=${encodeURIComponent(merged.join(','))}`)
               }}
               title="加入多標的比較"
-              className="flex items-center gap-1 rounded-lg border border-border/60 bg-base px-1.5 py-0.5 text-3xs font-medium text-muted hover:border-accent/50 hover:text-accent transition-colors cursor-pointer"
             >
-              <Scale className="h-3 w-3" />
+              <Scale className="h-3.5 w-3.5" />
               加入比較
-            </button>
+            </Button>
             {!isIndex && backtestAssetType && (
               <Link
-                to={`/backtest?${new URLSearchParams({
-                  symbol,
-                  asset_type: backtestAssetType,
-                })}`}
-                className="flex items-center gap-1 rounded-lg border border-border/60 bg-base px-1.5 py-0.5 text-3xs font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
+                to={`/backtest?${new URLSearchParams({ symbol, asset_type: backtestAssetType })}`}
+                className={LINK_BUTTON}
               >
-                <BarChart3 className="h-3 w-3" />
+                <BarChart3 className="h-3.5 w-3.5" />
                 回測
               </Link>
             )}
-          </div>
-        </div>
-
-        {/* 搜尋列 */}
-        <div className="relative flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => {
-                setSearchQuery(e.target.value)
-                setIsSearchOpen(true)
-              }}
-              onFocus={() => setIsSearchOpen(true)}
-              placeholder="搜尋台股代號或名稱..."
-              className="w-48 sm:w-64 rounded-lg border border-border bg-base pl-8 pr-3 py-1 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-            />
+            <Button variant="primary" size="sm" onClick={() => setIsRuleEditorOpen(true)}>
+              <RadioTower className="h-3.5 w-3.5" />
+              建立監控規則
+            </Button>
           </div>
 
-          {/* 搜尋結果下拉選單 */}
-          {isSearchOpen && searchQuery.trim() && (
-            <div className="absolute top-full right-0 mt-1.5 w-72 max-h-80 overflow-y-auto rounded-xl border border-border bg-elevated p-1.5 shadow-2xl z-50">
-              <div className="flex items-center justify-between px-2 py-1 text-2xs font-medium text-muted border-b border-border/50">
-                <span>搜尋結果</span>
-                <button
-                  onClick={() => setIsSearchOpen(false)}
-                  className="text-3xs hover:text-foreground cursor-pointer"
-                >
-                  關閉
-                </button>
-              </div>
-              {searchQueryResult.isLoading && (
-                <div className="p-4 text-center text-xs text-muted">搜尋中...</div>
-              )}
-              {searchQueryResult.data?.results?.length === 0 && (
-                <div className="p-4 text-center text-xs text-muted">查無符合標的</div>
-              )}
-              {searchQueryResult.data?.results?.map((item: TaiwanSearchResult) => (
-                <button
-                  key={item.symbol}
-                  onClick={() => {
-                    setIsSearchOpen(false)
-                    setSearchQuery('')
-                    navigate(`/stocks/${item.symbol}`)
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg p-2 text-left hover:bg-surface transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-medium text-accent">{item.symbol}</span>
-                    <span className="text-xs font-medium text-foreground">{item.name}</span>
-                  </div>
-                  <span className="text-3xs text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
-                </button>
-              ))}
+          <div className="relative flex items-center gap-2">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => {
+                  setSearchQuery(e.target.value)
+                  setIsSearchOpen(true)
+                }}
+                onFocus={() => setIsSearchOpen(true)}
+                placeholder="搜尋台股代號或名稱"
+                aria-label="搜尋台股代號或名稱"
+                className="h-7 w-48 rounded-input border border-border bg-base pl-8 pr-3 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent sm:w-64"
+              />
             </div>
-          )}
 
-          <button
-            onClick={() => {
-              detailQuery.refetch()
-              // refetch() ignores `enabled`, so guarding here keeps indices from
-              // re-hitting the stock-only endpoint.
-              if (!isIndex) currentDataQuery.refetch()
-            }}
-            disabled={detailQuery.isFetching || currentDataQuery.isFetching}
-            className="flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1 text-xs text-muted hover:text-foreground cursor-pointer transition-colors"
-            title="手動重新整理"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', (detailQuery.isFetching || currentDataQuery.isFetching) && 'animate-spin')} />
-          </button>
+            {isSearchOpen && searchQuery.trim() && (
+              <div className="absolute right-0 top-full z-50 mt-1.5 max-h-80 w-72 overflow-y-auto rounded-card border border-border bg-elevated p-1.5 shadow-lg">
+                <div className="flex items-center justify-between border-b border-border/50 px-2 py-1 text-2xs text-muted">
+                  <span>搜尋結果</span>
+                  <button type="button" onClick={() => setIsSearchOpen(false)} className="text-3xs hover:text-foreground">
+                    關閉
+                  </button>
+                </div>
+                {searchQueryResult.isLoading && (
+                  <div className="p-4 text-center text-xs text-muted">搜尋中...</div>
+                )}
+                {searchQueryResult.data?.results?.length === 0 && (
+                  <div className="p-4 text-center text-xs text-muted">查無符合標的</div>
+                )}
+                {searchQueryResult.data?.results?.map((item: TaiwanSearchResult) => (
+                  <button
+                    type="button"
+                    key={item.symbol}
+                    onClick={() => {
+                      setIsSearchOpen(false)
+                      setSearchQuery('')
+                      navigate(`/stocks/${item.symbol}`)
+                    }}
+                    className="flex w-full items-center justify-between rounded-btn p-2 text-left transition-colors hover:bg-surface"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span title={item.symbol} className="font-mono text-xs text-accent">{symbolCode(item.symbol)}</span>
+                      <span className="text-xs text-foreground">{item.name}</span>
+                    </span>
+                    <span className="text-3xs text-muted">{item.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                detailQuery.refetch()
+                // refetch() ignores `enabled`, so only the open tab's official data is reloaded.
+                if (!isIndex && fundamentalsActive) currentDataQuery.refetch()
+              }}
+              disabled={detailQuery.isFetching || currentDataQuery.isFetching}
+              title="手動重新整理"
+              aria-label="手動重新整理"
+            >
+              <RefreshCw className={cn('h-3.5 w-3.5', (detailQuery.isFetching || currentDataQuery.isFetching) && 'animate-spin')} />
+            </Button>
+          </div>
         </div>
-      </div>
       )}
 
-      {/* 載入與錯誤處理 */}
       {isLoading && (
         <div className="flex flex-1 items-center justify-center p-24">
           <div className="flex flex-col items-center gap-3 text-muted">
             <RefreshCw className="h-6 w-6 animate-spin text-accent" />
-            <span className="text-xs">載入 {symbol} 個股研究工作台資料中...</span>
+            <span className="text-xs">載入 {symbolCode(symbol)} 中...</span>
           </div>
         </div>
       )}
 
       {isError && data && (
-        <div className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-1.5 text-2xs text-warning">
+        <div className="mx-4 mt-3 flex items-center gap-2 rounded-btn border border-warning/30 bg-warning/10 px-3 py-1.5 text-2xs text-warning">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>最新資料更新失敗，目前顯示上次成功取得的資料。</span>
-          <button onClick={() => detailQuery.refetch()} className="ml-auto underline cursor-pointer">
+          <span>最新資料更新失敗，目前顯示上次成功取得的資料</span>
+          <button type="button" onClick={() => detailQuery.refetch()} className="ml-auto underline">
             重試
           </button>
         </div>
       )}
 
       {isError && !data && (
-        <div className="m-6 rounded-xl border border-danger/30 bg-danger/10 p-6 text-center">
-          <AlertTriangle className="mx-auto h-8 w-8 text-danger mb-2" />
+        <div className="m-6 rounded-card border border-border bg-surface p-6 text-center">
+          <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-danger" />
           <h3 className="text-sm font-medium text-danger">個股資料載入失敗</h3>
-          <p className="text-xs text-muted mt-1">
+          <p className="mt-1 text-xs text-muted">
             {isInvalidSymbol
-              ? '請確認標的代碼是否為標準台股規範 (如 2330.TWSE, 8069.TPEX)。'
-              : detailError?.message || '後端暫時無法提供個股資料，請稍後重試。'}
+              ? '請確認標的代碼是否為標準台股規範（如 2330.TWSE、8069.TPEX）'
+              : detailError?.message || '後端暫時無法提供個股資料，請稍後重試'}
           </p>
           <Button variant="primary" size="sm" onClick={() => detailQuery.refetch()} className="mt-4">
             重試連線
@@ -531,783 +567,176 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
       )}
 
       {data && !isLoading && (
-        <div className="px-4 py-4 space-y-4 max-w-7xl mx-auto w-full">
-          {/* 未支援標的提示列 (例如權證/ETN) */}
+        <div className={cn('w-full space-y-4 py-4', embedded ? 'mx-auto max-w-7xl px-4' : 'px-6')}>
           {!data.identity.is_supported && (
-            <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-xs text-warning">
+            <div className="flex items-center gap-2 rounded-card border border-warning/40 bg-warning/10 px-4 py-2 text-xs text-warning">
               <ShieldAlert className="h-4 w-4 shrink-0" />
-              <span>本標的為權證、衍生品或未支援監控之標的，僅提供基本身份資訊與參考報價。</span>
+              <span>權證、衍生品或未支援監控的標的，僅提供基本資訊與參考報價</span>
             </div>
           )}
 
-          {/* Without the chart the dialog has room to sit the header beside the order book. */}
-          <div className={cn(embedded ? 'grid grid-cols-1 lg:grid-cols-3 gap-4' : 'space-y-4')}>
+          <QuoteHeader
+            data={data}
+            isIndex={isIndex}
+            formatVol={formatVol}
+            onCreateRule={embedded ? onCreateRule : undefined}
+          />
 
-          {/* 區塊 1: 核心即時報價、身分與漲跌幅限制 Header */}
-          <div className={cn('rounded-card border border-border bg-surface p-5', embedded && 'lg:col-span-2')}>
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              {/* 左側: 名稱、代號、價格 */}
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-semibold tracking-tight text-foreground">{data.identity.name}</h1>
-                  <span className="font-mono text-sm font-semibold text-accent">{data.symbol}</span>
-                  <span className="rounded bg-elevated px-2 py-0.5 text-xs font-mono text-muted">
-                    {data.identity.exchange === 'TPEX' ? 'TPEx 上櫃' : 'TWSE 上市'}
-                  </span>
-                  {data.identity.industry && (
-                    <span className="rounded bg-surface px-2 py-0.5 text-xs text-muted border border-border">
-                      {data.identity.industry}
-                    </span>
-                  )}
-                  {data.identity.security_class === 'tdr' && (
-                    <span className="rounded bg-surface px-2 py-0.5 text-xs text-muted border border-border">
-                      存託憑證
-                    </span>
-                  )}
-                  {data.identity.etf_category && (
-                    <span className="rounded bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent border border-accent/30">
-                      ETF · {etfCategoryLabel(data.identity.etf_category)}
-                    </span>
-                  )}
-                </div>
+          <DetailTabs tabs={tabs} active={activeTab} onSelect={selectTab} idBase={tabIdBase} />
 
-                {/* 核心價格數字 */}
-                <div className="mt-3 flex items-baseline gap-3">
-                  <span className={cn('text-3xl font-mono font-semibold tracking-tight', priceColor)}>
-                    {data.realtime.last_price != null ? data.realtime.last_price.toFixed(2) : '--'}
-                  </span>
-                  {data.realtime.change != null && (
-                    <div className={cn('flex items-center gap-1 text-sm font-mono font-semibold', priceColor)}>
-                      <span>{sign}{data.realtime.change.toFixed(2)}</span>
-                      <span>({sign}{data.realtime.change_pct?.toFixed(2)}%)</span>
-                    </div>
+          <div
+            role="tabpanel"
+            id={`${tabIdBase}-panel-${activeTab}`}
+            aria-labelledby={`${tabIdBase}-tab-${activeTab}`}
+            className="space-y-4"
+          >
+            {activeTab === 'chart' && (
+              <>
+                <div className={cn('grid grid-cols-1 gap-4', !isIndex && 'lg:grid-cols-3')}>
+                  {!embedded && (
+                    <Card
+                      className={cn(!isIndex && 'lg:col-span-2')}
+                      title={isIndex ? '歷史日 K 線' : '歷史日 K 線與成交量'}
+                      description={data.daily_history.meta?.trade_date ? (
+                        <span className="font-mono text-2xs tabular-nums">資料截至 {data.daily_history.meta.trade_date}</span>
+                      ) : undefined}
+                      actions={
+                        <div role="group" aria-label="K 線期間" className="flex items-center gap-0.5 rounded-btn border border-border bg-base p-0.5">
+                          {RANGE_OPTIONS.map(opt => (
+                            <button
+                              type="button"
+                              key={opt.days}
+                              aria-pressed={selectedRange === opt.days}
+                              onClick={() => setSelectedRange(opt.days)}
+                              className={cn(
+                                'rounded-md px-2 py-0.5 text-xs transition-colors',
+                                selectedRange === opt.days
+                                  ? 'bg-accent text-accent-fg'
+                                  : 'text-muted hover:text-foreground',
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      }
+                    >
+                      {ohlcRows.length > 0 ? (
+                        <div className="w-full" style={{ height: isIndex ? INDEX_CHART_HEIGHT : DAILY_CHART_HEIGHT }}>
+                          <EChartsCandlestick
+                            data={ohlcRows}
+                            height={isIndex ? INDEX_CHART_HEIGHT : DAILY_CHART_HEIGHT}
+                            showMA={true}
+                            activeIndicators={isIndex ? INDEX_DAILY_INDICATORS : STOCK_DAILY_INDICATORS}
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex h-[400px] items-center justify-center rounded-card border border-dashed border-border text-xs text-muted">
+                          暫無歷史 K 線資料
+                        </div>
+                      )}
+                    </Card>
                   )}
-                  {/* Data Freshness & Source Labels batch: 原本此徽章比對
-                      meta.status === 'official_snapshot'，但 backend
-                      _aggregate_realtime() 實際只會產生 "available"/"stale"
-                      兩種 status（見 detail_service.py），該比對永遠不成立，
-                      導致無論真實新鮮度為何都固定顯示「近即時行情」——與下方
-                      footer 的「⚠️ 資料已過期」互相矛盾。改用與 Watchlist /
-                      Monitor 共用的同一套判斷與用語。 */}
-                  <DataQualityBadge meta={data.realtime.meta} quoteTime={data.realtime.quote_time} />
-                </div>
-              </div>
 
-              {/* 右側: 漲跌幅限制卡片與市場基準 */}
-              <div className="flex flex-wrap items-center gap-3">
-                {/* 漲跌幅卡片 */}
-                <div className="flex flex-col rounded-xl border border-border/80 bg-base p-2.5 min-w-[140px]">
-                  <span className="text-3xs font-medium text-muted">漲跌幅限制規則</span>
-                  <span className="text-xs font-medium text-foreground mt-0.5">
-                    {data.price_limit.rule_type}
-                  </span>
-                  {!data.price_limit.is_no_limit && data.identity.instrument_type !== 'index' && (
-                    <div className="mt-1 flex items-center justify-between text-2xs font-mono">
-                      <span className="text-bull">漲停 {data.price_limit.limit_up?.toFixed(2) || '--'}</span>
-                      <span className="text-bear">跌停 {data.price_limit.limit_down?.toFixed(2) || '--'}</span>
-                    </div>
-                  )}
-                  {data.price_limit.is_no_limit && (
-                    <span className="mt-1 text-3xs text-muted">此標的無漲跌幅限制</span>
+                  {!isIndex && <OrderBook data={data} formatVol={formatVol} />}
+
+                  {embedded && instrumentType !== 'index' && (
+                    <ChipCard data={data} formatVol={formatVol} onHistory={setHistoryModalType} className="lg:col-span-2" />
                   )}
                 </div>
 
-                {/* 市場基準 Context 卡片 */}
-                <div className="flex flex-col rounded-xl border border-border/80 bg-base p-2.5 min-w-[140px]">
-                  <span className="text-3xs font-medium text-muted">所屬大盤基準</span>
-                  <span className="text-xs font-medium text-foreground mt-0.5">
-                    {data.market_context.benchmark_name} ({data.market_context.benchmark_symbol})
-                  </span>
-                  <div className="mt-1 flex items-center justify-between text-2xs font-mono">
-                    <span>{data.market_context.close?.toFixed(2) || '--'}</span>
-                    <span className={signColorClass(data.market_context.change_pct)}>
-                      {data.market_context.change_pct != null
-                        ? `${signPrefix(data.market_context.change_pct)}${data.market_context.change_pct.toFixed(2)}%`
-                        : '--'}
-                    </span>
-                  </div>
-                  {data.market_context.meta?.trade_date && (
-                    <span className="mt-0.5 text-3xs text-muted font-mono">{data.market_context.meta.trade_date}</span>
-                  )}
-                  {data.market_context.meta?.is_stale && (
-                    <span className="text-3xs text-warning">非最新交易日</span>
-                  )}
-                </div>
-
-                {/* Embedded mode delegates to the host so no modal opens inside the dialog. */}
-                <div className="flex flex-col gap-1.5">
-                  <Button variant="primary" size="sm" onClick={() => (embedded ? onCreateRule?.() : setIsRuleEditorOpen(true))}>
-                    <RadioTower className="h-3.5 w-3.5" />
-                    <span>建立監控規則</span>
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* 即時盤面數值 (昨收、開、高、低、成交量、金額) */}
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-3 border-t border-border/60 text-xs">
-              <div>
-                <span className="text-muted text-2xs">昨收</span>
-                <p className="font-mono font-medium mt-0.5">{data.realtime.prev_close?.toFixed(2) || '--'}</p>
-              </div>
-              <div>
-                <span className="text-muted text-2xs">今開</span>
-                <p className="font-mono font-medium mt-0.5">{data.realtime.open?.toFixed(2) || '--'}</p>
-              </div>
-              <div>
-                <span className="text-muted text-2xs">最高</span>
-                <p className={cn('font-mono font-medium mt-0.5', data.realtime.high != null && levelColor(data.realtime.high))}>{data.realtime.high?.toFixed(2) || '--'}</p>
-              </div>
-              <div>
-                <span className="text-muted text-2xs">最低</span>
-                <p className={cn('font-mono font-medium mt-0.5', data.realtime.low != null && levelColor(data.realtime.low))}>{data.realtime.low?.toFixed(2) || '--'}</p>
-              </div>
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted text-2xs">成交量</span>
-                  <button
-                    onClick={() => setVolumeUnit(volumeUnit === 'lots' ? 'shares' : 'lots')}
-                    className="text-3xs text-accent hover:underline cursor-pointer"
-                  >
-                    {volumeUnit === 'lots' ? '張' : '股'}
-                  </button>
-                </div>
-                <p className="font-mono font-medium mt-0.5">{formatVol(data.realtime.volume)}</p>
-              </div>
-              <div>
-                <span className="text-muted text-2xs">行情時間</span>
-                <p className="font-mono text-2xs mt-0.5 truncate text-muted" title={data.realtime.quote_time || ''}>
-                  {data.realtime.quote_time ? data.realtime.quote_time.split('T')[1]?.slice(0, 8) : '--'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* 區塊 2: K 線圖表與五檔盤口 (兩欄佈局) */}
-          <div className={cn(embedded ? 'contents' : 'grid gap-4 grid-cols-1 lg:grid-cols-3')}>
-            {/* 左側 2 欄: K 線圖表 — the dialog keeps its own chart, so it is dropped here */}
-            {!embedded && (
-            <Card
-              className="lg:col-span-2"
-              title={isIndex ? '歷史日 K 線' : '歷史日 K 線與成交量'}
-              description={data.daily_history.meta?.trade_date ? (
-                <span className="text-3xs text-muted font-mono">
-                  資料截至 {data.daily_history.meta.trade_date}
-                </span>
-              ) : undefined}
-              actions={
-                <>
-                  {!isIndex && ohlcRows.length > 0 && <VolumeUnitToggle />}
-                  {/* 範圍按鈕 */}
-                  <div className="flex items-center gap-1 rounded-lg bg-base p-1 border border-border">
-                    {RANGE_OPTIONS.map(opt => (
-                      <button
-                        key={opt.days}
-                        onClick={() => setSelectedRange(opt.days)}
-                        className={cn(
-                          'rounded-md px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer',
-                          selectedRange === opt.days
-                            ? 'bg-accent text-accent-fg shadow-xs'
-                            : 'text-muted hover:text-foreground'
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              }
-            >
-              {/* K 線圖表主體 */}
-              {ohlcRows.length > 0 ? (
-                <div className="w-full" style={{ height: isIndex ? INDEX_CHART_HEIGHT : DAILY_CHART_HEIGHT }}>
-                  <EChartsCandlestick
-                    data={ohlcRows}
-                    height={isIndex ? INDEX_CHART_HEIGHT : DAILY_CHART_HEIGHT}
-                    showMA={true}
-                    activeIndicators={isIndex ? INDEX_DAILY_INDICATORS : STOCK_DAILY_INDICATORS}
-                  />
-                </div>
-              ) : (
-                <div className="flex h-[400px] items-center justify-center text-xs text-muted border border-dashed border-border rounded-xl">
-                  暫無歷史 K 線資料
-                </div>
-              )}
-            </Card>
+                {!embedded && instrumentType !== 'index' && (
+                  <ChipCard data={data} formatVol={formatVol} onHistory={setHistoryModalType} />
+                )}
+              </>
             )}
 
-            {/* 右側 1 欄: 五檔即時盤口 */}
-            <div className="rounded-card border border-border bg-surface p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-semibold text-foreground">五檔即時盤口</h3>
-                  <span className="text-3xs text-muted">
-                    單位: {volumeUnit === 'lots' ? '張 (1,000股)' : '股'}
-                  </span>
+            {activeTab === 'fundamentals' && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-2xs text-muted">官方資料，僅供目前參考，不用於歷史回測</p>
+                  <Button size="xs" onClick={refreshFundamentals} disabled={fundamentalsFetching}>
+                    <RefreshCw className={cn('h-3 w-3', fundamentalsFetching && 'animate-spin')} />
+                    更新官方資料
+                  </Button>
                 </div>
-
-                {/* 賣五檔 */}
-                <div className="space-y-1 my-2">
-                  {data.realtime.asks && data.realtime.asks.length > 0 ? (
-                    data.realtime.asks.slice().reverse().map(([price, vol], idx, levels) => (
-                      <div key={`ask-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-bear/5">
-                        <span className="text-muted text-3xs">賣 {levels.length - idx}</span>
-                        <span className={cn('font-semibold', levelColor(price))}>{price.toFixed(2)}</span>
-                        <span className="text-muted">{formatVol(vol)}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center py-4 text-xs text-muted">無賣盤報價</div>
-                  )}
-                </div>
-
-                <div className="h-px bg-border my-2" />
-
-                {/* 買五檔 */}
-                <div className="space-y-1 my-2">
-                  {data.realtime.bids && data.realtime.bids.length > 0 ? (
-                    data.realtime.bids.map(([price, vol], idx) => (
-                      <div key={`bid-${idx}`} className="flex items-center justify-between text-xs font-mono py-0.5 px-2 rounded bg-bull/5">
-                        <span className="text-muted text-3xs">買 {idx + 1}</span>
-                        <span className={cn('font-semibold', levelColor(price))}>{price.toFixed(2)}</span>
-                        <span className="text-muted">{formatVol(vol)}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center py-4 text-xs text-muted">無買盤報價</div>
-                  )}
-                </div>
-              </div>
-
-              {/* 來源與新鮮度 — 來源不再原樣顯示 provider 內部識別碼
-                  (如 "yahoo:chart")，改用與 Watchlist/Monitor 共用的
-                  formatQuoteSource 顯示名稱。 */}
-              <div className="mt-4 pt-3 border-t border-border/60 text-2xs text-muted flex items-center justify-between">
-                <span>來源: {formatQuoteSource(data.realtime.meta?.source)}</span>
-                <span>{data.realtime.meta?.is_stale ? '⚠️ 資料已過期' : '即時更新正常'}</span>
-              </div>
-            </div>
-          </div>
-          </div>
-
-          {/* 區塊 3: 三大法人、融資融券與因子卡片 (指數無籌碼資料, 整段隱藏) */}
-          {data.identity.instrument_type !== 'index' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 1. 三大法人 */}
-            <Card
-              title="三大法人買賣超"
-              actions={
-                <div className="flex items-center gap-1.5">
-                  {data.institutional.meta?.trade_date && (
-                    <span className="text-3xs text-muted font-mono">{data.institutional.meta.trade_date}</span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setHistoryModalType('institutional')}
-                    title="查看三大法人歷史資料"
-                    aria-label="查看三大法人歷史資料"
-                    className="flex items-center justify-center rounded-md p-1 text-muted hover:text-accent hover:bg-base transition-colors cursor-pointer"
-                  >
-                    <History className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              }
-            >
-              {data.institutional.status === 'available' ? (
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted">外資及陸資</span>
-                    <span className={cn('font-mono font-medium', signColorClass(data.institutional.foreign_net))}>
-                      {signPrefix(data.institutional.foreign_net)}
-                      {formatVol(data.institutional.foreign_net)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted">投信基金</span>
-                    <span className={cn('font-mono font-medium', signColorClass(data.institutional.investment_trust_net))}>
-                      {signPrefix(data.institutional.investment_trust_net)}
-                      {formatVol(data.institutional.investment_trust_net)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted">自營商合計</span>
-                    <span className={cn('font-mono font-medium', signColorClass(data.institutional.dealer_net))}>
-                      {signPrefix(data.institutional.dealer_net)}
-                      {formatVol(data.institutional.dealer_net)}
-                    </span>
-                  </div>
-                  <div className="pt-2 border-t border-border flex items-center justify-between">
-                    <span className="font-semibold text-foreground">三大法人合計</span>
-                    <span className={cn('font-mono font-semibold text-sm', signColorClass(data.institutional.total_net))}>
-                      {signPrefix(data.institutional.total_net)}
-                      {formatVol(data.institutional.total_net)}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-8 text-center text-xs text-muted">目前暫無法人買賣超資料</div>
-              )}
-            </Card>
-
-            {/* 2. 融資融券 */}
-            <Card
-              title="融資融券餘額與變化"
-              actions={
-                <div className="flex items-center gap-1.5">
-                  {data.margin.meta?.trade_date && (
-                    <span className="text-3xs text-muted font-mono">{data.margin.meta.trade_date}</span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setHistoryModalType('margin')}
-                    title="查看融資融券歷史資料"
-                    aria-label="查看融資融券歷史資料"
-                    className="flex items-center justify-center rounded-md p-1 text-muted hover:text-accent hover:bg-base transition-colors cursor-pointer"
-                  >
-                    <History className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              }
-            >
-              {data.margin.status === 'available' ? (
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted">融資餘額</span>
-                    <span className="font-mono font-medium">{formatVol(data.margin.margin_balance)}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted">融資增減</span>
-                    <span className={cn('font-mono font-medium', signColorClass(data.margin.margin_change))}>
-                      {signPrefix(data.margin.margin_change)}
-                      {formatVol(data.margin.margin_change)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted">融券餘額</span>
-                    <span className="font-mono font-medium">{formatVol(data.margin.short_balance)}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted">融券增減</span>
-                    <span className={cn('font-mono font-medium', signColorClass(data.margin.short_change))}>
-                      {signPrefix(data.margin.short_change)}
-                      {formatVol(data.margin.short_change)}
-                    </span>
-                  </div>
-                  <div className="pt-2 border-t border-border flex items-center justify-between">
-                    <span className="font-semibold text-foreground">券資比</span>
-                    <span className="font-mono font-semibold text-sm text-accent">
-                      {data.margin.short_margin_ratio != null ? `${data.margin.short_margin_ratio.toFixed(2)}%` : '--'}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-8 text-center text-xs text-muted">目前暫無資券籌碼資料</div>
-              )}
-            </Card>
-
-            {/* 3. 核心量化因子 */}
-            <Card
-              title="核心籌碼滾動因子"
-              actions={<span className="text-3xs text-muted">法人為 5 日累計</span>}
-            >
-              {data.factors.status === 'available' ? (
-                <div className="space-y-2 text-xs">
-                  <div className="rounded-lg bg-base p-2 border border-border/60">
-                    <div className="flex items-center justify-between text-muted text-2xs">
-                      <span>外資 5 日累計</span>
-                      <span>投信 5 日累計</span>
-                    </div>
-                    <div className="flex items-center justify-between font-mono font-medium mt-1">
-                      <span className={signColorClass(data.factors.foreign_net_5d)}>
-                        {formatVol(data.factors.foreign_net_5d)}
-                      </span>
-                      <span className={signColorClass(data.factors.investment_trust_net_5d)}>
-                        {formatVol(data.factors.investment_trust_net_5d)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg bg-base p-2 border border-border/60">
-                    <div className="flex items-center justify-between text-muted text-2xs">
-                      <span>自營商 5 日累計</span>
-                      <span>融資單日增減</span>
-                    </div>
-                    <div className="flex items-center justify-between font-mono font-medium mt-1">
-                      <span className={signColorClass(data.factors.dealer_net_5d)}>
-                        {formatVol(data.factors.dealer_net_5d)}
-                      </span>
-                      <span className={signColorClass(data.factors.margin_balance_change)}>
-                        {formatVol(data.factors.margin_balance_change)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg bg-base p-2 border border-border/60 flex items-center justify-between">
-                    <span className="text-muted text-2xs">當日券資比</span>
-                    <span className="font-mono font-medium text-accent">
-                      {data.factors.short_margin_ratio != null ? `${data.factors.short_margin_ratio.toFixed(2)}%` : '--'}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-8 text-center text-xs text-muted">目前暫無計算完成之因子</div>
-              )}
-            </Card>
-          </div>
-          )}
-
-          {!isIndex && (
-          <TaiwanCurrentSignals
-            symbol={symbol}
-            response={currentSignalsQuery.data}
-            isLoading={currentSignalsQuery.isLoading}
-            isError={currentSignalsQuery.isError}
-            isFetching={currentSignalsQuery.isFetching}
-            onRetry={() => currentSignalsQuery.refetch()}
-            stats={{
-              response: signalStatsQuery.data,
-              isLoading: signalStatsQuery.isLoading,
-              isError: signalStatsQuery.isError,
-              isFetching: signalStatsQuery.isFetching,
-              onRetry: () => signalStatsQuery.refetch(),
-            }}
-          />
-          )}
-
-          {isStockListing && (
-          <TaiwanPositioning
-            symbol={symbol}
-            response={positioningQuery.data}
-            isLoading={positioningQuery.isLoading}
-            isError={positioningQuery.isError}
-            isFetching={positioningQuery.isFetching}
-            onRetry={() => positioningQuery.refetch()}
-          />
-          )}
-
-          {!isIndex && (
-          <TaiwanReferenceData
-            response={currentDataQuery.data}
-            securityClass={data?.identity?.security_class}
-            isLoading={currentDataQuery.isLoading}
-            isError={currentDataQuery.isError}
-            isFetching={currentDataQuery.isFetching}
-            onRetry={() => currentDataQuery.refetch()}
-          />
-          )}
-
-          {!isIndex && (
-          <TaiwanQuarterlyFinancials
-            symbol={symbol}
-            response={quarterlyQuery.data}
-            isLoading={quarterlyQuery.isLoading}
-            isError={quarterlyQuery.isError}
-            isFetching={quarterlyQuery.isFetching}
-            onRetry={() => quarterlyQuery.refetch()}
-          />
-          )}
-
-          {!isIndex && (
-          <TaiwanMonthlyRevenue
-            symbol={symbol}
-            response={monthlyRevenueQuery.data}
-            isLoading={monthlyRevenueQuery.isLoading}
-            isError={monthlyRevenueQuery.isError}
-            isFetching={monthlyRevenueQuery.isFetching}
-            onRetry={() => monthlyRevenueQuery.refetch()}
-          />
-          )}
-
-          {/* 區塊 4: 監控規則與最近警報 */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* 監控規則列表 */}
-            <Card
-              title="標的監控規則"
-              description={
-                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-3xs font-medium text-accent">
-                  {data.monitor_summary.rule_count} 條
-                </span>
-              }
-              actions={embedded ? undefined : (
-                <button
-                  onClick={() => setIsRuleEditorOpen(true)}
-                  className="text-xs text-accent hover:underline cursor-pointer"
-                >
-                  + 新增規則
-                </button>
-              )}
-            >
-              {data.monitor_summary.rules.length > 0 ? (
-                <div className="space-y-2">
-                  {data.monitor_summary.rules.map(r => (
-                    <div key={r.rule_id} className="flex items-center justify-between rounded-xl bg-base p-2.5 border border-border/80 text-xs">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-foreground">{r.name}</span>
-                          <span className={cn('h-2 w-2 rounded-full', r.enabled ? 'bg-accent' : 'bg-muted')} />
-                          {r.scope === 'all' && (
-                            <span className="rounded bg-elevated px-1.5 py-0.5 text-3xs text-muted">全市場</span>
-                          )}
-                        </div>
-                        <p className="text-2xs text-muted mt-0.5">{conditionSummary(r)}</p>
-                      </div>
-                      <span className="text-3xs font-mono uppercase bg-elevated px-2 py-0.5 rounded text-muted">
-                        {r.severity}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-8 text-center text-xs text-muted">
-                  此標的尚未建立任何監控規則，點擊右上角新增。
-                </div>
-              )}
-            </Card>
-
-            {/* 最近警報觸發紀錄 */}
-            <Card
-              title="最近警報事件"
-              actions={<span className="text-3xs text-muted font-mono">近 7 日觸發記錄</span>}
-            >
-              {data.recent_alerts.length > 0 ? (
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {data.recent_alerts.map(a => (
-                    <div key={a.alert_id} className="rounded-xl bg-base p-2.5 border border-border/80 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-foreground">{a.rule_name}</span>
-                        <span className="text-3xs text-muted font-mono" title="台北時間">{formatAlertTime(a.triggered_at)}</span>
-                      </div>
-                      <p className="text-2xs text-muted mt-1">{a.message}</p>
-                      <span className="text-3xs text-muted font-mono">
-                        {`觸發價 ${a.trigger_price != null ? a.trigger_price.toFixed(2) : '--'}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-8 text-center text-xs text-muted">
-                  近期無任何警報觸發記錄。
-                </div>
-              )}
-            </Card>
-
-            {/* 結構化個股研究證據上下文 (Phase 7C) */}
-            {researchQuery.data && (
-              <div className="rounded-card border border-border bg-surface p-5 space-y-3">
-                <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-muted" />
-                    <h3 className="text-sm font-semibold text-foreground">結構化研究證據上下文</h3>
-                    <span className="text-3xs text-muted font-mono">
-                      (狀態: {researchQuery.data.data_quality.overall_status === 'complete' ? '完整' : '部分'})
-                    </span>
-                    {researchDataDate(researchQuery.data) && (
-                      <span className="text-3xs text-warning font-mono">
-                        資料日期 {researchDataDate(researchQuery.data)}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-3xs text-muted font-mono">
-                    已認證事實: {researchQuery.data.evidence_summary.known_fields_count} 項 | 衍生計算: {researchQuery.data.evidence_summary.derived_fields_count} 項
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
-                  <div className="bg-base p-2 rounded-lg border border-border/50">
-                    <span className="text-3xs text-muted block">5日報酬率</span>
-                    <span className={cn(signColorClass(researchQuery.data.price_context.return_5d), 'font-semibold')}>
-                      {researchQuery.data.price_context.return_5d !== null ? `${(researchQuery.data.price_context.return_5d * 100).toFixed(2)}%` : '—'}
-                    </span>
-                  </div>
-                  <div className="bg-base p-2 rounded-lg border border-border/50">
-                    <span className="text-3xs text-muted block">20日報酬率</span>
-                    <span className={cn(signColorClass(researchQuery.data.price_context.return_20d), 'font-semibold')}>
-                      {researchQuery.data.price_context.return_20d !== null ? `${(researchQuery.data.price_context.return_20d * 100).toFixed(2)}%` : '—'}
-                    </span>
-                  </div>
-                  <div className="bg-base p-2 rounded-lg border border-border/50">
-                    <span className="text-3xs text-muted block">距 MA20 乖離</span>
-                    <span className={signColorClass(researchQuery.data.technical_context.distance_to_ma20)}>
-                      {researchQuery.data.technical_context.distance_to_ma20 !== null ? `${(researchQuery.data.technical_context.distance_to_ma20 * 100).toFixed(2)}%` : '—'}
-                    </span>
-                  </div>
-                  <div className="bg-base p-2 rounded-lg border border-border/50">
-                    <span className="text-3xs text-muted block">5日均量比</span>
-                    <span className="text-foreground">
-                      {researchQuery.data.technical_context.vol_ratio_5d !== null ? `${researchQuery.data.technical_context.vol_ratio_5d}x` : '—'}
-                    </span>
-                  </div>
-                </div>
-
-                {researchQuery.data.industry_context.industry && (
-                  <div className="bg-base p-2.5 rounded-lg border border-border/50 text-xs flex items-center justify-between">
-                    <div>
-                      <span className="text-muted text-2xs">產業輪動背景: </span>
-                      <span className="font-semibold text-foreground">{researchQuery.data.industry_context.industry}</span>
-                    </div>
-                    <div className="flex gap-4 font-mono text-2xs">
-                      <span>成交佔比: {researchQuery.data.industry_context.turnover_share !== null ? `${(researchQuery.data.industry_context.turnover_share * 100).toFixed(1)}%` : '—'}</span>
-                      <span>5D RS: {researchQuery.data.industry_context.relative_strength_5d !== null ? `${(researchQuery.data.industry_context.relative_strength_5d * 100).toFixed(2)}%` : '—'}</span>
-                    </div>
-                  </div>
+                {isStockListing && (
+                  <TaiwanPositioning
+                    symbol={symbol}
+                    response={positioningQuery.data}
+                    isLoading={positioningQuery.isLoading}
+                    isError={positioningQuery.isError}
+                    isFetching={positioningQuery.isFetching}
+                    onRetry={() => positioningQuery.refetch()}
+                  />
                 )}
-              </div>
+                {hasCompanyFinancials && (
+                  <TaiwanMonthlyRevenue
+                    symbol={symbol}
+                    response={monthlyRevenueQuery.data}
+                    isLoading={monthlyRevenueQuery.isLoading}
+                    isError={monthlyRevenueQuery.isError}
+                    isFetching={monthlyRevenueQuery.isFetching}
+                    onRetry={() => monthlyRevenueQuery.refetch()}
+                  />
+                )}
+                {hasCompanyFinancials && (
+                  <TaiwanQuarterlyFinancials
+                    symbol={symbol}
+                    response={quarterlyQuery.data}
+                    isLoading={quarterlyQuery.isLoading}
+                    isError={quarterlyQuery.isError}
+                    isFetching={quarterlyQuery.isFetching}
+                    onRetry={() => quarterlyQuery.refetch()}
+                  />
+                )}
+                <TaiwanReferenceData
+                  response={currentDataQuery.data}
+                  securityClass={data.identity.security_class}
+                  isLoading={currentDataQuery.isLoading}
+                  isError={currentDataQuery.isError}
+                  covered={coverage}
+                />
+              </>
+            )}
+
+            {activeTab === 'signals' && (
+              <TaiwanCurrentSignals
+                symbol={symbol}
+                response={currentSignalsQuery.data}
+                isLoading={currentSignalsQuery.isLoading}
+                isError={currentSignalsQuery.isError}
+                isFetching={currentSignalsQuery.isFetching}
+                onRetry={() => currentSignalsQuery.refetch()}
+                stats={{
+                  response: signalStatsQuery.data,
+                  isLoading: signalStatsQuery.isLoading,
+                  isError: signalStatsQuery.isError,
+                  isFetching: signalStatsQuery.isFetching,
+                  onRetry: () => signalStatsQuery.refetch(),
+                }}
+              />
+            )}
+
+            {activeTab === 'research' && (
+              <>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <MonitorRulesCard data={data} onAdd={openRuleEditor} />
+                  <RecentAlertsCard data={data} />
+                </div>
+                <AiReportCard
+                  report={aiReport}
+                  isLoading={isAiLoading}
+                  error={aiError}
+                  onGenerate={handleGenerateAiReport}
+                  evidence={researchQuery.data?.symbol === symbol ? researchQuery.data : undefined}
+                />
+              </>
             )}
           </div>
         </div>
       )}
 
-      {/* Generated only on explicit click; the report must not give buy/sell advice. */}
-      <Card
-        className="mx-auto w-[calc(100%-2rem)] max-w-[78rem]"
-        title="AI 客觀研究報告"
-        icon={FileText}
-        description={
-          <>
-            僅依據上方結構化事實證據與異常診斷進行事實摘要與客觀解讀，絕不自創事實或提供進出場操作建議
-            <span className="ml-2 font-mono text-2xs text-muted">PROMPT v1 (無買賣推薦)</span>
-          </>
-        }
-        actions={
-          <Button variant="primary" size="sm" onClick={handleGenerateAiReport} disabled={isAiLoading}>
-            {isAiLoading ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                正在客觀分析中...
-              </>
-            ) : (
-              aiReport ? '重新生成 AI 研究報告' : '生成 AI 研究報告'
-            )}
-          </Button>
-        }
-        bodyClassName="space-y-4"
-      >
-        {aiError && (
-          <div className="p-3 bg-danger/10 border border-danger/30 rounded-lg text-xs text-danger flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{aiError}</span>
-          </div>
-        )}
-
-        {!aiReport && !isAiLoading && !aiError && (
-          <div className="py-8 text-center text-xs">
-            <FileText className="w-6 h-6 mx-auto mb-2 text-muted" strokeWidth={1.5} />
-            <p className="font-medium text-secondary">尚未生成 AI 研究報告</p>
-            <p className="text-2xs text-muted mt-1">點擊上方「生成 AI 研究報告」按鈕以進行封閉事實邊界之客觀解讀 (不自動呼叫)</p>
-          </div>
-        )}
-
-        {aiReport && (
-          <div className="space-y-4 text-xs">
-            <div className="bg-base p-3.5 rounded-lg border border-border">
-              <span className="text-xs font-semibold text-foreground block mb-1">研究摘要</span>
-              <p className="text-foreground leading-relaxed text-xs">{aiReport.overview}</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {aiReport.market_interpretation && (
-                <div className="bg-base p-3 rounded-lg border border-border">
-                  <span className="text-xs font-semibold text-foreground block mb-1">大盤環境解讀</span>
-                  <p className="text-foreground text-2xs leading-normal">{aiReport.market_interpretation}</p>
-                </div>
-              )}
-              {aiReport.industry_interpretation && (
-                <div className="bg-base p-3 rounded-lg border border-border">
-                  <span className="text-xs font-semibold text-foreground block mb-1">產業輪動解讀</span>
-                  <p className="text-foreground text-2xs leading-normal">{aiReport.industry_interpretation}</p>
-                </div>
-              )}
-              {aiReport.price_technical_interpretation && (
-                <div className="bg-base p-3 rounded-lg border border-border">
-                  <span className="text-xs font-semibold text-foreground block mb-1">量價與技術位階解讀</span>
-                  <p className="text-foreground text-2xs leading-normal">{aiReport.price_technical_interpretation}</p>
-                </div>
-              )}
-              {aiReport.institutional_interpretation && (
-                <div className="bg-base p-3 rounded-lg border border-border">
-                  <span className="text-xs font-semibold text-foreground block mb-1">三大法人籌碼解讀</span>
-                  <p className="text-foreground text-2xs leading-normal">{aiReport.institutional_interpretation}</p>
-                </div>
-              )}
-              {aiReport.margin_interpretation && (
-                <div className="bg-base p-3 rounded-lg border border-border">
-                  <span className="text-xs font-semibold text-foreground block mb-1">融資融券信用交易解讀</span>
-                  <p className="text-foreground text-2xs leading-normal">{aiReport.margin_interpretation}</p>
-                </div>
-              )}
-              {aiReport.fundamentals_interpretation && (
-                <div className="bg-base p-3 rounded-lg border border-border">
-                  <span className="text-xs font-semibold text-foreground block mb-1">基本面 / 財務營收解讀</span>
-                  <p className="text-foreground text-2xs leading-normal">{aiReport.fundamentals_interpretation}</p>
-                </div>
-              )}
-              {aiReport.abnormal_diagnostics_interpretation && (
-                <div className="bg-base p-3 rounded-lg border border-border md:col-span-2">
-                  <span className="text-xs font-semibold text-foreground block mb-1">異常異動與資金流向解讀</span>
-                  <p className="text-foreground text-2xs leading-normal">{aiReport.abnormal_diagnostics_interpretation}</p>
-                </div>
-              )}
-            </div>
-
-            {aiReport.key_observations && aiReport.key_observations.length > 0 && (
-              <div className="bg-base p-3.5 rounded-lg border border-border space-y-2">
-                <span className="text-xs font-semibold text-foreground block">重點客觀觀察</span>
-                <div className="space-y-2">
-                  {aiReport.key_observations.map((obs, idx) => (
-                    <div key={idx} className="flex flex-col gap-1 bg-surface p-2 rounded border border-border">
-                      <span className="text-foreground text-xs leading-normal">{obs.text}</span>
-                      <div className="flex flex-wrap gap-1 mt-0.5">
-                        {obs.evidence_refs.map((ref, rIdx) => (
-                          <span key={rIdx} className="text-3xs font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
-                            證據: {ref}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {aiReport.risk_factors && aiReport.risk_factors.length > 0 && (
-              <div className="bg-base p-3.5 rounded-lg border border-border space-y-2">
-                <span className="text-xs font-semibold text-foreground block">數據揭示之風險特徵</span>
-                <div className="space-y-2">
-                  {aiReport.risk_factors.map((rsk, idx) => (
-                    <div key={idx} className="flex flex-col gap-1 bg-surface p-2 rounded border border-border">
-                      <span className="text-foreground text-xs leading-normal">{rsk.text}</span>
-                      <div className="flex flex-wrap gap-1 mt-0.5">
-                        {rsk.evidence_refs.map((ref, rIdx) => (
-                          <span key={rIdx} className="text-3xs font-mono px-1.5 py-px bg-elevated border border-border text-secondary rounded">
-                            依據: {ref}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {aiReport.missing_information && aiReport.missing_information.length > 0 && (
-              <div className="bg-base p-2.5 rounded-lg border border-border text-2xs text-muted">
-                <span className="text-xs font-semibold text-foreground block mb-1">系統數據覆蓋度說明</span>
-                <ul className="list-disc list-inside space-y-0.5 font-mono text-3xs">
-                  {aiReport.missing_information.map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="p-2.5 border border-border rounded text-3xs text-muted text-center">
-              {aiReport.disclaimer}
-            </div>
-          </div>
-        )}
-      </Card>
-
-      {/* 新增監控規則彈窗 */}
       {isRuleEditorOpen && (
         <Modal
           onClose={() => { setIsRuleEditorOpen(false); detailQuery.refetch() }}
@@ -1324,7 +753,6 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
         </Modal>
       )}
 
-      {/* 三大法人 / 融資融券歷史資料彈窗 */}
       {historyModalType && (
         <ChipHistoryModal
           symbol={symbol}
@@ -1335,6 +763,554 @@ export function TaiwanStockDetail({ embeddedSymbol, onCreateRule }: TaiwanStockD
         />
       )}
     </div>
+  )
+}
+
+function DetailTabs({ tabs, active, onSelect, idBase }: {
+  tabs: TabId[]
+  active: TabId
+  onSelect: (tab: TabId) => void
+  idBase: string
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = tabs.length - 1
+    const target = event.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
+      : event.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
+        : event.key === 'Home' ? 0
+          : event.key === 'End' ? last
+            : null
+    if (target == null) return
+    event.preventDefault()
+    onSelect(tabs[target])
+    refs.current[target]?.focus()
+  }
+  return (
+    <div role="tablist" aria-label="個股資料分頁" className="flex gap-1 overflow-x-auto border-b border-border">
+      {tabs.map((tab, index) => {
+        const selected = tab === active
+        return (
+          <button
+            key={tab}
+            ref={node => { refs.current[index] = node }}
+            type="button"
+            role="tab"
+            id={`${idBase}-tab-${tab}`}
+            aria-selected={selected}
+            aria-controls={`${idBase}-panel-${tab}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onSelect(tab)}
+            onKeyDown={event => onKeyDown(event, index)}
+            className={cn(
+              '-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              selected ? 'border-accent font-medium text-foreground' : 'border-transparent text-muted hover:text-foreground',
+            )}
+          >
+            {TAB_LABELS[tab]}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function Stat({ label, value, className, title, extra }: {
+  label: string
+  value: ReactNode
+  className?: string
+  title?: string
+  extra?: ReactNode
+}) {
+  return (
+    <div className="min-w-0" title={title}>
+      <dt className="flex items-center gap-1.5 whitespace-nowrap text-2xs text-muted">
+        {label}
+        {extra}
+      </dt>
+      <dd className={cn('mt-0.5 font-mono text-sm tabular-nums text-foreground', className)}>{value}</dd>
+    </div>
+  )
+}
+
+function QuoteHeader({ data, isIndex, formatVol, onCreateRule }: {
+  data: TaiwanStockDetailResponse
+  isIndex: boolean
+  formatVol: (shares: number | null | undefined) => string
+  onCreateRule?: () => void
+}) {
+  const { identity, realtime, price_limit: limit, market_context: market } = data
+  const change = realtime.change ?? 0
+  const priceColor = change > 0 ? 'text-bull' : change < 0 ? 'text-bear' : 'text-foreground'
+  const sign = change > 0 ? '+' : ''
+  const prevClose = realtime.prev_close
+  const levelColor = (price: number | null | undefined) =>
+    price != null && prevClose ? signColorClass(price - prevClose) : undefined
+  const showLimits = identity.instrument_type !== 'index'
+  const limitTitle = `漲跌幅限制 ${limit.rule_type}`
+
+  return (
+    <section className="rounded-card border border-border bg-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h1 className="text-lg font-semibold text-foreground">{identity.name}</h1>
+            <span title={data.symbol} className="font-mono text-sm text-secondary">{symbolCode(data.symbol)}</span>
+            <span className="text-xs text-muted">{identity.exchange === 'TPEX' ? '上櫃' : '上市'}</span>
+            {identity.industry && <span className="text-xs text-muted">{identity.industry}</span>}
+            {identity.security_class === 'tdr' && <span className="text-xs text-muted">存託憑證</span>}
+            {identity.etf_category ? (
+              <span className="text-xs text-accent">ETF · {etfCategoryLabel(identity.etf_category)}</span>
+            ) : identity.instrument_type === 'etf' ? (
+              <span className="text-xs text-accent">ETF</span>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className={cn('font-mono text-3xl font-medium tabular-nums', priceColor)}>
+              {formatPrice(realtime.last_price)}
+            </span>
+            {realtime.change != null && (
+              <span className={cn('font-mono text-sm tabular-nums', priceColor)}>
+                {sign}{realtime.change.toFixed(2)} ({sign}{realtime.change_pct?.toFixed(2)}%)
+              </span>
+            )}
+            <DataQualityBadge meta={realtime.meta} quoteTime={realtime.quote_time} />
+          </div>
+        </div>
+
+        <div className="flex flex-col items-end gap-2">
+          {onCreateRule && (
+            <Button variant="primary" size="sm" onClick={onCreateRule}>
+              <RadioTower className="h-3.5 w-3.5" />
+              建立監控規則
+            </Button>
+          )}
+          {!isIndex && (
+            <div
+              className="flex flex-wrap items-baseline justify-end gap-x-2 text-2xs text-muted"
+              title={market.benchmark_symbol}
+              data-testid="benchmark"
+            >
+              <span>{market.benchmark_name}</span>
+              <span className="font-mono tabular-nums text-secondary">{formatPrice(market.close)}</span>
+              <span className={cn('font-mono tabular-nums', signColorClass(market.change_pct))}>
+                {market.change_pct != null ? `${signPrefix(market.change_pct)}${market.change_pct.toFixed(2)}%` : '--'}
+              </span>
+              {market.meta?.trade_date && <span className="font-mono tabular-nums">{market.meta.trade_date}</span>}
+              {market.meta?.is_stale && <span className="text-warning">非最新交易日</span>}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <dl className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-t border-border/60 pt-3 xl:grid-cols-7">
+        <Stat label="昨收" value={formatPrice(realtime.prev_close)} />
+        <Stat label="今開" value={formatPrice(realtime.open)} className={levelColor(realtime.open)} />
+        <Stat label="最高" value={formatPrice(realtime.high)} className={levelColor(realtime.high)} />
+        <Stat label="最低" value={formatPrice(realtime.low)} className={levelColor(realtime.low)} />
+        {!isIndex && (
+          <Stat label="成交量" value={formatVol(realtime.volume)} extra={<VolumeUnitToggle />} />
+        )}
+        {showLimits && (limit.is_no_limit ? (
+          <Stat label="漲跌幅限制" value="無限制" title={limit.rule_type} />
+        ) : (
+          <>
+            <Stat label="漲停" value={formatPrice(limit.limit_up)} className="text-bull" title={limitTitle} />
+            <Stat label="跌停" value={formatPrice(limit.limit_down)} className="text-bear" title={limitTitle} />
+          </>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+function OrderBook({ data, formatVol }: {
+  data: TaiwanStockDetailResponse
+  formatVol: (shares: number | null | undefined) => string
+}) {
+  const { realtime } = data
+  const prevClose = realtime.prev_close
+  const levelColor = (price: number) => (prevClose ? signColorClass(price - prevClose) : 'text-foreground')
+  return (
+    <Card title="五檔報價" bodyClassName="space-y-2">
+      <div className="space-y-0.5">
+        {realtime.asks && realtime.asks.length > 0 ? (
+          realtime.asks.slice().reverse().map(([price, vol], idx, levels) => (
+            <div key={`ask-${idx}`} className="flex items-center justify-between px-1 py-0.5 font-mono text-xs tabular-nums">
+              <span className="text-3xs text-muted">賣 {levels.length - idx}</span>
+              <span className={levelColor(price)}>{price.toFixed(2)}</span>
+              <span className="text-muted">{formatVol(vol)}</span>
+            </div>
+          ))
+        ) : (
+          <div className="py-3 text-center text-xs text-muted">無賣盤報價</div>
+        )}
+      </div>
+      <div className="h-px bg-border" />
+      <div className="space-y-0.5">
+        {realtime.bids && realtime.bids.length > 0 ? (
+          realtime.bids.map(([price, vol], idx) => (
+            <div key={`bid-${idx}`} className="flex items-center justify-between px-1 py-0.5 font-mono text-xs tabular-nums">
+              <span className="text-3xs text-muted">買 {idx + 1}</span>
+              <span className={levelColor(price)}>{price.toFixed(2)}</span>
+              <span className="text-muted">{formatVol(vol)}</span>
+            </div>
+          ))
+        ) : (
+          <div className="py-3 text-center text-xs text-muted">無買盤報價</div>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+function SignedVolume({ value, formatVol, strong }: {
+  value: number | null | undefined
+  formatVol: (shares: number | null | undefined) => string
+  strong?: boolean
+}) {
+  return (
+    <span className={cn('font-mono tabular-nums', strong && 'font-medium', signColorClass(value))}>
+      {signPrefix(value)}{formatVol(value)}
+    </span>
+  )
+}
+
+function ChipColumnHeading({ title, date, historyLabel, onHistory }: {
+  title: string
+  date?: string | null
+  historyLabel: string
+  onHistory: () => void
+}) {
+  return (
+    <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="flex items-baseline gap-2">
+        <h3 className="text-xs font-medium text-foreground">{title}</h3>
+        {date && <span className="font-mono text-2xs tabular-nums text-muted">{date}</span>}
+      </div>
+      <Button size="xs" variant="ghost" onClick={onHistory} title={historyLabel} aria-label={historyLabel}>
+        <History className="h-3.5 w-3.5" />
+        歷史
+      </Button>
+    </div>
+  )
+}
+
+function ChipCard({ data, formatVol, onHistory, className }: {
+  data: TaiwanStockDetailResponse
+  formatVol: (shares: number | null | undefined) => string
+  onHistory: (type: 'institutional' | 'margin') => void
+  className?: string
+}) {
+  const { institutional: inst, margin, factors } = data
+  const rows = [
+    { label: '外資及陸資', day: inst.foreign_net, week: inst.foreign_net_5d ?? factors.foreign_net_5d },
+    { label: '投信', day: inst.investment_trust_net, week: inst.investment_trust_net_5d ?? factors.investment_trust_net_5d },
+    { label: '自營商', day: inst.dealer_net, week: inst.dealer_net_5d ?? factors.dealer_net_5d },
+  ]
+  const hasWeek = rows.some(row => row.week != null)
+  return (
+    <Card title="籌碼" className={className} bodyClassName="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div>
+        <ChipColumnHeading
+          title="三大法人買賣超"
+          date={inst.meta?.trade_date}
+          historyLabel="查看三大法人歷史資料"
+          onHistory={() => onHistory('institutional')}
+        />
+        {inst.status === 'available' ? (
+          <table className="w-full text-xs" data-testid="institutional-table">
+            <thead>
+              <tr className="text-2xs text-muted">
+                <th className="py-1 text-left font-normal">法人</th>
+                <th className="py-1 text-right font-normal">當日</th>
+                {hasWeek && <th className="py-1 text-right font-normal">近 5 日</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(row => (
+                <tr key={row.label} className="border-t border-border/50">
+                  <th scope="row" className="py-1.5 text-left font-normal text-muted">{row.label}</th>
+                  <td className="py-1.5 text-right"><SignedVolume value={row.day} formatVol={formatVol} /></td>
+                  {hasWeek && <td className="py-1.5 text-right"><SignedVolume value={row.week} formatVol={formatVol} /></td>}
+                </tr>
+              ))}
+              <tr className="border-t border-border">
+                <th scope="row" className="py-1.5 text-left font-medium text-foreground">合計</th>
+                <td className="py-1.5 text-right"><SignedVolume value={inst.total_net} formatVol={formatVol} strong /></td>
+                {hasWeek && <td />}
+              </tr>
+            </tbody>
+          </table>
+        ) : (
+          <p className="py-4 text-xs text-muted">暫無法人買賣超資料</p>
+        )}
+      </div>
+
+      <div>
+        <ChipColumnHeading
+          title="融資融券"
+          date={margin.meta?.trade_date}
+          historyLabel="查看融資融券歷史資料"
+          onHistory={() => onHistory('margin')}
+        />
+        {margin.status === 'available' ? (
+          <dl className="text-xs" data-testid="margin-list">
+            {[
+              { label: '融資餘額', value: <span className="font-mono tabular-nums">{formatVol(margin.margin_balance)}</span> },
+              { label: '融資增減', value: <SignedVolume value={margin.margin_change} formatVol={formatVol} /> },
+              { label: '融券餘額', value: <span className="font-mono tabular-nums">{formatVol(margin.short_balance)}</span> },
+              { label: '融券增減', value: <SignedVolume value={margin.short_change} formatVol={formatVol} /> },
+            ].map(item => (
+              <div key={item.label} className="flex items-center justify-between border-t border-border/50 py-1.5">
+                <dt className="text-muted">{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+            <div className="flex items-center justify-between border-t border-border py-1.5">
+              <dt className="font-medium text-foreground">券資比</dt>
+              <dd className="font-mono font-medium tabular-nums text-foreground">
+                {margin.short_margin_ratio != null ? `${margin.short_margin_ratio.toFixed(2)}%` : '--'}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="py-4 text-xs text-muted">暫無資券籌碼資料</p>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+function MonitorRulesCard({ data, onAdd }: { data: TaiwanStockDetailResponse; onAdd?: () => void }) {
+  const { rules, rule_count: count } = data.monitor_summary
+  return (
+    <Card
+      title="標的監控規則"
+      description={<span className="tabular-nums">{count} 條</span>}
+      actions={onAdd && (
+        <Button size="xs" variant="ghost" onClick={onAdd}>新增規則</Button>
+      )}
+    >
+      {rules.length > 0 ? (
+        <ul className="space-y-2">
+          {rules.map(r => (
+            <li key={r.rule_id} className="flex items-center justify-between gap-2 rounded-btn border border-border/80 bg-base p-2.5 text-xs">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-foreground">{r.name}</span>
+                  <span
+                    className={cn('h-1.5 w-1.5 rounded-full', r.enabled ? 'bg-accent' : 'bg-muted')}
+                    title={r.enabled ? '啟用中' : '已停用'}
+                  />
+                  {r.scope === 'all' && <span className="text-3xs text-muted">全市場</span>}
+                </div>
+                <p className="mt-0.5 text-2xs text-muted">{conditionSummary(r)}</p>
+              </div>
+              <span className="shrink-0 font-mono text-3xs text-muted">{r.severity}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted">尚未建立監控規則</p>
+      )}
+    </Card>
+  )
+}
+
+function RecentAlertsCard({ data }: { data: TaiwanStockDetailResponse }) {
+  return (
+    <Card title="最近警報事件" description="近 7 日">
+      {data.recent_alerts.length > 0 ? (
+        <ul className="max-h-64 space-y-2 overflow-y-auto">
+          {data.recent_alerts.map(a => (
+            <li key={a.alert_id} className="rounded-btn border border-border/80 bg-base p-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-foreground">{a.rule_name}</span>
+                <span className="font-mono text-3xs tabular-nums text-muted" title="台北時間">{formatAlertTime(a.triggered_at)}</span>
+              </div>
+              <p className="mt-1 text-2xs text-muted">{a.message}</p>
+              <span className="font-mono text-3xs tabular-nums text-muted">
+                {`觸發價 ${a.trigger_price != null ? a.trigger_price.toFixed(2) : '--'}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted">近 7 日沒有警報</p>
+      )}
+    </Card>
+  )
+}
+
+const percentText = (value: number | null) => (value !== null ? `${(value * 100).toFixed(2)}%` : '—')
+
+function ResearchEvidence({ context }: { context: TaiwanStockResearchContext }) {
+  const dataDate = researchDataDate(context)
+  const { price_context: price, technical_context: tech, industry_context: industry } = context
+  return (
+    <details className="rounded-btn border border-border bg-base p-3 text-xs" data-testid="research-evidence">
+      <summary className="flex cursor-pointer select-none flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="font-medium text-foreground">報告使用的資料</span>
+        <span className="text-2xs text-muted">{context.data_quality.overall_status === 'complete' ? '完整' : '部分'}</span>
+        {dataDate && <span className="font-mono text-2xs tabular-nums text-warning">資料日期 {dataDate}</span>}
+        <span className="font-mono text-2xs tabular-nums text-muted">
+          已認證事實 {context.evidence_summary.known_fields_count} 項・衍生計算 {context.evidence_summary.derived_fields_count} 項
+        </span>
+      </summary>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+        <div>
+          <dt className="text-3xs text-muted">5日報酬率</dt>
+          <dd className={cn('font-mono tabular-nums', signColorClass(price.return_5d))}>{percentText(price.return_5d)}</dd>
+        </div>
+        <div>
+          <dt className="text-3xs text-muted">20日報酬率</dt>
+          <dd className={cn('font-mono tabular-nums', signColorClass(price.return_20d))}>{percentText(price.return_20d)}</dd>
+        </div>
+        <div>
+          <dt className="text-3xs text-muted">距 MA20 乖離</dt>
+          <dd className={cn('font-mono tabular-nums', signColorClass(tech.distance_to_ma20))}>{percentText(tech.distance_to_ma20)}</dd>
+        </div>
+        <div>
+          <dt className="text-3xs text-muted">5日均量比</dt>
+          <dd className="font-mono tabular-nums text-foreground">{tech.vol_ratio_5d !== null ? `${tech.vol_ratio_5d}x` : '—'}</dd>
+        </div>
+      </dl>
+      {industry.industry && (
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-2xs text-muted">
+          <span>產業輪動背景 <span className="text-foreground">{industry.industry}</span></span>
+          <span className="font-mono tabular-nums">
+            成交佔比 {industry.turnover_share !== null ? `${(industry.turnover_share * 100).toFixed(1)}%` : '—'}
+          </span>
+          <span className="font-mono tabular-nums">
+            5D RS {industry.relative_strength_5d !== null ? `${(industry.relative_strength_5d * 100).toFixed(2)}%` : '—'}
+          </span>
+        </p>
+      )}
+    </details>
+  )
+}
+
+const INTERPRETATIONS: { key: keyof TaiwanAIStockResearchReport; label: string; wide?: boolean }[] = [
+  { key: 'market_interpretation', label: '大盤環境解讀' },
+  { key: 'industry_interpretation', label: '產業輪動解讀' },
+  { key: 'price_technical_interpretation', label: '量價與技術位階解讀' },
+  { key: 'institutional_interpretation', label: '三大法人籌碼解讀' },
+  { key: 'margin_interpretation', label: '融資融券信用交易解讀' },
+  { key: 'fundamentals_interpretation', label: '基本面 / 財務營收解讀' },
+  { key: 'abnormal_diagnostics_interpretation', label: '異常異動與資金流向解讀', wide: true },
+]
+
+function EvidenceList({ title, items, refLabel }: {
+  title: string
+  items: { text: string; evidence_refs: string[] }[]
+  refLabel: string
+}) {
+  return (
+    <div className="space-y-2 rounded-btn border border-border bg-base p-3">
+      <h4 className="text-xs font-medium text-foreground">{title}</h4>
+      <ul className="space-y-2">
+        {items.map((item, idx) => (
+          <li key={idx} className="flex flex-col gap-1 rounded-btn border border-border bg-surface p-2">
+            <span className="text-xs leading-normal text-foreground">{item.text}</span>
+            <span className="flex flex-wrap gap-1">
+              {item.evidence_refs.map((ref, rIdx) => (
+                <span key={rIdx} className="rounded border border-border bg-elevated px-1.5 py-px font-mono text-3xs text-secondary">
+                  {refLabel}: {ref}
+                </span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function AiReportCard({ report, isLoading, error, onGenerate, evidence }: {
+  report: TaiwanAIStockResearchReport | null
+  isLoading: boolean
+  error: string | null
+  onGenerate: () => void
+  evidence?: TaiwanStockResearchContext
+}) {
+  return (
+    <Card
+      title="AI 客觀研究報告"
+      icon={FileText}
+      description={<span title="PROMPT v1">依結構化資料摘要，不提供買賣建議</span>}
+      actions={
+        <Button variant="primary" size="sm" onClick={onGenerate} disabled={isLoading}>
+          {isLoading ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              正在客觀分析中...
+            </>
+          ) : (
+            report ? '重新生成 AI 研究報告' : '生成 AI 研究報告'
+          )}
+        </Button>
+      }
+      bodyClassName="space-y-4"
+    >
+      {error && (
+        <div className="flex items-center gap-2 rounded-btn border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!report && !isLoading && !error && (
+        <div className="text-xs">
+          <p className="text-secondary">尚未生成 AI 研究報告</p>
+          <p className="mt-1 text-2xs text-muted">只在按下按鈕時生成，不會自動呼叫</p>
+        </div>
+      )}
+
+      {report && (
+        <div className="space-y-4 text-xs">
+          <div className="rounded-btn border border-border bg-base p-3">
+            <h4 className="mb-1 text-xs font-medium text-foreground">研究摘要</h4>
+            <p className="leading-relaxed text-foreground">{report.overview}</p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {INTERPRETATIONS.map(({ key, label, wide }) => {
+              const text = report[key]
+              if (typeof text !== 'string' || !text) return null
+              return (
+                <div key={key} className={cn('rounded-btn border border-border bg-base p-3', wide && 'md:col-span-2')}>
+                  <h4 className="mb-1 text-xs font-medium text-foreground">{label}</h4>
+                  <p className="text-2xs leading-normal text-foreground">{text}</p>
+                </div>
+              )
+            })}
+          </div>
+
+          {report.key_observations && report.key_observations.length > 0 && (
+            <EvidenceList title="重點客觀觀察" items={report.key_observations} refLabel="證據" />
+          )}
+
+          {report.risk_factors && report.risk_factors.length > 0 && (
+            <EvidenceList title="數據揭示之風險特徵" items={report.risk_factors} refLabel="依據" />
+          )}
+
+          {report.missing_information && report.missing_information.length > 0 && (
+            <div className="rounded-btn border border-border bg-base p-3 text-2xs text-muted">
+              <h4 className="mb-1 text-xs font-medium text-foreground">系統數據覆蓋度說明</h4>
+              <ul className="list-inside list-disc space-y-0.5 font-mono text-3xs">
+                {report.missing_information.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <p className="text-center text-3xs text-muted">{report.disclaimer}</p>
+        </div>
+      )}
+
+      {evidence && <ResearchEvidence context={evidence} />}
+    </Card>
   )
 }
 
@@ -1368,7 +1344,7 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
   const marginRows: TaiwanMarginHistoryRow[] = marginQuery.data?.rows ?? []
   const rowCount = isInstitutional ? institutionalRows.length : marginRows.length
 
-  const signClass = (v: number | null | undefined) => cn('font-mono font-semibold', signColorClass(v))
+  const signClass = (v: number | null | undefined) => cn('font-mono tabular-nums', signColorClass(v))
 
   return (
     <Modal
@@ -1377,22 +1353,23 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
       panelClassName="w-[92vw] max-w-2xl max-h-[85vh] overflow-y-auto bg-surface border border-border rounded-card shadow-xl"
     >
       <div className="p-4">
-        <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-medium text-foreground">
+            <h3 className="text-sm font-semibold text-foreground">
               {isInstitutional ? '三大法人買賣超歷史' : '融資融券餘額與變化歷史'}
             </h3>
-            <p className="text-2xs text-muted font-mono mt-0.5">{symbol} {name}</p>
+            <p title={symbol} className="mt-0.5 font-mono text-2xs text-muted">{symbolCode(symbol)} {name}</p>
           </div>
-          <div className="flex items-center gap-1 rounded-lg bg-base p-1 border border-border">
+          <div className="flex items-center gap-0.5 rounded-btn border border-border bg-base p-0.5">
             {HISTORY_DAY_OPTIONS.map(d => (
               <button
                 key={d}
                 type="button"
+                aria-pressed={days === d}
                 onClick={() => setDays(d)}
                 className={cn(
-                  'rounded-md px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer',
-                  days === d ? 'bg-accent text-accent-fg shadow-xs' : 'text-muted hover:text-foreground'
+                  'rounded-md px-2 py-0.5 text-xs transition-colors',
+                  days === d ? 'bg-accent text-accent-fg' : 'text-muted hover:text-foreground',
                 )}
               >
                 {d} 日
@@ -1401,8 +1378,8 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
           </div>
         </div>
 
-        <p className="text-2xs text-muted mb-3">
-          僅顯示已回補的交易日資料，日期若不連續代表該區間尚未回補，非資料異常。
+        <p className="mb-3 text-2xs text-muted">
+          僅顯示已回補的交易日，日期不連續代表該區間尚未回補，非資料異常
         </p>
 
         {query.isLoading ? (
@@ -1416,21 +1393,21 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border text-muted">
-                  <th className="text-left font-medium py-1.5 pr-2">日期</th>
+                  <th className="py-1.5 pr-2 text-left font-normal">日期</th>
                   {isInstitutional ? (
                     <>
-                      <th className="text-right font-medium py-1.5 px-2">外資及陸資</th>
-                      <th className="text-right font-medium py-1.5 px-2">投信基金</th>
-                      <th className="text-right font-medium py-1.5 px-2">自營商合計</th>
-                      <th className="text-right font-medium py-1.5 pl-2">三大法人合計</th>
+                      <th className="px-2 py-1.5 text-right font-normal">外資及陸資</th>
+                      <th className="px-2 py-1.5 text-right font-normal">投信基金</th>
+                      <th className="px-2 py-1.5 text-right font-normal">自營商合計</th>
+                      <th className="py-1.5 pl-2 text-right font-normal">三大法人合計</th>
                     </>
                   ) : (
                     <>
-                      <th className="text-right font-medium py-1.5 px-2">融資餘額</th>
-                      <th className="text-right font-medium py-1.5 px-2">融資增減</th>
-                      <th className="text-right font-medium py-1.5 px-2">融券餘額</th>
-                      <th className="text-right font-medium py-1.5 px-2">融券增減</th>
-                      <th className="text-right font-medium py-1.5 pl-2">券資比</th>
+                      <th className="px-2 py-1.5 text-right font-normal">融資餘額</th>
+                      <th className="px-2 py-1.5 text-right font-normal">融資增減</th>
+                      <th className="px-2 py-1.5 text-right font-normal">融券餘額</th>
+                      <th className="px-2 py-1.5 text-right font-normal">融券增減</th>
+                      <th className="py-1.5 pl-2 text-right font-normal">券資比</th>
                     </>
                   )}
                 </tr>
@@ -1439,14 +1416,14 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
                 {isInstitutional
                   ? institutionalRows.map(r => (
                       <tr key={r.date} className="border-b border-border/40">
-                        <td className="py-1.5 pr-2 font-mono text-muted">{r.date}</td>
-                        <td className={cn('py-1.5 px-2 text-right', signClass(r.foreign_net))}>
+                        <td className="py-1.5 pr-2 font-mono tabular-nums text-muted">{r.date}</td>
+                        <td className={cn('px-2 py-1.5 text-right', signClass(r.foreign_net))}>
                           {signPrefix(r.foreign_net)}{formatVol(r.foreign_net)}
                         </td>
-                        <td className={cn('py-1.5 px-2 text-right', signClass(r.investment_trust_net))}>
+                        <td className={cn('px-2 py-1.5 text-right', signClass(r.investment_trust_net))}>
                           {signPrefix(r.investment_trust_net)}{formatVol(r.investment_trust_net)}
                         </td>
-                        <td className={cn('py-1.5 px-2 text-right', signClass(r.dealer_net))}>
+                        <td className={cn('px-2 py-1.5 text-right', signClass(r.dealer_net))}>
                           {signPrefix(r.dealer_net)}{formatVol(r.dealer_net)}
                         </td>
                         <td className={cn('py-1.5 pl-2 text-right font-medium', signClass(r.total_net))}>
@@ -1456,16 +1433,16 @@ function ChipHistoryModal({ symbol, name, type, formatVol, onClose }: ChipHistor
                     ))
                   : marginRows.map(r => (
                       <tr key={r.date} className="border-b border-border/40">
-                        <td className="py-1.5 pr-2 font-mono text-muted">{r.date}</td>
-                        <td className="py-1.5 px-2 text-right font-mono">{formatVol(r.margin_balance)}</td>
-                        <td className={cn('py-1.5 px-2 text-right', signClass(r.margin_change))}>
+                        <td className="py-1.5 pr-2 font-mono tabular-nums text-muted">{r.date}</td>
+                        <td className="px-2 py-1.5 text-right font-mono tabular-nums">{formatVol(r.margin_balance)}</td>
+                        <td className={cn('px-2 py-1.5 text-right', signClass(r.margin_change))}>
                           {signPrefix(r.margin_change)}{formatVol(r.margin_change)}
                         </td>
-                        <td className="py-1.5 px-2 text-right font-mono">{formatVol(r.short_balance)}</td>
-                        <td className={cn('py-1.5 px-2 text-right', signClass(r.short_change))}>
+                        <td className="px-2 py-1.5 text-right font-mono tabular-nums">{formatVol(r.short_balance)}</td>
+                        <td className={cn('px-2 py-1.5 text-right', signClass(r.short_change))}>
                           {signPrefix(r.short_change)}{formatVol(r.short_change)}
                         </td>
-                        <td className="py-1.5 pl-2 text-right font-mono text-accent">
+                        <td className="py-1.5 pl-2 text-right font-mono tabular-nums text-foreground">
                           {r.short_margin_ratio != null ? `${r.short_margin_ratio.toFixed(2)}%` : '--'}
                         </td>
                       </tr>

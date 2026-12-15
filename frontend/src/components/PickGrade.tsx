@@ -2,6 +2,7 @@ import type { MarketFilter, MarketRegime, MarketState, PickGradeReason, PickGrad
 import { INVESTMENT_DISCLAIMER } from '@/lib/disclaimer'
 import { cn } from '@/lib/cn'
 import { cnSignal } from '@/lib/signals'
+import { Info } from 'lucide-react'
 
 const MARKET_FILTER_TEXT: Record<MarketFilter, string> = {
   applied: '大盤：跌破 20 日均線，買進已降為觀察',
@@ -110,12 +111,15 @@ export function MarketFilterNote({
   marketState,
   marketRegime,
   resultDates,
+  compact = false,
   className,
 }: {
   grading?: PickGrading
   marketState?: MarketState | null
   marketRegime?: MarketRegime | null
   resultDates?: (string | null | undefined)[]
+  /** One short line; the disclaimer and the method move into the info tooltip. */
+  compact?: boolean
   className?: string
 }) {
   if (!grading) return null
@@ -126,6 +130,17 @@ export function MarketFilterNote({
     : marketState?.reason
       ? UNAVAILABLE_REASON_TEXT[marketState.reason]
       : undefined
+  if (compact) {
+    return (
+      <CompactMarketNote
+        filter={grading.market_filter}
+        filterTitle={title}
+        marketRegime={marketRegime}
+        laterBasis={laterResults ? basis : undefined}
+        className={className}
+      />
+    )
+  }
   return (
     <p className={cn('text-3xs leading-4 text-muted', className)}>
       <span
@@ -141,6 +156,57 @@ export function MarketFilterNote({
       )}
       {laterResults && <span>（大盤狀態依 {basis} 收盤）</span>}
       <span className="ml-1">{INVESTMENT_DISCLAIMER}</span>
+    </p>
+  )
+}
+
+function CompactMarketNote({
+  filter,
+  filterTitle,
+  marketRegime,
+  laterBasis,
+  className,
+}: {
+  filter: MarketFilter
+  filterTitle?: string
+  marketRegime?: MarketRegime | null
+  laterBasis?: string
+  className?: string
+}) {
+  const regimeState = marketRegime
+    ? marketRegime.status === 'ok' ? (marketRegime.above_ma ? '站上' : '跌破') : '無法判定'
+    : null
+  const help = [
+    MARKET_FILTER_TEXT[filter],
+    marketRegime ? regimeText(marketRegime) : null,
+    laterBasis ? `大盤狀態依 ${laterBasis} 收盤` : null,
+    INVESTMENT_DISCLAIMER,
+  ].filter(Boolean).join('\n')
+  return (
+    <p className={cn('flex flex-wrap items-center gap-x-2 text-2xs text-muted', className)}>
+      <span title={filterTitle}>
+        {filter === 'unavailable' ? (
+          MARKET_FILTER_TEXT.unavailable
+        ) : (
+          <>
+            大盤
+            <span className={filter === 'applied' ? 'text-warning' : 'text-secondary'}>
+              {filter === 'applied' ? '跌破' : '未跌破'}
+            </span>
+            {' '}MA20{filter === 'applied' && '，買進降為觀察'}
+          </>
+        )}
+      </span>
+      {marketRegime && (
+        <span title={regimeTitle(marketRegime)}>
+          MA60{' '}
+          <span className={regimeState === '跌破' ? 'text-warning' : 'text-secondary'}>{regimeState}</span>
+        </span>
+      )}
+      {laterBasis && <span className="tabular-nums">依 {laterBasis} 收盤</span>}
+      <span title={help} aria-label={help} role="img" className="inline-flex cursor-help text-muted">
+        <Info className="h-3.5 w-3.5" strokeWidth={1.75} />
+      </span>
     </p>
   )
 }

@@ -151,6 +151,16 @@ describe('back navigation', () => {
     expect(screen.getByText('返回')).toBeInTheDocument()
   })
 
+  it('puts the back button in the page header beside a single page title', async () => {
+    renderAt('/stocks/compare?symbols=2330.TWSE,2881.TWSE')
+    await waitFor(() => expect(screen.getByText('2330.TWSE')).toBeInTheDocument())
+
+    const heading = screen.getByRole('heading', { level: 1, name: '多股比較' })
+    expect(heading.closest('header')).toContainElement(screen.getByRole('button', { name: '返回' }))
+    expect(screen.getByTitle('依本機資料計算，不經 AI')).toHaveTextContent('比較')
+    expect(screen.queryByText(/純本地計算/)).not.toBeInTheDocument()
+  })
+
   it('returns to Watchlist when entered from Watchlist (trustworthy in-app history)', async () => {
     renderComingFromWatchlist('/stocks/compare?symbols=2330.TWSE,2881.TWSE')
     await waitFor(() => expect(screen.getByText('2330.TWSE')).toBeInTheDocument())
@@ -312,22 +322,22 @@ describe('stale AI response race guard', () => {
 
     // 1. start AI generation for [2330.TWSE, 2881.TWSE, 8069.TPEX] — must use the
     //    deterministic response's resolved comparison_date, never re-derive "latest"
-    fireEvent.click(screen.getByText('生成 AI 客觀比較'))
+    fireEvent.click(screen.getByText('生成 AI 解讀'))
     await waitFor(() => expect(api.taiwanStockCompareAIResearch).toHaveBeenCalledWith(
       ['2330.TWSE', '2881.TWSE', '8069.TPEX'],
       '2026-08-28',
     ))
-    expect(screen.getByText('正在客觀比較中...')).toBeInTheDocument()
+    expect(screen.getByText('生成中')).toBeInTheDocument()
 
     // 2. change selection (remove one symbol, 2 remain) while the request is still in flight
     fireEvent.click(screen.getByLabelText('移除 8069.TPEX'))
 
     // AI loading state must reset immediately even though the old request hasn't resolved
-    await waitFor(() => expect(screen.queryByText('正在客觀比較中...')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('生成中')).not.toBeInTheDocument())
     // the deterministic query re-fetches for the new 2-symbol selection; wait for it, then
     // confirm the AI card is back to its "not yet generated" placeholder, not the stale report
     await waitForComparisonLoaded()
-    await waitFor(() => expect(screen.getByText('尚未生成 AI 客觀比較')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('尚未生成 AI 解讀')).toBeInTheDocument())
 
     // 3. the stale [2330.TWSE, 2881.TWSE, 8069.TPEX] response now resolves
     resolveAi!({
@@ -348,7 +358,7 @@ describe('stale AI response race guard', () => {
     // give the discarded promise's .then a tick to (not) apply
     await new Promise(r => setTimeout(r, 20))
     expect(screen.queryByText('STALE RESPONSE — must never be shown')).not.toBeInTheDocument()
-    expect(screen.getByText('尚未生成 AI 客觀比較')).toBeInTheDocument()
+    expect(screen.getByText('尚未生成 AI 解讀')).toBeInTheDocument()
   })
 })
 
@@ -517,7 +527,7 @@ describe('Phase 7I: AI uses the deterministic resolved comparison_date', () => {
     renderAt('/stocks/compare?symbols=2330.TWSE,2881.TWSE&date=2026-08-20')
     await waitForComparisonLoaded()
 
-    fireEvent.click(screen.getByText('生成 AI 客觀比較'))
+    fireEvent.click(screen.getByText('生成 AI 解讀'))
 
     await waitFor(() => expect(api.taiwanStockCompareAIResearch).toHaveBeenCalledWith(
       ['2330.TWSE', '2881.TWSE'],

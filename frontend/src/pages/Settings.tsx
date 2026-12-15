@@ -64,7 +64,7 @@ export function Settings() {
         subtitle="管理帳戶、資料重新整理策略與進階功能設定。"
       />
 
-      <div className="px-8 py-6">
+      <div className="px-6 py-6">
         <div className="flex gap-6 items-stretch">
           {/* ===== 豎向 Tab 側欄 ===== */}
           <nav className={cn('shrink-0 transition-[width] duration-200 ease-smooth', collapsed ? 'w-10' : 'w-36')}>

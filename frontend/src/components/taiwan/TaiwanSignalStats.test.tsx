@@ -166,6 +166,7 @@ describe('TaiwanCurrentSignals with signal statistics', () => {
   it('states entry, adjustment, costs, dedup, overlap and benchmark notes', () => {
     renderCard()
     const notes = screen.getByTestId('signal-stats-notes')
+    expect(notes.closest('details')).toHaveTextContent('計算說明')
     expect(notes).toHaveTextContent('下一個交易日開盤進場')
     expect(notes).toHaveTextContent('前復權含息，不扣交易成本')
     expect(notes).toHaveTextContent('少於 5 次顯示「樣本不足」')

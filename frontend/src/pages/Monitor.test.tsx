@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -16,11 +17,13 @@ vi.mock('@/lib/api', () => ({
 
 vi.mock('@/lib/monitorBadge', () => ({ markSeen: vi.fn(), leaveMonitorPage: vi.fn() }))
 vi.mock('@/components/monitor/TaiwanIndexBar', () => ({ TaiwanIndexBar: () => null }))
-vi.mock('@/components/monitor/TaiwanQuotePanel', () => ({ TaiwanQuotePanel: () => null }))
+vi.mock('@/components/monitor/TaiwanQuotePanel', () => ({
+  TaiwanQuotePanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
+}))
 vi.mock('@/components/monitor/GenericRulesList', () => ({ GenericRulesList: () => null }))
 vi.mock('@/components/monitor/RuleEditor', () => ({ RuleEditor: () => null }))
 
-const EMPTY_TEXT = '尚無即時觸發告警紀錄'
+const EMPTY_TEXT = '尚無觸發記錄，規則符合條件時會列在這裡'
 
 function renderMonitor() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -44,7 +47,7 @@ describe('監控中心 — 觸發記錄的載入與錯誤狀態 (B298)', () => {
 
     expect(await screen.findByText('正在讀取觸發記錄…')).toBeInTheDocument()
     expect(screen.queryByText(EMPTY_TEXT)).not.toBeInTheDocument()
-    expect(screen.queryByText('0 筆事件')).not.toBeInTheDocument()
+    expect(screen.queryByText('0 筆')).not.toBeInTheDocument()
   })
 
   it('讀取失敗時顯示錯誤與重試, 不說沒有記錄, 也不因此停用清空', async () => {
@@ -56,7 +59,7 @@ describe('監控中心 — 觸發記錄的載入與錯誤狀態 (B298)', () => {
 
     expect(await screen.findByText(/觸發記錄讀取失敗/)).toBeInTheDocument()
     expect(screen.queryByText(EMPTY_TEXT)).not.toBeInTheDocument()
-    expect(screen.queryByText('0 筆事件')).not.toBeInTheDocument()
+    expect(screen.queryByText('0 筆')).not.toBeInTheDocument()
     expect(screen.getByTitle('清空全部觸發記錄')).toBeEnabled()
 
     fireEvent.click(screen.getByRole('button', { name: '重試' }))
@@ -70,7 +73,7 @@ describe('監控中心 — 觸發記錄的載入與錯誤狀態 (B298)', () => {
     renderMonitor()
 
     expect(await screen.findByText(EMPTY_TEXT)).toBeInTheDocument()
-    expect(screen.getByText('0 筆事件')).toBeInTheDocument()
+    expect(screen.getByText('0 筆')).toBeInTheDocument()
     expect(screen.getByTitle('目前沒有觸發記錄')).toBeDisabled()
   })
 
@@ -82,5 +85,19 @@ describe('監控中心 — 觸發記錄的載入與錯誤狀態 (B298)', () => {
     await screen.findByText(EMPTY_TEXT)
     expect(api.alertsList).toHaveBeenCalledWith({ days: 7, limit: 500 })
     expect(qc.getQueryCache().find({ queryKey: QK.alerts({ days: 7, limit: 500 }), exact: true })).toBeDefined()
+  })
+})
+
+describe('監控中心 — 版面', () => {
+  it('以 監控中心 為頁首, 觸發記錄與監控規則並列在報價面板下', async () => {
+    vi.mocked(api.monitorRulesList).mockResolvedValue({ rules: [] } as any)
+    vi.mocked(api.alertsList).mockResolvedValue({ alerts: [], total: 0 })
+    renderMonitor()
+
+    expect(screen.getByRole('heading', { level: 1, name: '監控中心' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '觸發記錄' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '監控規則' })).toBeInTheDocument()
+    expect(await screen.findByText('0 條')).toBeInTheDocument()
+    expect(screen.getByTitle('新建監控規則')).toBeEnabled()
   })
 })
