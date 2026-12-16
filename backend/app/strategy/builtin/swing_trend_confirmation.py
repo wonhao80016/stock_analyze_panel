@@ -43,6 +43,11 @@ def _confirmed_swings(
     is_swing = np.isfinite(candidate) & (
         candidate >= window if peak else candidate <= window
     )
+    # Consecutive swing bars at an equal price form one flat top or bottom, kept at its first bar.
+    repeats_previous = (shift(is_swing.astype(np.float32), 1, valid) == 1.0) & (
+        shift(candidate, 1, valid) == candidate
+    )
+    is_swing &= ~repeats_previous
     last = _forward_fill(candidate, is_swing)
     shifted = np.vstack(
         [np.full((1, last.shape[1]), np.nan, dtype=np.float32), last[:-1]]

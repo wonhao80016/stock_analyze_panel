@@ -392,6 +392,42 @@ def test_swing_structure_break_reports_its_own_exit_id():
     assert {signals.exit_signal_ids[int(code)] for code in codes} == {"signal_swing_structure_exit"}
 
 
+def _latest_swings(prices: list[float], *, peak: bool) -> tuple[float, float]:
+    values = np.asarray(prices, dtype=np.float32)[:, None]
+    last, prev = _module("swing_trend_confirmation")._confirmed_swings(values, 2, peak=peak)
+    return float(last[-1, 0]), float(prev[-1, 0])
+
+
+NAN = float("nan")
+
+
+@pytest.mark.parametrize(
+    ("prices", "peak", "expected"),
+    [
+        ([1, 2, 4, 2, 1, 2, 5, 5, 2, 1, 0.5, 0.5], True, (5.0, 4.0)),
+        ([1, 2, 4, 2, 1, 2, 5, 5, 5, 2, 1, 0.5, 0.5], True, (5.0, 4.0)),
+        ([1, 2, 4, 2, 1, 2, 5, NAN, 5, 2, 1, 0.5, 0.5], True, (5.0, 4.0)),
+        ([9, 8, 4, 8, 9, 8, 5, 5, 8, 9, 9.5, 9.5], False, (5.0, 4.0)),
+        ([9, 8, 4, 8, 9, 8, 5, 5, 5, 8, 9, 9.5, 9.5], False, (5.0, 4.0)),
+    ],
+    ids=["two_bar_top", "three_bar_top", "top_across_missing_bar", "two_bar_bottom", "three_bar_bottom"],
+)
+def test_flat_swing_counts_once(prices, peak, expected):
+    assert _latest_swings(prices, peak=peak) == expected
+
+
+@pytest.mark.parametrize(
+    ("prices", "peak"),
+    [
+        ([1, 2, 4, 2, 1, 2, 5, 4, 5, 2, 1, 0.5, 0.5], True),
+        ([9, 8, 4, 8, 9, 8, 5, 6, 5, 8, 9, 9.5, 9.5], False),
+    ],
+    ids=["double_top", "double_bottom"],
+)
+def test_equal_swings_apart_by_a_bar_stay_separate(prices, peak):
+    assert _latest_swings(prices, peak=peak) == (5.0, 5.0)
+
+
 # --------------------------------------------------------------------------
 # D2 / D8d / D8f scoring directions
 # --------------------------------------------------------------------------
