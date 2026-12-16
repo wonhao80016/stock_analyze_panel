@@ -90,6 +90,15 @@ describe('TaiwanCurrentSignals', () => {
     expect(screen.getByText('觀察・大盤')).toBeInTheDocument()
   })
 
+  it('passes the MA60 downgrade reason on to the grade badge', () => {
+    const strategies = {
+      ...response().strategies!,
+      selections: [selection({ grade: 'watch', grade_reason: 'market_below_ma60', grade_reasons: ['market_below_ma60'] })],
+    }
+    renderCard({ response: response({ strategies }) })
+    expect(screen.getByText('觀察・大盤')).toHaveAttribute('title', '大盤在 MA60 之下，此策略預設只在多頭進場')
+  })
+
   it('shows not evaluated signals apart from the triggered ones', () => {
     const signals = {
       ...response().signals!,

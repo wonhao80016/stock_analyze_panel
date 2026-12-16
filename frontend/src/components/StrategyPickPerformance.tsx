@@ -6,6 +6,7 @@ import {
   ApiError,
   type PickHorizon,
   type PickHorizonReturn,
+  type PickHorizonStats,
   type PickPerformanceSummary,
   type PickRecord,
   type PickStrategyStats,
@@ -200,13 +201,13 @@ export function StrategyPickPerformance({ nameById, onPreview }: Props) {
                   <th className="py-1 pr-2 font-normal">策略名稱</th>
                   <th className="py-1 pr-2 text-right font-normal">訊號筆數（訊號日數）</th>
                   <th className="py-1 pr-2 text-right font-normal">未成交（開盤漲停／無成交）</th>
-                  <th className="py-1 pr-2 text-right font-normal">樣本數</th>
-                  <th className="py-1 pr-2 text-right font-normal">平均報酬</th>
-                  <th className="py-1 pr-2 text-right font-normal">中位數報酬</th>
-                  <th className="py-1 pr-2 text-right font-normal">報酬為正比例</th>
-                  <th className="py-1 pr-2 text-right font-normal" title={BENCHMARK_LABEL}>大盤平均報酬</th>
-                  <th className="py-1 pr-2 text-right font-normal" title={BENCHMARK_LABEL}>平均超額報酬</th>
-                  <th className="py-1 text-right font-normal" title={BENCHMARK_LABEL}>勝過大盤比例</th>
+                  <th className="py-1 pr-2 text-right font-normal">樣本（日／筆）</th>
+                  <th className="py-1 pr-2 text-right font-normal">每日平均報酬</th>
+                  <th className="py-1 pr-2 text-right font-normal">每日報酬中位數</th>
+                  <th className="py-1 pr-2 text-right font-normal">上漲日比例</th>
+                  <th className="py-1 pr-2 text-right font-normal" title={BENCHMARK_LABEL}>0050 每日平均報酬</th>
+                  <th className="py-1 pr-2 text-right font-normal" title={BENCHMARK_LABEL}>每日平均超額報酬</th>
+                  <th className="py-1 text-right font-normal" title={BENCHMARK_LABEL}>勝過 0050 日比例</th>
                 </tr>
               </thead>
               <tbody>
@@ -226,8 +227,10 @@ export function StrategyPickPerformance({ nameById, onPreview }: Props) {
             </table>
           </div>
           <p className="mt-2 text-3xs leading-4 text-muted">
-            {BENCHMARK_LABEL}。超額報酬＝策略報酬 − 同期大盤報酬，只計兩者都有報酬的入選。
-            訊號日數少於 {LOW_SAMPLE_SIGNAL_DAYS} 日的策略標為「樣本少」並以灰字顯示，因為同一天的選股彼此高度相關。連續多日入選的標的每天各算一筆。點一列可展開最近 {DETAIL_LIMIT} 筆紀錄。
+            各欄為每日等權：同一訊號日的入選先平均成一個數，再對訊號日取平均或中位數，避免單日大量入選主導結果。
+            上漲日比例＝當日平均報酬大於 0 的日數 ÷ 日數。{BENCHMARK_LABEL}；超額報酬＝每筆報酬 − 同期 0050 報酬，只計兩者都有報酬的入選，按訊號日平均後再對日平均；勝過 0050 日比例＝當日平均超額大於 0 的日數 ÷ 可比較的日數。
+            滑鼠停在數字上可看逐筆（每筆入選同權重）的統計與最大單日占比。
+            所選持有期的訊號日數少於 {LOW_SAMPLE_SIGNAL_DAYS} 日的策略標為「樣本少」並以灰字顯示，因為同一天的選股彼此高度相關。連續多日入選的標的每天各算一筆。點一列可展開最近 {DETAIL_LIMIT} 筆紀錄。
           </p>
         </section>
       )}
@@ -394,9 +397,28 @@ interface RowProps {
   onPreview: (preview: Preview) => void
 }
 
+function perPickTitle(h: PickHorizonStats | undefined) {
+  if (!h || h.sample_count === 0) return undefined
+  const lines = [
+    `逐筆統計（每筆入選同權重，共 ${h.sample_count} 筆）`,
+    `平均 ${fmtPct(h.mean_return)}、中位數 ${fmtPct(h.median_return)}、報酬為正比例 ${fmtRatio(h.positive_ratio)}`,
+  ]
+  if (h.benchmark_sample_count) {
+    lines.push(
+      `0050 平均 ${fmtPct(h.mean_benchmark_return)}、平均超額 ${fmtPct(h.mean_excess_return)}、`
+        + `勝過 0050 比例 ${fmtRatio(h.beat_benchmark_ratio)}（比較 ${h.benchmark_sample_count} 筆）`,
+    )
+  }
+  if (h.max_day_share != null) {
+    lines.push(`最大單日占比 ${fmtRatio(h.max_day_share)}（${h.max_day_date ?? '—'}）`)
+  }
+  return lines.join('\n')
+}
+
 function StrategyRow({ stats: s, name, horizon, version, open, onToggle, onPreview }: RowProps) {
   const h = s.horizons[horizon]
-  const faint = s.signal_days < LOW_SAMPLE_SIGNAL_DAYS
+  const faint = (h?.sample_days ?? 0) < LOW_SAMPLE_SIGNAL_DAYS
+  const perPick = perPickTitle(h)
   const excluded = excludedTotal(s)
   const horizonExcluded = h ? h.adjustment_not_covered + h.data_incomplete + h.prices_incomplete : 0
   const entryNotes = [
@@ -475,11 +497,8 @@ function StrategyRow({ stats: s, name, horizon, version, open, onToggle, onPrevi
             </div>
           )}
         </td>
-        <td className="py-1.5 pr-2 text-right font-mono">
-          {h?.sample_count ?? 0}
-          {h && h.sample_count > 0 && (
-            <span className="ml-1 text-3xs text-muted">（{h.sample_days} 日）</span>
-          )}
+        <td className="py-1.5 pr-2 text-right font-mono" title={perPick}>
+          {h?.sample_days ?? 0} 天／{h?.sample_count ?? 0} 筆
           {h && horizonExcluded > 0 && (
             <div
               className="text-3xs text-muted"
@@ -497,25 +516,37 @@ function StrategyRow({ stats: s, name, horizon, version, open, onToggle, onPrevi
             </div>
           )}
         </td>
-        <td className={cn('py-1.5 pr-2 text-right font-mono', faint ? 'text-muted' : priceColorClass(h?.mean_return))}>
-          {fmtPct(h?.mean_return)}
+        <td
+          title={perPick}
+          className={cn('py-1.5 pr-2 text-right font-mono', faint ? 'text-muted' : priceColorClass(h?.daily_mean_return))}
+        >
+          {fmtPct(h?.daily_mean_return)}
         </td>
-        <td className={cn('py-1.5 pr-2 text-right font-mono', faint ? 'text-muted' : priceColorClass(h?.median_return))}>
-          {fmtPct(h?.median_return)}
+        <td
+          title={perPick}
+          className={cn('py-1.5 pr-2 text-right font-mono', faint ? 'text-muted' : priceColorClass(h?.daily_median_return))}
+        >
+          {fmtPct(h?.daily_median_return)}
         </td>
-        <td className="py-1.5 pr-2 text-right font-mono">{fmtRatio(h?.positive_ratio)}</td>
-        <td className={cn('py-1.5 pr-2 text-right font-mono', faint ? 'text-muted' : priceColorClass(h?.mean_benchmark_return))}>
-          {fmtPct(h?.mean_benchmark_return)}
+        <td title={perPick} className="py-1.5 pr-2 text-right font-mono">{fmtRatio(h?.daily_positive_ratio)}</td>
+        <td
+          title={perPick}
+          className={cn('py-1.5 pr-2 text-right font-mono', faint ? 'text-muted' : priceColorClass(h?.daily_mean_benchmark_return))}
+        >
+          {fmtPct(h?.daily_mean_benchmark_return)}
         </td>
-        <td className={cn('py-1.5 pr-2 text-right font-mono', faint ? 'text-muted' : priceColorClass(h?.mean_excess_return))}>
-          {fmtPct(h?.mean_excess_return)}
-          {h && h.benchmark_sample_count != null && h.benchmark_sample_count < h.sample_count && (
+        <td
+          title={perPick}
+          className={cn('py-1.5 pr-2 text-right font-mono', faint ? 'text-muted' : priceColorClass(h?.daily_mean_excess_return))}
+        >
+          {fmtPct(h?.daily_mean_excess_return)}
+          {h && h.benchmark_sample_days != null && h.benchmark_sample_days < h.sample_days && (
             <div className="text-3xs text-muted" title="0050 在該期間缺價格的入選不計入大盤比較">
-              比較 {h.benchmark_sample_count} 筆
+              比較 {h.benchmark_sample_days} 天
             </div>
           )}
         </td>
-        <td className="py-1.5 text-right font-mono">{fmtRatio(h?.beat_benchmark_ratio)}</td>
+        <td title={perPick} className="py-1.5 text-right font-mono">{fmtRatio(h?.daily_beat_benchmark_ratio)}</td>
       </tr>
       {open && (
         <tr className="border-b border-border/50">

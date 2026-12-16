@@ -205,6 +205,106 @@ describe('策略庫 — 多策略共振', () => {
     expect(within(panel).queryByText('鴻海')).not.toBeInTheDocument()
   })
 
+  function mockWithNotRecommended() {
+    vi.mocked(api.screenerStrategies).mockResolvedValue({
+      presets: [
+        { id: 'a', name: '布林突破', description: '', tags: [], params: [], entry_signals: [], exit_signals: [] },
+        { id: 'b', name: 'MA 金叉', description: '', tags: [], params: [], entry_signals: [], exit_signals: [] },
+        {
+          id: 'weak', name: '弱勢策略', description: '', tags: [], params: [], entry_signals: [], exit_signals: [],
+          not_recommended: { reason: '落後大盤' },
+        },
+      ],
+      load_errors: [],
+    } as any)
+    const tsmc = { symbol: '2330.TWSE', name: '台積電', close: 1000, change_pct: 0.02 }
+    const hon = { symbol: '2317.TWSE', name: '鴻海', close: 200, change_pct: 0.01 }
+    vi.mocked(api.screenerCached).mockResolvedValue({
+      as_of: '2026-09-22',
+      results: {
+        a: { total: 2, as_of: '2026-09-22', rows: [tsmc, hon] },
+        b: { total: 1, as_of: '2026-09-22', rows: [tsmc] },
+        weak: { total: 1, as_of: '2026-09-22', rows: [hon] },
+      },
+      updated_at: null,
+    } as any)
+  }
+
+  it('預設不計不建議策略的票, 打開「包含不建議策略」後恢復', async () => {
+    mockWithNotRecommended()
+    renderPage()
+
+    const panel = (await screen.findByText('多策略共振')).closest('section')!
+    const toggle = within(panel).getByRole('checkbox', { name: '包含不建議策略' })
+    expect(toggle).not.toBeChecked()
+    expect(within(panel).getByText('台積電')).toBeInTheDocument()
+    expect(within(panel).queryByText('鴻海')).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('checkbox', { name: '弱勢策略' })).not.toBeInTheDocument()
+    expect(within(panel).getByText('1 支不建議策略的選股未計入')).toBeInTheDocument()
+
+    fireEvent.click(toggle)
+
+    expect(toggle).toBeChecked()
+    expect(within(panel).getByText('鴻海')).toBeInTheDocument()
+    expect(within(panel).getByRole('checkbox', { name: '弱勢策略' })).toBeInTheDocument()
+    expect(within(panel).queryByText(/不建議策略的選股未計入/)).not.toBeInTheDocument()
+  })
+
+  it('包含不建議策略時, 列表上的策略晶片直接標出「不建議」', async () => {
+    mockWithNotRecommended()
+    renderPage()
+
+    const panel = (await screen.findByText('多策略共振')).closest('section')!
+    fireEvent.click(within(panel).getByRole('checkbox', { name: '包含不建議策略' }))
+
+    const item = within(panel).getByRole('button', { name: '查看 鴻海 走勢' })
+    const chip = within(item).getByText('弱勢策略', { exact: false })
+    expect(chip).toHaveTextContent('弱勢策略不建議')
+    expect(within(chip).getByText('不建議')).toBeVisible()
+    const plain = within(within(panel).getByRole('button', { name: '查看 台積電 走勢' })).getByText('MA 金叉')
+    expect(within(plain).queryByText('不建議')).not.toBeInTheDocument()
+  })
+
+  it('策略清單載入前不顯示共振的計票結果', async () => {
+    mockWithNotRecommended()
+    vi.mocked(api.screenerStrategies).mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    const panel = (await screen.findByText('多策略共振')).closest('section')!
+    expect(within(panel).getByText('正在讀取策略清單，讀完才計票')).toBeInTheDocument()
+    expect(within(panel).queryByText(/檔同時被/)).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('checkbox', { name: '包含不建議策略' })).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: /^查看 .* 走勢$/ })).not.toBeInTheDocument()
+  })
+
+  it('策略清單讀取失敗時不計票, 說明無法排除不建議策略', async () => {
+    mockWithNotRecommended()
+    vi.mocked(api.screenerStrategies).mockRejectedValue(new Error('boom'))
+    renderPage()
+
+    const panel = (await screen.findByText('策略清單暫時無法讀取，無法排除不建議策略')).closest('section')!
+    expect(within(panel).getByText('多策略共振')).toBeInTheDocument()
+    expect(within(panel).queryByText(/檔同時被/)).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('checkbox', { name: '包含不建議策略' })).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: /^查看 .* 走勢$/ })).not.toBeInTheDocument()
+  })
+
+  it('取消包含不建議策略時, 已指定的不建議策略不再限制結果', async () => {
+    mockWithNotRecommended()
+    renderPage()
+
+    const panel = (await screen.findByText('多策略共振')).closest('section')!
+    const toggle = within(panel).getByRole('checkbox', { name: '包含不建議策略' })
+    fireEvent.click(toggle)
+    fireEvent.click(within(panel).getByRole('checkbox', { name: '弱勢策略' }))
+    expect(within(panel).queryByText('台積電')).not.toBeInTheDocument()
+
+    fireEvent.click(toggle)
+
+    expect(within(panel).getByText('台積電')).toBeInTheDocument()
+    expect(within(panel).getByText(/未指定，列出所有重複命中/)).toBeInTheDocument()
+  })
+
   it('沒有任何個股被重複命中時整塊不出現', async () => {
     vi.mocked(api.screenerStrategies).mockResolvedValue({
       presets: [{ id: 'a', name: '布林突破', description: '', tags: [], params: [], entry_signals: [], exit_signals: [] }],
@@ -507,6 +607,9 @@ describe('策略庫 — 事後統計分頁', () => {
       mean_return: sample > 0 ? 0.0123 : null,
       median_return: sample > 0 ? -0.005 : null,
       positive_ratio: sample > 0 ? 0.6 : null,
+      daily_mean_return: sample > 0 ? 0.0123 : null,
+      daily_median_return: sample > 0 ? -0.005 : null,
+      daily_positive_ratio: sample > 0 ? 0.6 : null,
       adjustment_not_covered: 0,
       data_incomplete: 0,
       prices_incomplete: 0,
@@ -758,12 +861,14 @@ describe('策略庫 — 事後統計分頁', () => {
     expect(within(row).queryByText(/0\.0123/)).not.toBeInTheDocument()
   })
 
-  it('用策略名稱並依名稱排序, 訊號日數少於 20 的列標樣本少並為灰字', async () => {
+  it('用策略名稱並依名稱排序, 所選持有期訊號日數少於 20 的列標樣本少並為灰字', async () => {
     mockAll()
-    mockSummary([
-      stats('oversold_bounce', [5, 5, 5, 5], { signal_count: 20, signal_days: 20 }),
-      stats('boll_breakout', [200, 200, 200, 200], { signal_count: 200, signal_days: 19 }),
-    ])
+    const withDays = (id: string, sample: number, days: number) => {
+      const s = stats(id, [sample, sample, sample, sample], { signal_count: sample, signal_days: 30 }) as any
+      for (const key of ['1', '5', '10', '20']) s.horizons[key] = horizon(sample, { sample_days: days })
+      return s
+    }
+    mockSummary([withDays('oversold_bounce', 20, 20), withDays('boll_breakout', 200, 19)])
     renderPage('/strategies?tab=performance')
 
     const bollRow = (await screen.findByText('布林突破')).closest('tr')!
@@ -773,7 +878,7 @@ describe('策略庫 — 事後統計分頁', () => {
     expect(within(bollRow).getByText('樣本少')).toBeInTheDocument()
     expect(bounceRow).toHaveClass('text-foreground')
     expect(within(bounceRow).queryByText('樣本少')).not.toBeInTheDocument()
-    expect(screen.getByText(/訊號日數少於 20 日的策略標為「樣本少」/)).toBeInTheDocument()
+    expect(screen.getByText(/所選持有期的訊號日數少於 20 日的策略標為「樣本少」/)).toBeInTheDocument()
   })
 
   it('彙總表揭露缺席 (停牌或下市) 的筆數', async () => {

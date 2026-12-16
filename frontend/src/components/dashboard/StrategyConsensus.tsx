@@ -1,10 +1,11 @@
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api, type ScreenerCached, type ScreenerCachedRow, type StrategyDetail } from '@/lib/api'
+import { api, type StrategyDetail } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
 import { fmtPct, fmtPrice, priceColorClass } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { bullOnlyPicked, notRecommendedIds, tallyConsensus } from '@/lib/strategyConsensus'
 import { Card } from '@/components/Card'
 import { MarketFilterNote, PickGradeBadge } from '@/components/PickGrade'
 import { strategyRuleText } from '@/components/StrategyRule'
@@ -12,34 +13,6 @@ import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { StatusLine, cardActionLink } from './StatusLine'
 
 const ROW_LIMIT = 8
-
-export interface ConsensusPick {
-  row: ScreenerCachedRow
-  strategyIds: string[]
-}
-
-function gradeRank(row: ScreenerCachedRow) {
-  return row.grade === 'buy' ? 2 : row.grade === 'watch' ? 1 : 0
-}
-
-/** Dedupes picks across strategies, most strategies first, then by change. */
-export function rankConsensus(results: ScreenerCached['results']): ConsensusPick[] {
-  const bySymbol = new Map<string, ConsensusPick>()
-  for (const [sid, result] of Object.entries(results)) {
-    for (const row of result?.rows ?? []) {
-      const hit = bySymbol.get(row.symbol)
-      if (!hit) {
-        bySymbol.set(row.symbol, { row, strategyIds: [sid] })
-        continue
-      }
-      if (!hit.strategyIds.includes(sid)) hit.strategyIds.push(sid)
-      // Grades are per strategy; the merged row carries the strongest one.
-      if (gradeRank(row) > gradeRank(hit.row)) hit.row = row
-    }
-  }
-  return [...bySymbol.values()].sort((a, b) =>
-    b.strategyIds.length - a.strategyIds.length || (b.row.change_pct ?? 0) - (a.row.change_pct ?? 0))
-}
 
 function StrategyNames({ ids, detailById }: { ids: string[]; detailById: Map<string, StrategyDetail> }) {
   return (
@@ -50,9 +23,6 @@ function StrategyNames({ ids, detailById }: { ids: string[]; detailById: Map<str
           <Fragment key={sid}>
             {i > 0 && '、'}
             <span title={detail ? strategyRuleText(detail) : undefined}>{detail?.name || sid}</span>
-            {detail?.not_recommended && (
-              <span title={detail.not_recommended.reason} className="ml-1 text-warning">不建議</span>
-            )}
           </Fragment>
         )
       })}
@@ -72,29 +42,41 @@ export function StrategyConsensus({ onStockClick }: { onStockClick: (symbol: str
     staleTime: 300_000,
   })
 
-  const detailById = new Map<string, StrategyDetail>(
-    ((strategies.data?.presets ?? []) as StrategyDetail[]).map(s => [s.id, s]),
-  )
+  const presets = (strategies.data?.presets ?? []) as StrategyDetail[]
+  const detailById = new Map<string, StrategyDetail>(presets.map(s => [s.id, s]))
   const results = cached.data?.results ?? {}
-  const picks = rankConsensus(results)
+  // Votes wait for the strategy list: without it the not-recommended strategies cannot be excluded.
+  const tallyReady = strategies.data != null
+  const picks = tallyConsensus(results, notRecommendedIds(presets))
+  const shared = picks.filter(p => p.strategyIds.length >= 2).length
+  const onlyNotRecommended = picks.length === 0 && tallyConsensus(results).length > 0
   const shown = picks.slice(0, ROW_LIMIT)
   const failedNames = Object.keys(cached.data?.failures ?? {}).map(sid => detailById.get(sid)?.name || sid)
 
   return (
     <Card
       title="多策略共同選中"
-      description={cached.data?.as_of ? `${cached.data.as_of} · ${picks.length} 檔` : undefined}
+      description={cached.data?.as_of && tallyReady
+        ? `${cached.data.as_of} · ${shared} 檔被 2 支以上策略選中`
+        : undefined}
       actions={<Link to="/strategies" className={cardActionLink}>查看全部策略</Link>}
       bodyClassName="px-2 pb-4 pt-2"
     >
-      {cached.isLoading ? (
+      {cached.isLoading || strategies.isLoading ? (
         <StatusLine loading className="px-3 py-2">正在讀取策略選股結果</StatusLine>
       ) : cached.isError ? (
         <StatusLine className="px-3 py-2">策略選股結果暫時無法讀取</StatusLine>
+      ) : !tallyReady ? (
+        <StatusLine className="px-3 py-2">策略清單暫時無法讀取，無法排除不建議策略</StatusLine>
       ) : picks.length === 0 && failedNames.length > 0 ? (
         <div className="space-y-1 px-3 py-2">
           <p className="text-xs text-danger">{failedNames.length} 支策略本次計算失敗，沒有選股結果</p>
           <p className="break-words text-2xs text-muted">{failedNames.join('、')}，失敗原因見策略庫</p>
+        </div>
+      ) : onlyNotRecommended ? (
+        <div className="space-y-1 px-3 py-2">
+          <p className="text-xs text-secondary">今日只有不建議的策略選出個股</p>
+          <p className="text-2xs text-muted">不建議策略不列入共同選中，可到策略庫查看</p>
         </div>
       ) : picks.length === 0 ? (
         <div className="space-y-1 px-3 py-2">
@@ -144,6 +126,7 @@ export function StrategyConsensus({ onStockClick }: { onStockClick: (symbol: str
           grading={cached.data.grading}
           marketState={cached.data.market_state}
           marketRegime={cached.data.market_regime}
+          bullOnlyPicked={bullOnlyPicked(results, presets)}
           resultDates={Object.values(results).map(r => r?.as_of)}
           compact
           className="mt-3 px-3"

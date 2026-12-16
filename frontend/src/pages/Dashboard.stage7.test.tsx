@@ -100,7 +100,7 @@ describe('Dashboard — 監控小組件的查詢鍵 (B293)', () => {
 })
 
 describe('Dashboard — 多策略共同選中的計數與連結 (B295, B296)', () => {
-  it('標頭以去重後的個股數顯示, 不把多支策略的同一檔重複計算', async () => {
+  it('標頭只計被 2 支以上策略選中的個股, 同一檔不重複計算', async () => {
     mockDefaults()
     vi.mocked(api.screenerCached).mockResolvedValue({
       as_of: '2026-09-17',
@@ -112,8 +112,8 @@ describe('Dashboard — 多策略共同選中的計數與連結 (B295, B296)', (
     } as any)
     renderDashboard()
 
-    expect(await screen.findByText('2026-09-17 · 2 檔')).toBeInTheDocument()
-    expect(screen.queryByText('2026-09-17 · 3 檔')).not.toBeInTheDocument()
+    expect(await screen.findByText('2026-09-17 · 1 檔被 2 支以上策略選中')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '查看 鴻海 走勢' })).toBeInTheDocument()
   })
 
   it('超出顯示上限的選股由「查看全部策略」連到策略庫', async () => {
@@ -125,7 +125,7 @@ describe('Dashboard — 多策略共同選中的計數與連結 (B295, B296)', (
     vi.mocked(api.screenerCached).mockResolvedValue({ as_of: '2026-09-17', results, updated_at: null } as any)
     renderDashboard()
 
-    expect(await screen.findByText('2026-09-17 · 9 檔')).toBeInTheDocument()
+    expect(await screen.findByText('2026-09-17 · 0 檔被 2 支以上策略選中')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /^查看 股\d 走勢$/ })).toHaveLength(8)
     expect(screen.getByRole('link', { name: '查看全部策略' })).toHaveAttribute('href', '/strategies')
   })

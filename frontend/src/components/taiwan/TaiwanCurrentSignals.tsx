@@ -104,6 +104,7 @@ function SelectionRow({ selection, section }: { selection: TaiwanStrategySelecti
           score: selection.score,
           grade: selection.grade ?? undefined,
           grade_reason: selection.grade_reason,
+          grade_reasons: selection.grade_reasons,
           limit_up_locked: selection.limit_up_locked,
           missing_scoring_fields: selection.missing_scoring_fields ?? undefined,
           missing_scoring_children: selection.missing_scoring_children ?? undefined,

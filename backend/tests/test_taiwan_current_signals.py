@@ -182,6 +182,7 @@ def test_selections_use_the_same_overlaid_payload_and_dates_as_screener_cached(t
         assert selection.as_of == cached["results"][sid]["as_of"]
         row = next(r for r in cached["results"][sid]["rows"] if r["symbol"] == SYMBOL)
         assert (selection.grade, selection.grade_reason) == (row["grade"], row["grade_reason"])
+        assert selection.grade_reasons == row["grade_reasons"]
     assert by_id["live"].as_of == "2026-10-29"
     assert (by_id["post"].rank, by_id["post"].total, by_id["post"].score) == (2, 2, 9.0)
     assert section.grading == cached["grading"]

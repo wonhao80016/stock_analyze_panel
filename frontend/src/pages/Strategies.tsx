@@ -9,6 +9,7 @@ import { StockPreviewDialog } from '@/components/StockPreviewDialog'
 import { StrategyPickPerformance } from '@/components/StrategyPickPerformance'
 import { MarketFilterNote, PickGradeBadge } from '@/components/PickGrade'
 import { cn } from '@/lib/cn'
+import { bullOnlyPicked, notRecommendedIds, tallyConsensus } from '@/lib/strategyConsensus'
 import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
 import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
@@ -63,6 +64,10 @@ const MIN_HITS_OPTIONS = [2, 3, 4, 5] as const
 
 const RESONANCE_HELP = '數字是這檔股票出現在幾支策略的選股清單中，不等於它符合幾支策略的條件'
 
+function NotRecommendedMark() {
+  return <span className="ml-1 text-warning">不建議</span>
+}
+
 /** The cap a run actually applied: a saved display_limit overrides the module's. */
 function effectiveLimit(detail: StrategyDetail): number | null {
   const value = detail.display_limit ?? detail.limit
@@ -79,6 +84,7 @@ export function Strategies() {
   // Strategies a stock must ALL be picked by. Empty means no constraint, so a
   // strategy added later never silently narrows what was already on screen.
   const [required, setRequired] = useState<Set<string>>(new Set())
+  const [includeNotRecommended, setIncludeNotRecommended] = useState(false)
   const [preview, setPreview] = useState<{ symbol: string; name?: string } | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
 
@@ -130,40 +136,44 @@ export function Strategies() {
     [strategies.data],
   )
 
-  const contributors = useMemo(
+  // Votes wait for the strategy list: without it the not-recommended strategies cannot be excluded.
+  const tallyReady = strategies.data != null
+  const notRecommended = useMemo(
+    () => notRecommendedIds((strategies.data?.presets ?? []) as StrategyDetail[]),
+    [strategies.data],
+  )
+  const excluded = useMemo(
+    () => (includeNotRecommended ? new Set<string>() : notRecommended),
+    [includeNotRecommended, notRecommended],
+  )
+
+  const pickedIds = useMemo(
     () => Object.entries(results)
       .filter(([, r]) => ((r as any)?.rows?.length ?? 0) > 0)
       .map(([sid]) => sid)
       .sort((a, b) => (nameById.get(a) ?? a).localeCompare(nameById.get(b) ?? b, 'zh-Hant')),
     [results, nameById],
   )
+  const contributors = pickedIds.filter(sid => !excluded.has(sid))
+  const excludedCount = pickedIds.length - contributors.length
+  const pinnedCount = [...required].filter(sid => !excluded.has(sid)).length
 
   const resonance = useMemo(() => {
-    const bySymbol = new Map<string, { row: any; ids: string[]; strategies: string[] }>()
-    for (const [sid, result] of Object.entries(results)) {
-      for (const row of ((result as any)?.rows ?? []) as any[]) {
-        const hit = bySymbol.get(row.symbol) ?? { row, ids: [], strategies: [] }
-        hit.ids.push(sid)
-        hit.strategies.push(nameById.get(sid) ?? sid)
-        bySymbol.set(row.symbol, hit)
-      }
-    }
-    const pinned = [...required]
-    return [...bySymbol.values()]
+    const pinned = [...required].filter(sid => !excluded.has(sid))
+    return tallyConsensus(results, excluded)
       // Every pinned strategy must have picked it, so pinning narrows towards the
       // intersection; with nothing pinned this is the plain multi-hit list.
-      .filter(h => pinned.every(sid => h.ids.includes(sid)))
-      .filter(h => h.strategies.length >= 2)
-      .sort((a, b) => b.strategies.length - a.strategies.length
-        || (b.row.change_pct ?? 0) - (a.row.change_pct ?? 0))
-  }, [results, nameById, required])
+      .filter(h => pinned.every(sid => h.strategyIds.includes(sid)))
+      .filter(h => h.strategyIds.length >= 2)
+  }, [results, excluded, required])
 
-  const resonanceShown = resonance.filter(h => h.strategies.length >= minHits)
+  const resonanceShown = resonance.filter(h => h.strategyIds.length >= minHits)
 
   // A strategy at its cap published its top N by score, not everything that
   // matched, so a stock it ranked below the cut is missing from the tally below.
   const cappedNames = rows
-    .filter(r => r.ran && effectiveLimit(r.detail) != null && r.total === effectiveLimit(r.detail))
+    .filter(r => r.ran && !excluded.has(r.detail.id)
+      && effectiveLimit(r.detail) != null && r.total === effectiveLimit(r.detail))
     .map(r => r.detail.name)
 
   const shown = rows.filter(r => filter === 'all' || runState(r) === filter)
@@ -184,6 +194,7 @@ export function Strategies() {
             grading={cached.data.grading}
             marketState={cached.data.market_state}
             marketRegime={cached.data.market_regime}
+            bullOnlyPicked={bullOnlyPicked(results, (strategies.data?.presets ?? []) as StrategyDetail[])}
             resultDates={Object.values(results).map(r => r?.as_of)}
           />
         )}
@@ -232,7 +243,19 @@ export function Strategies() {
           )}
         </div>
 
-        {isList && contributors.length >= 2 && (
+        {isList && pickedIds.length >= 2 && !tallyReady && (
+          <Card className="border-accent/30" title="多策略共振">
+            {strategies.isError ? (
+              <p className="text-xs text-muted">策略清單暫時無法讀取，無法排除不建議策略</p>
+            ) : (
+              <p className="flex items-center gap-2 text-xs text-muted">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />正在讀取策略清單，讀完才計票
+              </p>
+            )}
+          </Card>
+        )}
+
+        {isList && pickedIds.length >= 2 && tallyReady && (
           <Card
             className="border-accent/30"
             title="多策略共振"
@@ -252,7 +275,7 @@ export function Strategies() {
             actions={
               <div className="flex gap-1">
                 {MIN_HITS_OPTIONS.map(v => {
-                  const count = resonance.filter(h => h.strategies.length >= v).length
+                  const count = resonance.filter(h => h.strategyIds.length >= v).length
                   return (
                     <button
                       key={v}
@@ -306,6 +329,7 @@ export function Strategies() {
                     )}
                   >
                     {nameById.get(sid) ?? sid}
+                    {notRecommended.has(sid) && <NotRecommendedMark />}
                     <span className="ml-1 tabular-nums text-muted">
                       {(results as any)[sid]?.rows?.length ?? 0}
                     </span>
@@ -313,12 +337,27 @@ export function Strategies() {
                 )
               })}
               <span className="ml-1 text-2xs text-muted">
-                {required.size === 0 ? '未指定，列出所有重複命中' : `已指定 ${required.size} 支，需全部命中`}
+                {pinnedCount === 0 ? '未指定，列出所有重複命中' : `已指定 ${pinnedCount} 支，需全部命中`}
               </span>
-              {required.size > 0 && (
+              {pinnedCount > 0 && (
                 <Button size="xs" variant="ghost" onClick={() => setRequired(new Set())}>
                   清除
                 </Button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-secondary">
+                <input
+                  type="checkbox"
+                  checked={includeNotRecommended}
+                  onChange={event => setIncludeNotRecommended(event.target.checked)}
+                  className="h-3.5 w-3.5 accent-accent"
+                />
+                包含不建議策略
+              </label>
+              {excludedCount > 0 && (
+                <span className="text-muted">{excludedCount} 支不建議策略的選股未計入</span>
               )}
             </div>
 
@@ -330,13 +369,13 @@ export function Strategies() {
             )}
             {resonanceShown.length === 0 ? (
               <p className="py-3 text-center text-2xs text-muted">
-                {required.size > 0
+                {pinnedCount > 0
                   ? '沒有個股同時被指定的這幾支策略選中'
                   : '目前的門檻下沒有被重複命中的個股'}
               </p>
             ) : (
               <ul className="max-h-96 divide-y divide-border/60 overflow-y-auto">
-                {resonanceShown.map(({ row, strategies: names }) => (
+                {resonanceShown.map(({ row, strategyIds }) => (
                   <li key={row.symbol}>
                     <button
                       type="button"
@@ -345,7 +384,7 @@ export function Strategies() {
                       className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-elevated"
                     >
                       <span className="w-6 shrink-0 text-center text-sm font-medium tabular-nums text-accent">
-                        {names.length}
+                        {strategyIds.length}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-2">
@@ -354,15 +393,17 @@ export function Strategies() {
                           <MarketMark symbol={row.symbol} />
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {names.map(name => {
-                            const d = [...detailById.values()].find(x => (x.name || x.id) === name)
+                          {strategyIds.map(sid => {
+                            const d = detailById.get(sid)
+                            const name = nameById.get(sid) ?? sid
                             return (
                               <span
-                                key={name}
+                                key={sid}
                                 title={d ? strategyRuleText(d) : name}
                                 className="rounded border border-border px-1 text-3xs text-muted"
                               >
                                 {name}
+                                {notRecommended.has(sid) && <NotRecommendedMark />}
                               </span>
                             )
                           })}

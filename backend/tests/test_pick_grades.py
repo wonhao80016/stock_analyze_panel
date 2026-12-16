@@ -388,6 +388,148 @@ def test_a_close_equal_to_the_ma60_is_not_above_it(tmp_path):
     assert history["state"].to_list() == ["bear"]
 
 
+REGIME = ("watch", "market_below_ma60")
+BULL_ONLY = {"trend": frozenset({"bull"})}
+
+
+def _reasons(graded, sid) -> list[list[str]]:
+    return [r["grade_reasons"] for r in graded[sid]["rows"]]
+
+
+def test_bull_only_strategy_buys_become_watch_when_the_ma60_regime_is_bear():
+    results = {
+        "trend": {"total": 7, "rows": _rows(90, None, 70, 60, 50, 40, 30)},
+        "reversal": {"total": 2, "rows": _rows(9, 8)},
+    }
+
+    graded = assign_grades(results, ABOVE, {"trend"}, regime="bear", regime_states=BULL_ONLY)
+
+    assert [(r["grade"], r["grade_reason"]) for r in graded["trend"]["rows"]] == (
+        [REGIME, UNAVAILABLE, REGIME, REGIME, REGIME, OUT, OUT]
+    )
+    assert _reasons(graded, "trend")[:2] == [["market_below_ma60"], ["score_unavailable"]]
+    assert [(r["grade"], r["grade_reason"]) for r in graded["reversal"]["rows"]] == [BUY, BUY]
+    assert _reasons(graded, "reversal") == [[], []]
+
+
+@pytest.mark.parametrize("regime", ["bull", None], ids=["bull", "unavailable"])
+def test_bull_only_strategy_keeps_its_buys_in_a_bull_or_unknown_regime(regime):
+    results = {"trend": {"total": 2, "rows": _rows(9, 8)}}
+
+    graded = assign_grades(results, ABOVE, set(), regime=regime, regime_states=BULL_ONLY)
+
+    assert [(r["grade"], r["grade_reason"]) for r in graded["trend"]["rows"]] == [BUY, BUY]
+
+
+def test_ma20_and_ma60_downgrades_both_list_their_reasons():
+    results = {"trend": {"total": 1, "rows": _rows(9)}, "reversal": {"total": 1, "rows": _rows(9)}}
+
+    graded = assign_grades(results, BELOW, set(), regime="bear", regime_states=BULL_ONLY)
+
+    row = graded["trend"]["rows"][0]
+    assert (row["grade"], row["grade_reason"]) == MARKET
+    assert row["grade_reasons"] == ["market_below_ma20", "market_below_ma60"]
+    assert graded["reversal"]["rows"][0]["grade_reasons"] == ["market_below_ma20"]
+
+
+def test_a_bear_only_strategy_is_downgraded_above_the_ma60():
+    results = {"s": {"total": 1, "rows": _rows(9)}}
+
+    graded = assign_grades(results, None, set(), regime="bull", regime_states={"s": {"bear"}})
+
+    assert graded["s"]["rows"][0]["grade_reasons"] == ["market_above_ma60"]
+
+
+@pytest.mark.parametrize(
+    ("regime", "expected"),
+    [
+        ({"status": "ok", "above_ma": True}, "bull"),
+        ({"status": "ok", "above_ma": False}, "bear"),
+        ({"status": "unavailable", "above_ma": None, "reason": "index_gap"}, None),
+        ({"status": "ok", "above_ma": None}, None),
+        (None, None),
+    ],
+)
+def test_regime_state_maps_the_market_regime_onto_the_builder_states(regime, expected):
+    assert pick_grades.regime_state(regime) == expected
+
+
+def test_regime_filters_read_meta_and_skip_unresolvable_strategies():
+    engine = _Engine(
+        {
+            "trend": SimpleNamespace(meta={"default_regime_filter": {"states": ["bull"]}}),
+            "reversal": SimpleNamespace(meta={}),
+            "explicit_none": SimpleNamespace(meta={"default_regime_filter": None}),
+        },
+        broken=frozenset({"broken_custom"}),
+    )
+
+    filters = pick_grades.regime_filters(engine, ["trend", "reversal", "explicit_none", "broken_custom", "gone"])
+
+    assert filters == {"trend": frozenset({"bull"})}
+    assert pick_grades.regime_filters(None, ["trend"]) == {}
+
+
+def _regime_engine():
+    return _Engine({
+        "trend": SimpleNamespace(execution_backend="matrix_native",
+                                 meta={"scoring": {}, "default_regime_filter": {"states": ["bull"]}}),
+        "reversal": SimpleNamespace(execution_backend="matrix_native", meta={"scoring": {}}),
+    })
+
+
+def test_payload_downgrades_bull_only_strategies_below_the_ma60(tmp_path):
+    days = _weekdays(70)
+    _store_taiex(tmp_path, days, [200.0] * 50 + [100.0] * 19 + [101.0])
+    rows = _rows(6, 5, 4, 3, 2, 1)
+    payload = {
+        "as_of": days[-1].isoformat(),
+        "results": {"trend": {"total": 6, "rows": rows}, "reversal": {"total": 6, "rows": rows}},
+    }
+
+    out = grade_cached_payload(payload, _regime_engine(), tmp_path)
+
+    assert out["grading"]["market_filter"] == "passed"
+    assert out["market_regime"]["above_ma"] is False
+    trend = out["results"]["trend"]["rows"]
+    assert [(r["grade"], r["grade_reason"]) for r in trend] == [REGIME] * 5 + [OUT]
+    assert [r["grade"] for r in out["results"]["reversal"]["rows"]] == ["buy"] * 5 + ["watch"]
+
+
+@pytest.mark.parametrize(
+    ("closes", "before", "on_the_day", "grades"),
+    [
+        ([130.0] * 40 + [100.0] * 28 + [140.0, 115.0], BULL, "bear", [REGIME]),
+        ([100.0] * 69 + [130.0], "bear", BULL, [BUY]),
+    ],
+    ids=["crossing_below", "crossing_above"],
+)
+def test_the_ma60_downgrade_reads_the_signal_day_not_the_session_before(tmp_path, closes, before, on_the_day, grades):
+    days = _weekdays(70)
+    _store_taiex(tmp_path, days, closes)
+    history = build_regime_history(tmp_path)
+    states = dict(zip(history["date"].to_list(), history["state"].to_list(), strict=True))
+    payload = {"as_of": days[-1].isoformat(), "results": {"trend": {"total": 1, "rows": _rows(9)}}}
+
+    out = grade_cached_payload(payload, _regime_engine(), tmp_path)
+
+    assert (states[days[-2]], states[days[-1]]) == (before, on_the_day)
+    assert out["grading"]["market_filter"] == "passed"
+    assert [(r["grade"], r["grade_reason"]) for r in out["results"]["trend"]["rows"]] == grades
+
+
+def test_payload_keeps_bull_only_buys_when_the_ma60_is_unavailable(tmp_path):
+    days = _weekdays(30)
+    _store_taiex(tmp_path, days, [100.0] * 30)
+    payload = {"as_of": days[-1].isoformat(), "results": {"trend": {"total": 1, "rows": _rows(9)}}}
+
+    out = grade_cached_payload(payload, _regime_engine(), tmp_path)
+
+    assert out["market_regime"]["status"] == "unavailable"
+    assert out["results"]["trend"]["rows"][0]["grade"] == "buy"
+    assert out["results"]["trend"]["rows"][0]["grade_reasons"] == []
+
+
 def test_ma60_without_enough_sessions_is_unavailable_and_grades_by_ma20(tmp_path):
     days = _weekdays(30)
     _store_taiex(tmp_path, days, [100.0] * 29 + [90.0])
