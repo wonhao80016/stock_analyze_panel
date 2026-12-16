@@ -15,6 +15,7 @@ Stock reads drop ETF rows, which caches written before stock runs excluded ETFs 
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -175,6 +176,8 @@ def write_cache(
     - Within a day, earlier matched symbols are kept (union) and updated with the latest rows
     - A strategy in ``failures`` loses any earlier result of the day; one in ``results``
       loses any earlier failure.
+
+    Raises when the file cannot be written; the previous cache then stays in place.
     """
     path = _cache_path(data_dir, asset_type)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -242,13 +245,15 @@ def _write_cache_locked(
         "enriched_mtime": enriched_mtime,
         "updated_at": int(time.time() * 1000),
     }
+    # Write a temp file then os.replace, so readers never see half-written JSON.
+    tmp = path.with_name(path.name + ".tmp")
     try:
-        # 原子写: 先写临时文件再 os.replace, 避免读侧读到半写的 JSON
-        tmp = path.with_name(path.name + ".tmp")
         tmp.write_text(json.dumps(payload, ensure_ascii=False, default=_json_default), encoding="utf-8")
         os.replace(tmp, path)
-        total_rows = sum(len(r.get("rows", [])) for r in merged_results.values())
-        total_ever = sum(len(v) for v in today_ever_matched.values())
-        logger.info("策略缓存已写入: %s, %d 策略, %d 命中, %d 曾命中", as_of, len(merged_results), total_rows, total_ever)
-    except Exception as e:  # noqa: BLE001
-        logger.warning("写入策略缓存失败: %s", e)
+    except Exception:
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        raise
+    total_rows = sum(len(r.get("rows", [])) for r in merged_results.values())
+    total_ever = sum(len(v) for v in today_ever_matched.values())
+    logger.info("策略缓存已写入: %s, %d 策略, %d 命中, %d 曾命中", as_of, len(merged_results), total_rows, total_ever)

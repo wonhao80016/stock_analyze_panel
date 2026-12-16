@@ -45,7 +45,8 @@ def refresh_strategy_cache(label: str) -> None:
     """Recompute the dashboard strategy cache for the latest day, record its pick snapshot, then
     recompute the ETF strategy cache.
 
-    A record or ETF failure is only logged and leaves the written stock cache intact.
+    A record or ETF failure is only logged and leaves the written stock cache intact. A stock
+    cache write failure is logged and the computed picks are still recorded.
     """
     app_state = _get_app_state()
     if app_state is None:
@@ -57,7 +58,7 @@ def refresh_strategy_cache(label: str) -> None:
         logger.warning("strategy cache refresh (%s) skipped: engine/repo unavailable", label)
         return
     try:
-        from app.api.screener import compute_and_cache_all
+        from app.api.screener import StrategyCacheWriteError, compute_and_cache_all
         from app.services.screener import ScreenerService
         from app.services.strategy_pick_history import RunReport
 
@@ -69,13 +70,18 @@ def refresh_strategy_cache(label: str) -> None:
         data_dir = repo.store.data_dir
         input_mtime = _enriched_partition_mtime(data_dir, signal_date)
         report = RunReport()
-        as_of, results = compute_and_cache_all(
-            repo, engine, as_of=signal_date, run_report=report
-        )
-        logger.info(
-            "strategy cache refreshed (%s): as_of=%s, strategies=%d",
-            label, as_of, len(results),
-        )
+        try:
+            as_of, results = compute_and_cache_all(
+                repo, engine, as_of=signal_date, run_report=report
+            )
+        except StrategyCacheWriteError as e:
+            logger.exception("strategy cache write (%s) failed: %s", label, e)
+            as_of, results = e.as_of, e.results
+        else:
+            logger.info(
+                "strategy cache refreshed (%s): as_of=%s, strategies=%d",
+                label, as_of, len(results),
+            )
     except Exception as e:
         logger.exception("strategy cache refresh (%s) failed: %s", label, e)
         return

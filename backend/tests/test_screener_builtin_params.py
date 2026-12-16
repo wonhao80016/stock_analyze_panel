@@ -87,7 +87,7 @@ def _install_api_fakes(monkeypatch):
     _CapturingStrategyEngine.calls = []
     monkeypatch.setattr(screener_api, "ScreenerService", _CapturingScreenerService)
     monkeypatch.setattr(screener_api, "_load_ext_value_maps", lambda *_args: {})
-    monkeypatch.setattr(screener_api.strategy_cache, "write_cache", lambda *_args: None)
+    monkeypatch.setattr(screener_api.strategy_cache, "write_cache", lambda *_args, **_kwargs: None)
 
 
 def test_batch_run_passes_saved_params_to_strategy_engine(monkeypatch, tmp_path):
