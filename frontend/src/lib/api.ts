@@ -249,7 +249,12 @@ export interface ScreenerResultSummary {
 }
 
 export type PickGrade = 'buy' | 'watch'
-export type PickGradeReason = 'outside_top_n' | 'score_unavailable' | 'market_below_ma20'
+export type PickGradeReason =
+  | 'outside_top_n'
+  | 'score_unavailable'
+  | 'market_below_ma20'
+  | 'market_below_ma60'
+  | 'market_above_ma60'
 export type MarketFilter = 'applied' | 'passed' | 'unavailable'
 
 /** TAIEX close against its 20-day average on the post-close basis date. */
@@ -264,7 +269,7 @@ export interface MarketState {
   reason: 'index_missing' | 'insufficient_history' | 'index_gap' | null
 }
 
-/** TAIEX against its 60-day average, as the backtest regime filter reads it; never changes a grade. */
+/** TAIEX against its 60-day average, as the backtest regime filter reads it; downgrades strategies whose default regime filter excludes it. */
 export interface MarketRegime {
   as_of: string
   index_symbol: string
@@ -289,6 +294,8 @@ export interface ScreenerCachedRow {
   score?: number | null
   grade?: PickGrade
   grade_reason?: PickGradeReason | null
+  /** Every reason a would-be buy became watch; grade_reason is the first. */
+  grade_reasons?: PickGradeReason[]
   /** The price sits at the limit-up price; shown beside the grade, which it never changes. */
   limit_up_locked?: boolean
   /** Scoring field ids without a value, set only when score is null. */
@@ -359,6 +366,18 @@ export interface PickHorizonStats {
   mean_benchmark_return?: number | null
   mean_excess_return?: number | null
   beat_benchmark_ratio?: number | null
+  /** daily_*: each signal day's picks are averaged first, then every day counts once. */
+  daily_mean_return?: number | null
+  daily_median_return?: number | null
+  daily_positive_ratio?: number | null
+  /** Days with at least one pick whose return and benchmark return both exist. */
+  benchmark_sample_days?: number
+  daily_mean_benchmark_return?: number | null
+  daily_mean_excess_return?: number | null
+  daily_beat_benchmark_ratio?: number | null
+  /** The largest signal day's share of sample_count, and that day. */
+  max_day_share?: number | null
+  max_day_date?: string | null
 }
 
 /** legacy: recorded by another strategy version, or by one that can no longer be identified. */
@@ -1053,6 +1072,7 @@ export interface TaiwanStrategySelection {
   score: number | null
   grade: PickGrade | null
   grade_reason: PickGradeReason | null
+  grade_reasons?: PickGradeReason[]
   limit_up_locked: boolean
   missing_scoring_fields: string[] | null
   missing_scoring_children: { strategy_id: string; name: string; fields: string[] }[] | null

@@ -83,6 +83,7 @@ class StrategySelection(BaseModel):
     score: float | None = None
     grade: Literal["buy", "watch"] | None = None
     grade_reason: str | None = None
+    grade_reasons: list[str] = Field(default_factory=list)
     limit_up_locked: bool = False
     missing_scoring_fields: list[str] | None = None
     missing_scoring_children: list[dict[str, Any]] | None = None
@@ -202,6 +203,7 @@ def read_strategy_selections(
                     score=_score(row.get("score")),
                     grade=row.get("grade"),
                     grade_reason=row.get("grade_reason"),
+                    grade_reasons=row.get("grade_reasons") or [],
                     limit_up_locked=row.get("limit_up_locked") is True,
                     missing_scoring_fields=row.get("missing_scoring_fields"),
                     missing_scoring_children=row.get("missing_scoring_children"),

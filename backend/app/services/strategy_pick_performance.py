@@ -533,6 +533,36 @@ def _horizon_summary(kept: pl.DataFrame, k: int) -> dict[str, Any]:
         "stale_exit_count": int(kept.get_column(f"stale_{k}").sum()),
         "pending_count": int((reasons == PENDING).sum()),
         **_benchmark_summary(kept, k),
+        **_daily_summary(samples, k),
+    }
+
+
+def _daily_summary(samples: pl.DataFrame, k: int) -> dict[str, Any]:
+    """Signal-day equal weight: each day's picks are averaged into one value before days are summarized.
+    Benchmark and excess use only picks, and days, where the return and benchmark return both exist.
+    max_day_share is the largest day's pick count over all picks with a return."""
+    excess = pl.col(f"excess_ret_{k}")
+    days = samples.group_by("signal_date").agg(
+        pl.col(f"ret_{k}").mean().alias("ret"),
+        pl.len().alias("picks"),
+        pl.col(f"bench_ret_{k}").filter(excess.is_not_null()).mean().alias("bench"),
+        excess.mean().alias("excess"),
+    )
+    n = days.height
+    returns = days.get_column("ret")
+    paired = days.filter(pl.col("excess").is_not_null())
+    m = paired.height
+    largest = days.sort(["picks", "signal_date"], descending=[True, False]).head(1)
+    return {
+        "daily_mean_return": float(returns.mean()) if n else None,
+        "daily_median_return": float(returns.median()) if n else None,
+        "daily_positive_ratio": float((returns > 0).sum()) / n if n else None,
+        "benchmark_sample_days": m,
+        "daily_mean_benchmark_return": float(paired.get_column("bench").mean()) if m else None,
+        "daily_mean_excess_return": float(paired.get_column("excess").mean()) if m else None,
+        "daily_beat_benchmark_ratio": float((paired.get_column("excess") > 0).sum()) / m if m else None,
+        "max_day_share": largest.item(0, "picks") / samples.height if n else None,
+        "max_day_date": _iso(largest.item(0, "signal_date")) if n else None,
     }
 
 
@@ -590,12 +620,9 @@ def summarize(
     outcomes: pl.DataFrame, adjustment_state: AdjustmentState, prices_through: date | None,
     runs: pl.DataFrame | None = None,
 ) -> dict[str, Any]:
-    """Per-strategy statistics; only picks with a null excluded_reason enter counts and horizons.
-
-    The excluded counts plus the per-status counts sum to signal_count; positive_ratio counts returns > 0.
-    strategies covers every strategy over its CURRENT_VERSION picks and runs, legacy_strategies only
-    those with other ones; without a version_status column everything counts as current.
-    """
+    """Per-strategy stats over picks with a null excluded_reason; excluded plus per-status counts sum
+    to signal_count. Horizon fields weight each pick, daily_ ones each signal day; ratios count > 0.
+    strategies: CURRENT_VERSION picks and runs (all without version_status); legacy_strategies: others."""
     signal_dates = outcomes.get_column("signal_date")
     ids = set(outcomes.get_column("strategy_id").unique().to_list())
     issues = []

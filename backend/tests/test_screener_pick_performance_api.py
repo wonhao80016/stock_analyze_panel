@@ -176,6 +176,19 @@ def test_summary_chains_recorded_snapshots_into_decimal_statistics(client, popul
     assert twenty["pending_count"] == 0 and twenty["prices_incomplete"] == 0
 
 
+def test_summary_adds_signal_day_equal_weight_fields_beside_the_per_pick_ones(client, populated):
+    one = _by_id(client.get("/api/screener/pick-performance").json())["s_main"]["horizons"]["1"]
+
+    assert one["positive_ratio"] == pytest.approx(0.5)
+    assert one["daily_mean_return"] == pytest.approx(0.005)
+    assert one["daily_median_return"] == pytest.approx(0.005)
+    assert one["daily_positive_ratio"] == 1.0
+    assert one["max_day_share"] == 1.0
+    assert one["max_day_date"] == D[0].isoformat()
+    assert one["benchmark_sample_days"] == 0
+    assert one["daily_mean_excess_return"] is None
+
+
 def test_summary_counts_each_exclusion_without_sampling_it(client, populated):
     payload = client.get("/api/screener/pick-performance").json()
     stats = _by_id(payload)

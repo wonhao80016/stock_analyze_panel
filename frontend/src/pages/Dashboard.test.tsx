@@ -6,7 +6,7 @@
 // 涵蓋：市場強弱摘要、產業強弱 top/bottom、自選股快覽 (empty/populated)、
 // 市場或產業查詢失敗時 Dashboard 仍可渲染不白屏。
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Dashboard } from './Dashboard'
@@ -554,13 +554,13 @@ describe('Dashboard — 策略計算方式', () => {
     expect(screen.getByRole('button', { name: '查看 台灣類比 走勢' })).toBeInTheDocument()
   })
 
-  it('不建議的策略在名稱旁標出, 提示寫原因', async () => {
+  it('只有不建議的策略選出個股時不列入, 並說明原因', async () => {
     mockPicks({ not_recommended: { reason: '回測期望值為負' } })
     renderDashboard()
 
-    const marker = await screen.findByText('不建議')
-    expect(marker).toHaveAttribute('title', '回測期望值為負')
-    expect(marker.closest('button')).toHaveTextContent('台灣類比')
+    expect(await screen.findByText('今日只有不建議的策略選出個股')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '查看 台灣類比 走勢' })).not.toBeInTheDocument()
+    expect(screen.queryByText('今日尚無策略選股結果')).not.toBeInTheDocument()
   })
 })
 
@@ -608,7 +608,62 @@ describe('Dashboard — 多策略去重與排序', () => {
     expect(screen.getByText('標的2')).toBeInTheDocument()
     expect(screen.queryByText('標的1')).not.toBeInTheDocument()
     expect(screen.queryByText('標的0')).not.toBeInTheDocument()
-    expect(screen.getByText('2026-09-21 · 10 檔')).toBeInTheDocument()
+    expect(screen.getByText('2026-09-21 · 0 檔被 2 支以上策略選中')).toBeInTheDocument()
+  })
+
+  it('不建議策略的票不計入, 標頭只算被 2 支以上策略選中的檔數', async () => {
+    mockResults({
+      a: [pick('1001.TWSE', '甲', 0.01), pick('1002.TWSE', '乙', 0.05)],
+      b: [pick('1001.TWSE', '甲', 0.01)],
+      weak: [pick('1002.TWSE', '乙', 0.05), pick('1003.TWSE', '丙', 0.09)],
+    }, [
+      { id: 'a', name: '策略A' },
+      { id: 'b', name: '策略B' },
+      { id: 'weak', name: '弱勢策略', not_recommended: { reason: '落後大盤' } } as any,
+    ])
+    renderDashboard()
+
+    expect(await screen.findByText('2026-09-21 · 1 檔被 2 支以上策略選中')).toBeInTheDocument()
+    const card = screen.getByRole('heading', { name: '多策略共同選中' }).closest('section') as HTMLElement
+    const rows = within(card).getAllByRole('button', { name: /^查看 .* 走勢$/ })
+    expect(rows.map(r => r.getAttribute('aria-label'))).toEqual(['查看 甲 走勢', '查看 乙 走勢'])
+    expect(within(rows[1]).getByTitle('1 支策略選中')).toHaveTextContent('1')
+    expect(within(card).queryByText('弱勢策略')).not.toBeInTheDocument()
+    expect(within(card).queryByText('不建議')).not.toBeInTheDocument()
+  })
+
+  const weakResults = {
+    a: [pick('1001.TWSE', '甲', 0.01)],
+    weak: [pick('1001.TWSE', '甲', 0.01), pick('1002.TWSE', '乙', 0.05)],
+  }
+  const weakPresets = [
+    { id: 'a', name: '策略A' },
+    { id: 'weak', name: '弱勢策略', not_recommended: { reason: '落後大盤' } } as any,
+  ]
+
+  it('策略清單載入前不顯示共同選中的數字與名單', async () => {
+    mockResults(weakResults, weakPresets)
+    vi.mocked(api.screenerStrategies).mockReturnValue(new Promise(() => {}))
+    renderDashboard()
+
+    const card = screen.getByRole('heading', { name: '多策略共同選中' }).closest('section') as HTMLElement
+    expect(await within(card).findByText('正在讀取策略選股結果')).toBeInTheDocument()
+    await waitFor(() => expect(api.screenerCached).toHaveBeenCalled())
+    await act(() => new Promise(resolve => setTimeout(resolve, 20)))
+    expect(within(card).getByText('正在讀取策略選股結果')).toBeInTheDocument()
+    expect(within(card).queryByText(/檔被 2 支以上策略選中/)).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: /^查看 .* 走勢$/ })).not.toBeInTheDocument()
+  })
+
+  it('策略清單讀取失敗時不計票, 說明無法排除不建議策略', async () => {
+    mockResults(weakResults, weakPresets)
+    vi.mocked(api.screenerStrategies).mockRejectedValue(new Error('boom'))
+    renderDashboard()
+
+    const card = screen.getByRole('heading', { name: '多策略共同選中' }).closest('section') as HTMLElement
+    expect(await within(card).findByText('策略清單暫時無法讀取，無法排除不建議策略')).toBeInTheDocument()
+    expect(within(card).queryByText(/檔被 2 支以上策略選中/)).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: /^查看 .* 走勢$/ })).not.toBeInTheDocument()
   })
 
   it('不同策略給的分級不同時, 列出較強的分級', async () => {

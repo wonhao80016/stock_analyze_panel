@@ -25,8 +25,10 @@ const METHOD = {
 
 function horizon(mean: number, extra: Record<string, unknown> = {}) {
   return {
-    sample_count: 4, sample_days: 2, mean_return: mean, median_return: mean, positive_ratio: 0.5,
+    sample_count: 30, sample_days: 25, mean_return: mean, median_return: mean, positive_ratio: 0.5,
     adjustment_not_covered: 0, data_incomplete: 0, prices_incomplete: 0, stale_exit_count: 0, pending_count: 0,
+    daily_mean_return: mean, daily_median_return: mean, daily_positive_ratio: 0.5,
+    max_day_share: 0.5, max_day_date: '2026-10-01',
     ...extra,
   }
 }
@@ -42,10 +44,14 @@ function stats(id: string, signals: number, h: ReturnType<typeof horizon>) {
 }
 
 const BENCHMARKED = horizon(0.031, {
-  benchmark_sample_count: 4, mean_benchmark_return: 0.012, mean_excess_return: 0.019, beat_benchmark_ratio: 0.75,
+  benchmark_sample_count: 30, mean_benchmark_return: 0.012, mean_excess_return: 0.019, beat_benchmark_ratio: 0.75,
+  benchmark_sample_days: 25, daily_mean_benchmark_return: 0.012, daily_mean_excess_return: 0.019,
+  daily_beat_benchmark_ratio: 0.75,
 })
 const LEGACY = horizon(-0.02, {
   benchmark_sample_count: 3, mean_benchmark_return: 0.01, mean_excess_return: -0.03, beat_benchmark_ratio: 0.25,
+  benchmark_sample_days: 1, daily_mean_benchmark_return: 0.01, daily_mean_excess_return: -0.03,
+  daily_beat_benchmark_ratio: 0.25,
 })
 
 function summary(extra: Record<string, unknown> = {}) {
@@ -117,12 +123,12 @@ describe('事後統計 — 策略版本與大盤比較', () => {
     expect(within(strategyRow()).getAllByText('-2.00%').length).toBe(2)
   })
 
-  it('彙總列出大盤平均報酬、平均超額報酬與勝過大盤比例，紅漲綠跌', async () => {
+  it('彙總列出 0050 每日平均報酬、每日平均超額報酬與勝過 0050 日比例，紅漲綠跌', async () => {
     vi.mocked(api.screenerPickPerformance).mockResolvedValue(summary() as any)
     renderPanel()
 
     await screen.findByRole('button', { name: '布林突破 的選股紀錄' })
-    for (const name of ['大盤平均報酬', '平均超額報酬', '勝過大盤比例']) {
+    for (const name of ['0050 每日平均報酬', '每日平均超額報酬', '勝過 0050 日比例']) {
       expect(screen.getByRole('columnheader', { name })).toHaveAttribute('title', '大盤＝0050 含息')
     }
     const row = within(strategyRow())
@@ -133,7 +139,7 @@ describe('事後統計 — 策略版本與大盤比較', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '舊版（70 筆）' }))
     expect(within(strategyRow()).getByText('-3.00%')).toHaveClass('text-bear')
-    expect(within(strategyRow()).getByText('比較 3 筆')).toBeInTheDocument()
+    expect(within(strategyRow()).getByText('比較 1 天')).toBeInTheDocument()
   })
 
   it('展開紀錄依所選版本查詢，並顯示所選持有期的大盤與超額報酬', async () => {

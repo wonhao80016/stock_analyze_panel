@@ -411,6 +411,8 @@ def _iso_or_none(value: Any) -> Any:
 _HORIZON_RATIOS = (
     "mean_return", "median_return", "positive_ratio",
     "mean_benchmark_return", "mean_excess_return", "beat_benchmark_ratio",
+    "daily_mean_return", "daily_median_return", "daily_positive_ratio",
+    "daily_mean_benchmark_return", "daily_mean_excess_return", "daily_beat_benchmark_ratio",
 )
 
 

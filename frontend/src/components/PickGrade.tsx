@@ -37,7 +37,14 @@ const LIMIT_UP_LOCKED_TITLE = '價格已在漲停價，買單難以成交'
 
 const WATCH_BADGE_TEXT: Partial<Record<PickGradeReason, string>> = {
   market_below_ma20: '觀察・大盤',
+  market_below_ma60: '觀察・大盤',
+  market_above_ma60: '觀察・大盤',
   score_unavailable: '觀察・資料不足',
+}
+
+const REGIME_REASON_TEXT: Partial<Record<PickGradeReason, string>> = {
+  market_below_ma60: '大盤在 MA60 之下，此策略預設只在多頭進場',
+  market_above_ma60: '大盤在 MA60 之上，此策略預設只在空頭進場',
 }
 
 function fmtIndex(v: number | null | undefined) {
@@ -58,7 +65,16 @@ function missingScoringTitle(row: ScreenerCachedRow) {
 }
 
 function watchTitle(row: ScreenerCachedRow, marketState?: MarketState | null, topN?: number) {
-  switch (row.grade_reason) {
+  const reasons = row.grade_reasons?.length ? row.grade_reasons : row.grade_reason ? [row.grade_reason] : []
+  const titles = reasons.map(reason => reasonTitle(reason, row, marketState, topN)).filter(Boolean)
+  return titles.length > 0 ? titles.join('\n') : undefined
+}
+
+function reasonTitle(reason: PickGradeReason, row: ScreenerCachedRow, marketState?: MarketState | null, topN?: number) {
+  switch (reason) {
+    case 'market_below_ma60':
+    case 'market_above_ma60':
+      return REGIME_REASON_TEXT[reason]
     case 'market_below_ma20':
       return marketState
         ? `加權指數 ${marketState.as_of} 收盤 ${fmtIndex(marketState.close)} 低於 20 日均線 ${fmtIndex(marketState.ma)}${PRICE_INDEX_NOTE}`
@@ -112,6 +128,7 @@ export function MarketFilterNote({
   marketRegime,
   resultDates,
   compact = false,
+  bullOnlyPicked = false,
   className,
 }: {
   grading?: PickGrading
@@ -120,6 +137,8 @@ export function MarketFilterNote({
   resultDates?: (string | null | undefined)[]
   /** One short line; the disclaimer and the method move into the info tooltip. */
   compact?: boolean
+  /** A bull-only strategy picked something, so an MA60 break downgrades its buys. */
+  bullOnlyPicked?: boolean
   className?: string
 }) {
   if (!grading) return null
@@ -136,6 +155,7 @@ export function MarketFilterNote({
         filter={grading.market_filter}
         filterTitle={title}
         marketRegime={marketRegime}
+        bullOnlyPicked={bullOnlyPicked}
         laterBasis={laterResults ? basis : undefined}
         className={className}
       />
@@ -164,12 +184,14 @@ function CompactMarketNote({
   filter,
   filterTitle,
   marketRegime,
+  bullOnlyPicked,
   laterBasis,
   className,
 }: {
   filter: MarketFilter
   filterTitle?: string
   marketRegime?: MarketRegime | null
+  bullOnlyPicked: boolean
   laterBasis?: string
   className?: string
 }) {
@@ -201,6 +223,7 @@ function CompactMarketNote({
         <span title={regimeTitle(marketRegime)}>
           MA60{' '}
           <span className={regimeState === '跌破' ? 'text-warning' : 'text-secondary'}>{regimeState}</span>
+          {regimeState === '跌破' && bullOnlyPicked && '，多頭限定策略的買進降為觀察'}
         </span>
       )}
       {laterBasis && <span className="tabular-nums">依 {laterBasis} 收盤</span>}
