@@ -555,7 +555,17 @@ class UnknownStrategiesError(LookupError):
     """Raised when explicitly requested strategy ids are absent or research-only."""
 
 
+class StrategyCacheWriteError(RuntimeError):
+    """The strategy cache file could not be written; carries the run's as_of and results."""
+
+    def __init__(self, as_of: date, results: dict[str, dict]):
+        super().__init__(f"strategy cache write failed for {as_of}")
+        self.as_of = as_of
+        self.results = results
+
+
 _FAILURE_MESSAGE_LIMIT = 500
+HISTORY_UNAVAILABLE = "歷史行情讀取失敗"
 
 
 def compute_and_cache_all(
@@ -570,7 +580,8 @@ def compute_and_cache_all(
 ) -> tuple[date | None, dict[str, dict]]:
     """Run every eligible strategy for ``as_of`` and persist the cache GET /cached reads.
 
-    Callers must not swallow a write failure; ``run_report``, when given, is filled in place.
+    Raises StrategyCacheWriteError when the cache cannot be written; callers must not swallow it.
+    ``run_report``, when given, is filled in place.
     """
     t_total = time.perf_counter()
     svc = ScreenerService(repo, asset_type=asset_type)
@@ -624,19 +635,32 @@ def compute_and_cache_all(
         params_map=params_map,
         overrides_map=overrides_map,
     )
+    input_status = getattr(context, "input_status", None) or {}
     if run_report is not None:
-        input_status = getattr(context, "input_status", None) or {}
         run_report.current = input_status.get(strategy_pick_history.CURRENT) or strategy_pick_history.InputStatus()
         run_report.history = input_status.get(strategy_pick_history.HISTORY)
     # One strategy that cannot run must not cost the page every other one: the
     # post-close refresh writes this cache unattended, so a single raise would
     # freeze the card on whatever day it last succeeded.
     skipped: dict[str, str] = {}
+    history_status = input_status.get(strategy_pick_history.HISTORY)
+    if history_status is not None and history_status.state == "error":
+        # The engine returns zero picks on an empty history window instead of raising.
+        groups = strategy_pick_history.strategy_input_groups(engine, all_ids)
+        skipped = {
+            sid: HISTORY_UNAVAILABLE
+            for sid in all_ids
+            if strategy_pick_history.HISTORY in groups.get(sid, frozenset())
+        }
+        logger.error(
+            "run_all: history window unreadable for %s, failed %d strategies: %s",
+            as_of, len(skipped), sorted(skipped),
+        )
     engine_results = engine.run_all(
         context,
         params_map=params_map,
         overrides_map=overrides_map,
-        strategy_ids=all_ids,
+        strategy_ids=[sid for sid in all_ids if sid not in skipped],
         skip_failed=True,
         failures=skipped,
     )
@@ -659,8 +683,8 @@ def compute_and_cache_all(
     if results or failures:
         try:
             strategy_cache.write_cache(data_dir, str(as_of), results, failures, asset_type=asset_type)
-        except Exception:
-            logger.exception("write strategy cache failed for %s", as_of)
+        except Exception as exc:
+            raise StrategyCacheWriteError(as_of, results) from exc
 
     return as_of, results
 

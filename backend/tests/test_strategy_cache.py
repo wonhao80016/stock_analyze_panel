@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from app.services import strategy_cache
 
 
@@ -47,3 +49,37 @@ def test_new_date_resets_results_and_ever_rows(tmp_path):
     assert cached["as_of"] == "2026-07-21"
     assert set(cached["results"]) == {"strategy_b"}
     assert set(cached["today_ever_rows"]) == {"strategy_b"}
+
+
+def test_a_failed_replace_raises_and_leaves_the_previous_cache(tmp_path, monkeypatch):
+    strategy_cache.write_cache(tmp_path, "2026-07-20", {"strategy_a": _result("000001.SZ")})
+
+    def locked(src, dst):
+        raise PermissionError("cache file is locked")
+
+    monkeypatch.setattr(strategy_cache.os, "replace", locked)
+    next_day = _result("600000.SH")
+    next_day["as_of"] = "2026-07-21"
+
+    with pytest.raises(PermissionError):
+        strategy_cache.write_cache(tmp_path, "2026-07-21", {"strategy_b": next_day})
+
+    monkeypatch.undo()
+    assert list((tmp_path / "user_data").glob("*.tmp")) == []
+    cached = strategy_cache.read_cache(tmp_path)
+    assert cached["as_of"] == "2026-07-20"
+    assert set(cached["results"]) == {"strategy_a"}
+
+
+def test_a_failed_temp_cleanup_does_not_mask_the_write_error(tmp_path, monkeypatch):
+    def locked(src, dst):
+        raise PermissionError("cache file is locked")
+
+    def stuck(self, missing_ok=False):
+        raise OSError("temp file is locked")
+
+    monkeypatch.setattr(strategy_cache.os, "replace", locked)
+    monkeypatch.setattr(strategy_cache.Path, "unlink", stuck)
+
+    with pytest.raises(PermissionError, match="cache file is locked"):
+        strategy_cache.write_cache(tmp_path, "2026-07-20", {"strategy_a": _result("000001.SZ")})
