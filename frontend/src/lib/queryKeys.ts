@@ -58,6 +58,8 @@ export const QK = {
   screenerPickBackfill: (jobId: string) => ['screener-pick-backfill', jobId] as const,
   screenerPickPerformanceDetail: (strategyId: string, limit: number, version: string) =>
     ['screener-pick-performance', 'detail', strategyId, limit, version] as const,
+  screenerFunnel: (strategyId: string, asOf: string, cacheVersion: number | null) =>
+    ['screener-funnel', strategyId, asOf, cacheVersion] as const,
   marketSnapshot:       ['market-snapshot'] as const,
 
   dimensionMembers:     (id: string, field: string, value: string, date?: string) => ['dimension-members', id, field, value, date] as const,

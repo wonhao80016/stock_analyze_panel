@@ -18,6 +18,7 @@ from app.db_safe import is_valid_ext_ident, quote_ident
 from app.services import (
     pick_grades,
     strategy_cache,
+    strategy_funnel,
     strategy_pick_backfill,
     strategy_pick_history,
     strategy_pick_performance,
@@ -262,9 +263,10 @@ def get_cached(
       不落盘 (避免与 read_cache 的 mtime 校验冲突), 在此直接叠加覆盖盘后结果。
       被监控的策略拿到新鲜数据, 非监控策略仍用盘后缓存。
     """
-    cached = _cached_with_realtime(request)
     engine = getattr(request.app.state, "strategy_engine", None)
     data_dir = request.app.state.repo.store.data_dir
+    on_disk = strategy_cache.read_cache(data_dir)
+    cached = _overlay_realtime(request, on_disk)
 
     # 无任何数据 (盘后缓存空 + 无实时结果) → 返回空标记, 前端据此提示
     if not cached.get("results") and cached.get("as_of") is None:
@@ -276,6 +278,7 @@ def get_cached(
     # Rows are shared with the monitor engine and the cache reader; name them on copies.
     payload = {
         **payload,
+        "cache_updated_at": on_disk.get("updated_at") if on_disk else None,
         "results": {
             sid: {**result, "rows": [dict(row) for row in result.get("rows") or []]}
             if isinstance(result, dict) else result
@@ -551,6 +554,22 @@ def market_snapshot(request: Request):
                 r[k] = None
 
     return {"as_of": str(as_of), "rows": rows}
+
+
+@router.get("/funnel/{strategy_id}")
+def get_strategy_funnel(strategy_id: str, request: Request):
+    """Per-condition counts of a built-in strategy on the session its cached result screened."""
+    engine = getattr(request.app.state, "strategy_engine", None)
+    if engine is None:
+        raise HTTPException(status_code=503, detail="策略引擎尚未就緒")
+    try:
+        return strategy_funnel.strategy_funnel(request.app.state.repo, engine, strategy_id)
+    except strategy_funnel.FunnelUnavailableError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except strategy_funnel.FunnelMismatchError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except strategy_funnel.FunnelInputError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 class UnknownStrategiesError(LookupError):

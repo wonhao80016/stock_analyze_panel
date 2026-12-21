@@ -248,3 +248,16 @@ def test_cached_endpoint_answers_200_for_strategies_the_engine_cannot_load(monke
     body = response.json()
     assert body["results"]["broken"]["rows"][0]["grade"] == "buy"
     assert body["results"]["gone"]["rows"][0]["grade"] == "buy"
+
+
+def test_cached_reports_the_cache_write_time_apart_from_realtime_overlays(monkeypatch, tmp_path):
+    _bars(tmp_path, last_close=50.0)
+    cached = {"as_of": "2026-09-30", "results": {"s": _picks(2)}, "updated_at": 1_000}
+    realtime = {"s": _picks(3, as_of="2026-10-01")}
+
+    overlaid = _get_cached(tmp_path, monkeypatch, cached, realtime)
+    plain = _get_cached(tmp_path, monkeypatch, cached)
+
+    assert overlaid["updated_at"] != 1_000
+    assert overlaid["cache_updated_at"] == 1_000
+    assert plain["cache_updated_at"] == 1_000

@@ -7,6 +7,7 @@ import { QK } from '@/lib/queryKeys'
 import { StrategyRule, strategyRuleText } from '@/components/StrategyRule'
 import { StockPreviewDialog } from '@/components/StockPreviewDialog'
 import { StrategyPickPerformance } from '@/components/StrategyPickPerformance'
+import { StrategyZeroFunnel } from '@/components/StrategyZeroFunnel'
 import { MarketFilterNote, PickGradeBadge } from '@/components/PickGrade'
 import { cn } from '@/lib/cn'
 import { bullOnlyPicked, notRecommendedIds, tallyConsensus } from '@/lib/strategyConsensus'
@@ -577,6 +578,15 @@ export function Strategies() {
                       )}
                       {ran && total === 0 && (
                         <p className="text-2xs text-muted">基準日沒有任何標的符合這支策略的條件</p>
+                      )}
+                      {ran && total === 0 && failure == null
+                        && detail.source === 'builtin' && detail.execution_backend === 'matrix_native' && (
+                        <StrategyZeroFunnel
+                          strategyId={detail.id}
+                          listTotal={total}
+                          listAsOf={results[detail.id]?.as_of ?? cached.data?.as_of ?? ''}
+                          cacheVersion={cached.data?.cache_updated_at ?? null}
+                        />
                       )}
                     </div>
                   )}
