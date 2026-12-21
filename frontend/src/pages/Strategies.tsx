@@ -14,6 +14,7 @@ import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
 import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { PageHeader } from '@/components/PageHeader'
+import { ConsensusMatrix } from '@/components/ConsensusMatrix'
 
 const TABS = [
   { key: 'list', label: '策略清單' },
@@ -21,6 +22,13 @@ const TABS = [
 ] as const
 
 type TabKey = (typeof TABS)[number]['key']
+
+const CONSENSUS_VIEWS = [
+  { key: 'list', label: '清單' },
+  { key: 'matrix', label: '矩陣' },
+] as const
+
+type ConsensusView = (typeof CONSENSUS_VIEWS)[number]['key']
 
 function n(v: number | null | undefined) {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
@@ -79,6 +87,13 @@ export function Strategies() {
   const tabParam = searchParams.get('tab') as TabKey | null
   const activeTab = TABS.find(t => t.key === tabParam) ?? TABS[0]
   const isList = activeTab.key === 'list'
+  const consensusView: ConsensusView = searchParams.get('consensus') === 'matrix' ? 'matrix' : 'list'
+  const setConsensusView = (view: ConsensusView) => setSearchParams(prev => {
+    const next = new URLSearchParams(prev)
+    if (view === 'matrix') next.set('consensus', view)
+    else next.delete('consensus')
+    return next
+  }, { replace: true })
   const [expanded, setExpanded] = useState<string | null>(null)
   const [minHits, setMinHits] = useState<number>(2)
   // Strategies a stock must ALL be picked by. Empty means no constraint, so a
@@ -359,6 +374,19 @@ export function Strategies() {
               {excludedCount > 0 && (
                 <span className="text-muted">{excludedCount} 支不建議策略的選股未計入</span>
               )}
+              <div role="group" aria-label="共振檢視方式" className="ml-auto flex gap-1">
+                {CONSENSUS_VIEWS.map(v => (
+                  <Button
+                    key={v.key}
+                    size="xs"
+                    variant={consensusView === v.key ? 'soft' : 'ghost'}
+                    aria-pressed={consensusView === v.key}
+                    onClick={() => setConsensusView(v.key)}
+                  >
+                    {v.label}
+                  </Button>
+                ))}
+              </div>
             </div>
 
             {cappedNames.length > 0 && (
@@ -373,6 +401,15 @@ export function Strategies() {
                   ? '沒有個股同時被指定的這幾支策略選中'
                   : '目前的門檻下沒有被重複命中的個股'}
               </p>
+            ) : consensusView === 'matrix' ? (
+              <ConsensusMatrix
+                picks={resonanceShown}
+                results={results}
+                nameById={nameById}
+                notRecommended={notRecommended}
+                topN={cached.data?.grading?.top_n ?? 5}
+                onPreview={setPreview}
+              />
             ) : (
               <ul className="max-h-96 divide-y divide-border/60 overflow-y-auto">
                 {resonanceShown.map(({ row, strategyIds }) => (

@@ -43,3 +43,34 @@ export function tallyConsensus(
   return [...bySymbol.values()].sort((a, b) =>
     b.strategyIds.length - a.strategyIds.length || (b.row.change_pct ?? 0) - (a.row.change_pct ?? 0))
 }
+
+export interface RankedPick {
+  rank: number
+  row: ScreenerCachedRow
+}
+
+/** Symbol -> strategy id -> 1-based position of the row in the cached list, the rank assign_grades grades by. */
+export function pickRanks(results: ScreenerCached['results']): Map<string, Map<string, RankedPick>> {
+  const bySymbol = new Map<string, Map<string, RankedPick>>()
+  for (const [sid, result] of Object.entries(results)) {
+    for (const [index, row] of (result?.rows ?? []).entries()) {
+      let ranks = bySymbol.get(row.symbol)
+      if (!ranks) bySymbol.set(row.symbol, ranks = new Map())
+      if (!ranks.has(sid)) ranks.set(sid, { rank: index + 1, row })
+    }
+  }
+  return bySymbol
+}
+
+/** Strategies that picked any of these stocks, most picks among them first, then by name. */
+export function matrixColumns(
+  picks: readonly ConsensusPick[],
+  nameOf: (sid: string) => string,
+): string[] {
+  const hits = new Map<string, number>()
+  for (const { strategyIds } of picks) {
+    for (const sid of strategyIds) hits.set(sid, (hits.get(sid) ?? 0) + 1)
+  }
+  return [...hits.keys()].sort((a, b) =>
+    hits.get(b)! - hits.get(a)! || nameOf(a).localeCompare(nameOf(b), 'zh-Hant'))
+}
