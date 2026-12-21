@@ -311,11 +311,55 @@ export interface ScreenerCached {
   today_ever_matched: Record<string, string[]> | null
   today_ever_rows: Record<string, Record<string, any>> | null
   updated_at: number | null
+  /** When the post-close cache file was written; unlike updated_at, realtime overlays never move it. */
+  cache_updated_at?: number | null
   market_state?: MarketState | null
   market_regime?: MarketRegime | null
   grading?: PickGrading
   /** Strategies whose latest cached run raised; absent in caches written before failures were recorded. */
   failures?: Record<string, { error: string }>
+}
+
+/** How a funnel condition's value and threshold read: fraction is a ratio shown as %, percent is already %. */
+export type StrategyFunnelUnit = 'price' | 'fraction' | 'percent' | 'ratio' | 'amount' | 'shares' | 'number'
+
+export interface StrategyFunnelStock {
+  symbol: string
+  name: string | null
+  close: number | null
+  /** What the condition compared, null when it compares no single number. */
+  value: number | null
+  threshold: number | null
+}
+
+export interface StrategyFunnelCondition {
+  label: string
+  unit: StrategyFunnelUnit
+  value_label: string | null
+  threshold_label: string | null
+  /** Stocks within the basic filter passing this condition alone. */
+  alone: number
+  /** Stocks passing every condition up to and including this one. */
+  remaining: number
+  /** Stocks passing every other condition but this one; only_missing_stocks lists the first 20. */
+  only_missing: number
+  only_missing_stocks: StrategyFunnelStock[]
+}
+
+export interface StrategyFunnel {
+  strategy_id: string
+  strategy_name: string
+  as_of: string
+  /** Stocks with a bar on as_of passing the basic filter and asset scope. */
+  universe_count: number
+  funnel_total: number
+  cached_total: number
+  limit: number | null
+  /** funnel_total, capped at limit, equals cached_total. */
+  consistent: boolean
+  conditions: StrategyFunnelCondition[]
+  /** Condition index pairs that each pass alone but never together. */
+  disjoint_pairs: [number, number][]
 }
 
 export interface ScreenerCachedSummary {
@@ -2622,6 +2666,9 @@ export const api = {
     ),
   marketSnapshot: () =>
     request<{ as_of: string | null; rows: MarketSnapshotRow[] }>('/api/screener/market-snapshot'),
+  // quiet: the funnel panel shows its own error.
+  screenerFunnel: (strategyId: string) =>
+    request<StrategyFunnel>(`/api/screener/funnel/${encodeURIComponent(strategyId)}`, { quiet: true }),
 
   strategyBacktestRun: (payload: StrategyBacktestRunPayload) =>
     request<StrategyBacktestResult>('/api/backtest/strategy/run', {

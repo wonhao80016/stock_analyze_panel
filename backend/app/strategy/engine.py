@@ -316,6 +316,18 @@ class StrategyResult:
     exit_signal_hits: list[dict] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class MatrixRunInputs:
+    """What a matrix strategy run screens as_of on; a pick needs entry_mask and a source_panel row."""
+
+    market: Any
+    source_panel: pl.DataFrame
+    config: Any
+    asset_mask: np.ndarray | None
+    entry_mask: np.ndarray | None
+    target_time: int | None
+
+
 @dataclass
 class _RealtimeMatrixEntry:
     fingerprint: tuple[Any, ...]
@@ -1409,31 +1421,30 @@ class StrategyEngine:
             fields.add(str(order_by))
         return fields
 
-    def _run_matrix_strategy(
+    def prepare_matrix_run(
         self,
         strategy_id: str,
         strategy: StrategyDef,
-        as_of: date,
+        context: StrategyDataContext,
         *,
-        pool: list[str] | None,
         params: dict,
         overrides: dict,
-        context: StrategyDataContext,
-        started_at: float,
-    ) -> StrategyResult:
-        from app.backtest.matrix import (
-            MatrixPipelineConfig,
-            MatrixStrategyPipeline,
-            build_market_data_matrix,
-        )
+        pool: list[str] | None = None,
+    ) -> MatrixRunInputs | None:
+        """Market window, pipeline config and pick masks for screening as_of; None without data.
 
+        Raises ValueError when the strategy cannot screen as_of. ``params`` must be resolved.
+        """
+        from app.backtest.matrix import MatrixPipelineConfig, build_market_data_matrix
+
+        as_of = context.as_of
         source_panel = context.history
         market = context.market
         if market is None:
             if source_panel is None:
                 raise ValueError(f"matrix strategy {strategy_id} requires history data")
             if source_panel is None or source_panel.is_empty():
-                return StrategyResult(as_of=as_of, strategy_id=strategy_id)
+                return None
             market = build_market_data_matrix(
                 source_panel,
                 field_columns=self._matrix_field_columns(strategy, overrides, params),
@@ -1444,7 +1455,7 @@ class StrategyEngine:
         if source_panel is None or source_panel.is_empty():
             source_panel = context.current
         if source_panel is None or source_panel.is_empty():
-            return StrategyResult(as_of=as_of, strategy_id=strategy_id)
+            return None
 
         basic_filter = dict(strategy.basic_filter or {})
         if overrides.get("basic_filter"):
@@ -1483,11 +1494,10 @@ class StrategyEngine:
             )
             if refusal:
                 raise ValueError(refusal)
-        signals = MatrixStrategyPipeline().run(
-            strategy.matrix_strategy,
-            market,
-            params,
-            MatrixPipelineConfig(
+        return MatrixRunInputs(
+            market=market,
+            source_panel=source_panel,
+            config=MatrixPipelineConfig(
                 basic_filter=basic_filter,
                 scoring=scoring,
                 scoring_directions=effective_scoring_directions(
@@ -1497,10 +1507,39 @@ class StrategyEngine:
                 descending=bool(strategy.meta.get("descending", True)),
                 asset_mask=entry_mask,
             ),
+            asset_mask=asset_mask,
+            entry_mask=entry_mask,
+            target_time=target_ids[-1] if target_ids else None,
         )
-        if not target_ids:
+
+    def _run_matrix_strategy(
+        self,
+        strategy_id: str,
+        strategy: StrategyDef,
+        as_of: date,
+        *,
+        pool: list[str] | None,
+        params: dict,
+        overrides: dict,
+        context: StrategyDataContext,
+        started_at: float,
+    ) -> StrategyResult:
+        from app.backtest.matrix import MatrixStrategyPipeline
+
+        inputs = self.prepare_matrix_run(
+            strategy_id, strategy, context, params=params, overrides=overrides, pool=pool
+        )
+        if inputs is None:
             return StrategyResult(as_of=as_of, strategy_id=strategy_id)
-        target_time = target_ids[-1]
+        market = inputs.market
+        source_panel = inputs.source_panel
+        scoring = inputs.config.scoring
+        asset_mask = inputs.asset_mask
+        entry_mask = inputs.entry_mask
+        signals = MatrixStrategyPipeline().run(strategy.matrix_strategy, market, params, inputs.config)
+        if inputs.target_time is None:
+            return StrategyResult(as_of=as_of, strategy_id=strategy_id)
+        target_time = inputs.target_time
         entry_active = signals.entry[target_time]
         exit_active = signals.exit[target_time]
         if entry_mask is not None:
