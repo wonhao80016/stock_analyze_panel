@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BarChart3, ChevronDown, Info, Loader2 } from 'lucide-react'
 import { api, type StrategyDetail } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
+import { usePickPerformanceSummary } from '@/lib/useSharedQueries'
 import { StrategyRule, strategyRuleText } from '@/components/StrategyRule'
 import { StockPreviewDialog } from '@/components/StockPreviewDialog'
 import { StrategyPickPerformance } from '@/components/StrategyPickPerformance'
@@ -16,6 +17,13 @@ import { Card } from '@/components/Card'
 import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 import { PageHeader } from '@/components/PageHeader'
 import { ConsensusMatrix } from '@/components/ConsensusMatrix'
+import {
+  LIST_ROW_GRID,
+  StrategyListHeader,
+  StrategyListLegend,
+  StrategyListStats,
+  type ListStatsState,
+} from '@/components/StrategyListStats'
 
 const TABS = [
   { key: 'list', label: '策略清單' },
@@ -103,6 +111,7 @@ export function Strategies() {
   const [includeNotRecommended, setIncludeNotRecommended] = useState(false)
   const [preview, setPreview] = useState<{ symbol: string; name?: string } | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [showNotRecommended, setShowNotRecommended] = useState(false)
 
   const strategies = useQuery({
     queryKey: QK.screenerStrategies('stock'),
@@ -114,6 +123,18 @@ export function Strategies() {
     queryFn: () => api.screenerCached(),
     staleTime: 60_000,
   })
+
+  const pickPerformance = usePickPerformanceSummary(isList)
+  const statsState: ListStatsState = pickPerformance.data ? 'ready' : pickPerformance.isError ? 'error' : 'loading'
+  const currentStats = useMemo(
+    () => new Map((pickPerformance.data?.strategies ?? []).map(s => [s.strategy_id, s])),
+    [pickPerformance.data],
+  )
+  const legacyStats = useMemo(
+    () => new Map((pickPerformance.data?.legacy_strategies ?? []).map(s => [s.strategy_id, s])),
+    [pickPerformance.data],
+  )
+  const pickCounts = pickPerformance.data?.pick_counts
 
   const results = cached.data?.results ?? {}
   const failures = cached.data?.failures
@@ -193,9 +214,138 @@ export function Strategies() {
     .map(r => r.detail.name)
 
   const shown = rows.filter(r => filter === 'all' || runState(r) === filter)
+  const shownRecommended = shown.filter(r => !r.detail.not_recommended)
+  const shownNotRecommended = shown.filter(r => r.detail.not_recommended)
 
   const counts: Record<Filter, number> = { all: rows.length, hits: 0, empty: 0, failed: 0, unrun: 0 }
   for (const r of rows) counts[runState(r)] += 1
+
+  function renderRow({ detail, ran, failure, total, picks }: (typeof rows)[number]) {
+    const open = expanded === detail.id
+    const capped = ran && total > 0 && total === effectiveLimit(detail)
+    const tooltipId = `strategy-track-record-${detail.id}`
+    return (
+      <li key={detail.id}>
+        <button
+          type="button"
+          onClick={() => setExpanded(open ? null : detail.id)}
+          aria-expanded={open}
+          aria-label={`${detail.name} 的細節`}
+          aria-describedby={tooltipId}
+          className={cn(
+            LIST_ROW_GRID,
+            'group/row relative w-full cursor-pointer items-center gap-x-3 gap-y-1.5 px-4 py-2 text-left transition-colors hover:bg-elevated/60 xl:min-h-10 xl:py-1.5',
+          )}
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span title={`${detail.name}（${detail.id}）`} className="min-w-0 truncate text-sm text-foreground">{detail.name}</span>
+            {detail.not_recommended && (
+              <span
+                title={detail.not_recommended.reason}
+                className="shrink-0 rounded border border-border px-1 text-3xs text-muted"
+              >
+                不建議
+              </span>
+            )}
+          </span>
+          <span className="flex shrink-0 items-center justify-end gap-2 text-xs tabular-nums">
+            {capped && <span className="text-2xs text-warning">已達上限</span>}
+            {failure != null ? (
+              <span title={failure} className="text-danger">計算失敗</span>
+            ) : !ran ? (
+              <span className="text-warning">未執行</span>
+            ) : total > 0 ? (
+              <span className="text-foreground">{total} 檔</span>
+            ) : (
+              <span className="text-muted">0 檔</span>
+            )}
+          </span>
+          <StrategyListStats
+            tooltipId={tooltipId}
+            source={{
+              state: statsState,
+              stats: currentStats.get(detail.id),
+              legacy: legacyStats.get(detail.id),
+              series: pickCounts?.strategies[detail.id],
+              dates: pickCounts?.dates ?? [],
+            }}
+          />
+          <ChevronDown
+            className={cn('h-3.5 w-3.5 text-muted transition-transform', open && 'rotate-180')}
+            strokeWidth={1.75}
+          />
+        </button>
+
+        {open && (
+          <div className="space-y-2 px-4 pb-4">
+            {failure != null ? (
+              <p className="break-words rounded-md border border-danger/30 bg-danger/5 px-2 py-1 text-2xs leading-5 text-danger">
+                此策略本次計算失敗：{failure}
+              </p>
+            ) : !ran && (
+              <p className="rounded-md border border-warning/30 bg-warning/5 px-2 py-1 text-2xs leading-5 text-warning">
+                這支策略本輪沒有執行，通常是它需要的欄位在台股沒有資料
+                （例如換手率需要流通股數，台灣官方不公布），詳情記在後端日誌
+              </p>
+            )}
+            <div className="flex justify-end">
+              <Link
+                to={`/backtest?${new URLSearchParams({ strategy_id: detail.id })}`}
+                className="inline-flex h-7 items-center gap-1.5 rounded-btn border border-border bg-elevated px-2.5 text-xs font-medium text-secondary transition-colors hover:text-accent"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                回測此策略
+              </Link>
+            </div>
+            <StrategyRule detail={detail} />
+            {ran && total > 0 && (
+              <ul className="max-h-80 divide-y divide-border/60 overflow-y-auto">
+                {picks.map(r => (
+                  <li key={r.symbol}>
+                    <button
+                      type="button"
+                      onClick={() => setPreview({ symbol: r.symbol, name: r.name ?? undefined })}
+                      aria-label={`查看 ${r.name || symbolCode(r.symbol)} 走勢`}
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-elevated"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-xs text-foreground">{r.name || symbolCode(r.symbol)}</span>
+                        <span title={r.symbol} className="shrink-0 font-mono text-3xs text-muted">{symbolCode(r.symbol)}</span>
+                        <MarketMark symbol={r.symbol} />
+                        <PickGradeBadge
+                          row={r}
+                          marketState={cached.data?.market_state}
+                          topN={cached.data?.grading?.top_n}
+                        />
+                      </div>
+                      <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
+                        <span className="text-xs text-foreground">{fmtPrice(r.close)}</span>
+                        <span className={`w-16 text-right text-2xs ${pctClass(r.change_pct)}`}>
+                          {fmtPct(r.change_pct)}
+                        </span>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {ran && total === 0 && (
+              <p className="text-2xs text-muted">基準日沒有任何標的符合這支策略的條件</p>
+            )}
+            {ran && total === 0 && failure == null
+              && detail.source === 'builtin' && detail.execution_backend === 'matrix_native' && (
+              <StrategyZeroFunnel
+                strategyId={detail.id}
+                listTotal={total}
+                listAsOf={results[detail.id]?.as_of ?? cached.data?.as_of ?? ''}
+                cacheVersion={cached.data?.cache_updated_at ?? null}
+              />
+            )}
+          </div>
+        )}
+      </li>
+    )
+  }
 
   return (
     <div className="w-full">
@@ -483,117 +633,33 @@ export function Strategies() {
         ) : shown.length === 0 ? (
           <p className="py-6 text-center text-xs text-muted">此分類沒有策略</p>
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
-            {shown.map(({ detail, ran, failure, total, picks }) => {
-              const open = expanded === detail.id
-              const capped = ran && total > 0 && total === effectiveLimit(detail)
-              return (
-                <li key={detail.id}>
+          <Card bodyClassName="p-0">
+            <StrategyListHeader />
+            <ul className="divide-y divide-border [&>li:first-child>button]:rounded-t-card xl:[&>li:first-child>button]:rounded-none">
+              {shownRecommended.map(renderRow)}
+              {shownNotRecommended.length > 0 && (
+                <li>
                   <button
                     type="button"
-                    onClick={() => setExpanded(open ? null : detail.id)}
-                    aria-expanded={open}
-                    aria-label={`${detail.name} 的細節`}
-                    className="flex h-10 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-elevated/60 cursor-pointer"
+                    onClick={() => setShowNotRecommended(v => !v)}
+                    aria-expanded={showNotRecommended}
+                    className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left transition-colors hover:bg-elevated/60"
                   >
-                    <span title={detail.id} className="min-w-0 truncate text-sm text-foreground">{detail.name}</span>
-                    {detail.not_recommended && (
-                      <span
-                        title={detail.not_recommended.reason}
-                        className="shrink-0 rounded border border-border px-1 text-3xs text-muted"
-                      >
-                        不建議
-                      </span>
-                    )}
-                    <span className="ml-auto flex shrink-0 items-center gap-2 text-xs tabular-nums">
-                      {capped && <span className="text-2xs text-warning">已達上限</span>}
-                      {failure != null ? (
-                        <span title={failure} className="text-danger">計算失敗</span>
-                      ) : !ran ? (
-                        <span className="text-warning">未執行</span>
-                      ) : total > 0 ? (
-                        <span className="text-foreground">{total} 檔</span>
-                      ) : (
-                        <span className="text-muted">0 檔</span>
-                      )}
-                      <ChevronDown
-                        className={cn('h-3.5 w-3.5 text-muted transition-transform', open && 'rotate-180')}
-                        strokeWidth={1.75}
-                      />
+                    <ChevronDown
+                      className={cn('h-3.5 w-3.5 shrink-0 text-muted transition-transform', showNotRecommended && 'rotate-180')}
+                      strokeWidth={1.75}
+                    />
+                    <span className="shrink-0 text-xs text-secondary">不建議策略（{shownNotRecommended.length} 支）</span>
+                    <span className="min-w-0 truncate text-2xs text-muted">
+                      {shownNotRecommended.map(r => r.detail.name).join('、')}
                     </span>
                   </button>
-
-                  {open && (
-                    <div className="space-y-2 px-4 pb-4">
-                      {failure != null ? (
-                        <p className="break-words rounded-md border border-danger/30 bg-danger/5 px-2 py-1 text-2xs leading-5 text-danger">
-                          此策略本次計算失敗：{failure}
-                        </p>
-                      ) : !ran && (
-                        <p className="rounded-md border border-warning/30 bg-warning/5 px-2 py-1 text-2xs leading-5 text-warning">
-                          這支策略本輪沒有執行，通常是它需要的欄位在台股沒有資料
-                          （例如換手率需要流通股數，台灣官方不公布），詳情記在後端日誌
-                        </p>
-                      )}
-                      <div className="flex justify-end">
-                        <Link
-                          to={`/backtest?${new URLSearchParams({ strategy_id: detail.id })}`}
-                          className="inline-flex h-7 items-center gap-1.5 rounded-btn border border-border bg-elevated px-2.5 text-xs font-medium text-secondary transition-colors hover:text-accent"
-                        >
-                          <BarChart3 className="h-3.5 w-3.5" />
-                          回測此策略
-                        </Link>
-                      </div>
-                      <StrategyRule detail={detail} />
-                      {ran && total > 0 && (
-                        <ul className="max-h-80 divide-y divide-border/60 overflow-y-auto">
-                          {picks.map(r => (
-                            <li key={r.symbol}>
-                              <button
-                                type="button"
-                                onClick={() => setPreview({ symbol: r.symbol, name: r.name ?? undefined })}
-                                aria-label={`查看 ${r.name || symbolCode(r.symbol)} 走勢`}
-                                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-elevated"
-                              >
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <span className="truncate text-xs text-foreground">{r.name || symbolCode(r.symbol)}</span>
-                                  <span title={r.symbol} className="shrink-0 font-mono text-3xs text-muted">{symbolCode(r.symbol)}</span>
-                                  <MarketMark symbol={r.symbol} />
-                                  <PickGradeBadge
-                                    row={r}
-                                    marketState={cached.data?.market_state}
-                                    topN={cached.data?.grading?.top_n}
-                                  />
-                                </div>
-                                <div className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
-                                  <span className="text-xs text-foreground">{fmtPrice(r.close)}</span>
-                                  <span className={`w-16 text-right text-2xs ${pctClass(r.change_pct)}`}>
-                                    {fmtPct(r.change_pct)}
-                                  </span>
-                                </div>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      {ran && total === 0 && (
-                        <p className="text-2xs text-muted">基準日沒有任何標的符合這支策略的條件</p>
-                      )}
-                      {ran && total === 0 && failure == null
-                        && detail.source === 'builtin' && detail.execution_backend === 'matrix_native' && (
-                        <StrategyZeroFunnel
-                          strategyId={detail.id}
-                          listTotal={total}
-                          listAsOf={results[detail.id]?.as_of ?? cached.data?.as_of ?? ''}
-                          cacheVersion={cached.data?.cache_updated_at ?? null}
-                        />
-                      )}
-                    </div>
-                  )}
                 </li>
-              )
-            })}
-          </ul>
+              )}
+              {showNotRecommended && shownNotRecommended.map(renderRow)}
+            </ul>
+            <StrategyListLegend dates={pickCounts?.dates ?? []} state={statsState} />
+          </Card>
         )}
       </div>
 

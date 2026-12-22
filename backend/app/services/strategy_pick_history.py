@@ -400,6 +400,30 @@ def with_version_status(frame: pl.DataFrame, statuses: pl.DataFrame) -> pl.DataF
     )
 
 
+def daily_pick_counts(runs: pl.DataFrame, sessions: Iterable[date], days: int) -> dict[str, Any]:
+    """Each strategy's run total on the last *days* of *sessions*, oldest first, beside that run's version_status.
+
+    *runs* must carry version_status. A session without a run, or whose run was input_unavailable, is null
+    in both lists, so it never reads as zero picks; strategies without a run in the window are omitted.
+    """
+    window = sorted(set(sessions))[-days:] if days > 0 else []
+    position = {d: i for i, d in enumerate(window)}
+    in_window = runs.filter(pl.col("signal_date").is_in(window)).unique(
+        subset=["signal_date", "strategy_id"], keep="last"
+    )
+    strategies: dict[str, dict[str, list]] = {}
+    for row in in_window.sort("strategy_id", "signal_date").iter_rows(named=True):
+        entry = strategies.setdefault(
+            row["strategy_id"], {"counts": [None] * len(window), "version_status": [None] * len(window)}
+        )
+        if row["calculation_status"] == "input_unavailable" or row["total"] is None:
+            continue
+        i = position[row["signal_date"]]
+        entry["counts"][i] = int(row["total"])
+        entry["version_status"][i] = row["version_status"]
+    return {"dates": [d.isoformat() for d in window], "strategies": strategies}
+
+
 def predicted_open(signal_date: date) -> datetime:
     """First weekday after the signal day at the regular open, Taipei time."""
     d = signal_date + timedelta(days=1)

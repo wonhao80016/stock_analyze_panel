@@ -54,6 +54,7 @@ const PRESETS = [
 
 function mockAll() {
   vi.mocked(api.screenerStrategies).mockResolvedValue({ presets: PRESETS, load_errors: [] } as any)
+  vi.mocked(api.screenerPickPerformance).mockReturnValue(new Promise(() => {}))
   vi.mocked(api.screenerCached).mockResolvedValue({
     as_of: '2026-09-22',
     results: {
@@ -89,7 +90,7 @@ describe('策略庫', () => {
     mockAll()
     renderPage()
 
-    expect(await screen.findByTitle('boll_breakout')).toHaveTextContent('布林突破')
+    expect(await screen.findByTitle('布林突破（boll_breakout）')).toHaveTextContent('布林突破')
     expect(screen.queryByText('boll_breakout')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: '策略庫' })).toBeInTheDocument()
   })
@@ -349,11 +350,11 @@ describe('策略庫 — 選股上限揭露', () => {
     mockCapped()
     renderPage()
 
-    // Names also appear as resonance chips, so locate each row by its id tooltip.
-    const capped = (await screen.findByTitle('capped')).closest('li')!
+    // Names also appear as resonance chips, so locate each row by the id in its name tooltip.
+    const capped = (await screen.findByTitle(/（capped）$/)).closest('li')!
     expect(within(capped).getByText('已達上限')).toBeInTheDocument()
 
-    const roomy = screen.getByTitle('roomy').closest('li')!
+    const roomy = screen.getByTitle(/（roomy）$/).closest('li')!
     expect(within(roomy).queryByText('已達上限')).not.toBeInTheDocument()
   })
 
@@ -710,7 +711,7 @@ describe('策略庫 — 事後統計分頁', () => {
     return screen.getByRole('button', { name: label })
   }
 
-  it('預設分頁仍是原本的策略清單, 不請求事後統計', async () => {
+  it('預設分頁仍是原本的策略清單, 並請求一次事後統計給每列的表現欄位', async () => {
     mockAll()
     renderPage()
 
@@ -720,16 +721,16 @@ describe('策略庫 — 事後統計分頁', () => {
     expect(screen.getByRole('button', { name: /未執行 1/ })).toBeInTheDocument()
     expect(tab('策略清單')).toHaveAttribute('aria-selected', 'true')
     expect(tab('事後統計')).toHaveAttribute('aria-selected', 'false')
-    expect(api.screenerPickPerformance).not.toHaveBeenCalled()
+    expect(api.screenerPickPerformance).toHaveBeenCalledTimes(1)
   })
 
-  it('切到「事後統計」才發出請求, 網址改為 tab=performance', async () => {
+  it('切到「事後統計」沿用清單已讀到的統計, 網址改為 tab=performance', async () => {
     mockAll()
     mockSummary([stats('boll_breakout', [5, 5, 5, 5])])
     renderPage()
 
     expect(await screen.findByText('布林突破')).toBeInTheDocument()
-    expect(api.screenerPickPerformance).not.toHaveBeenCalled()
+    await waitFor(() => expect(api.screenerPickPerformance).toHaveBeenCalledTimes(1))
 
     fireEvent.click(tab('事後統計'))
 

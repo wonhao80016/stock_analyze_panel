@@ -329,6 +329,7 @@ def get_cached_summary(request: Request):
 
 PICK_HISTORY_UNREADABLE = "pick_history_unreadable"
 PICK_PRICES_UNREADABLE = "pick_prices_unreadable"
+PICK_COUNT_SESSIONS = 60
 
 
 def _pick_limit_profile(symbols: list[str]):
@@ -428,6 +429,9 @@ def get_pick_performance(request: Request):
         for horizon in stats["horizons"].values():
             for name in _HORIZON_RATIOS:
                 horizon[name] = _finite(horizon[name])
+    payload["pick_counts"] = strategy_pick_history.daily_pick_counts(
+        runs, inputs.calendar.stored_dates, PICK_COUNT_SESSIONS
+    )
     return payload
 
 

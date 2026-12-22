@@ -59,3 +59,13 @@ export function useVersion() {
     staleTime: Infinity,
   })
 }
+
+/** Pick post-trade stats for the strategy list and the performance tab; the backend recomputes them per request. */
+export function usePickPerformanceSummary(enabled = true) {
+  return useQuery({
+    queryKey: QK.screenerPickPerformance,
+    queryFn: () => api.screenerPickPerformance(),
+    staleTime: 300_000,
+    enabled,
+  })
+}

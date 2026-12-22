@@ -13,6 +13,7 @@ import {
   type PickVersionStatus,
 } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
+import { usePickPerformanceSummary } from '@/lib/useSharedQueries'
 import { cn } from '@/lib/cn'
 import { INVESTMENT_DISCLAIMER } from '@/lib/disclaimer'
 import { fmtPct, fmtPrice, priceColorClass } from '@/lib/format'
@@ -22,7 +23,7 @@ import { MarketMark, symbolCode } from '@/components/stock-table/primitives'
 const HORIZONS: readonly PickHorizon[] = ['1', '5', '10', '20']
 const DETAIL_LIMIT = 200
 // Same-day picks are highly correlated, so the effective sample size tracks signal days, not rows.
-const LOW_SAMPLE_SIGNAL_DAYS = 20
+export const LOW_SAMPLE_SIGNAL_DAYS = 20
 const STALE_TIME = 300_000
 const BENCHMARK_LABEL = '大盤＝0050 含息'
 
@@ -99,11 +100,7 @@ export function StrategyPickPerformance({ nameById, onPreview }: Props) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [version, setVersion] = useState<PickVersionStatus>('current')
 
-  const summary = useQuery({
-    queryKey: QK.screenerPickPerformance,
-    queryFn: () => api.screenerPickPerformance(),
-    staleTime: STALE_TIME,
-  })
+  const summary = usePickPerformanceSummary()
 
   const strategies = useMemo(
     () => [...((version === 'current' ? summary.data?.strategies : summary.data?.legacy_strategies) ?? [])]
