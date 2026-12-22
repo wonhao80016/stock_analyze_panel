@@ -888,3 +888,45 @@ def test_read_picks_filters_by_signal_date_range(tmp_path):
     assert sph.read_picks(tmp_path).picks.height == 2
     only_thu = sph.read_picks(tmp_path, start=THU).picks
     assert only_thu["signal_date"].to_list() == [THU]
+
+
+def _count_runs(rows: list[tuple]) -> pl.DataFrame:
+    return pl.DataFrame(
+        rows,
+        schema={
+            "signal_date": pl.Date, "strategy_id": pl.Utf8, "total": pl.Int64,
+            "calculation_status": pl.Utf8, "version_status": pl.Utf8,
+        },
+        orient="row",
+    )
+
+
+def test_daily_pick_counts_keep_zero_apart_from_sessions_without_a_usable_run():
+    sessions = [WED, THU, FRI, MON]
+    runs = _count_runs([
+        (WED, "a", 3, "ok", sph.LEGACY_VERSION),
+        (THU, "a", 0, "ok", sph.CURRENT_VERSION),
+        (MON, "a", 0, "input_unavailable", sph.CURRENT_VERSION),
+        (MON, "b", 5, "scoring_unavailable", sph.CURRENT_VERSION),
+        (date(2026, 9, 1), "c", 9, "ok", sph.CURRENT_VERSION),
+    ])
+
+    out = sph.daily_pick_counts(runs, sessions, 60)
+
+    assert out["dates"] == [d.isoformat() for d in sessions]
+    assert out["strategies"]["a"] == {
+        "counts": [3, 0, None, None],
+        "version_status": [sph.LEGACY_VERSION, sph.CURRENT_VERSION, None, None],
+    }
+    assert out["strategies"]["b"]["counts"] == [None, None, None, 5]
+    assert "c" not in out["strategies"]
+
+
+def test_daily_pick_counts_window_is_the_latest_sessions_in_order():
+    runs = _count_runs([(WED, "a", 1, "ok", sph.CURRENT_VERSION), (MON, "a", 2, "ok", sph.CURRENT_VERSION)])
+
+    out = sph.daily_pick_counts(runs, [MON, WED, FRI, THU, MON], 2)
+
+    assert out["dates"] == [FRI.isoformat(), MON.isoformat()]
+    assert out["strategies"] == {"a": {"counts": [None, 2], "version_status": [None, sph.CURRENT_VERSION]}}
+    assert sph.daily_pick_counts(runs, [], 60) == {"dates": [], "strategies": {}}

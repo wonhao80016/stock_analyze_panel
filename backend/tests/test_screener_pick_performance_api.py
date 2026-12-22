@@ -359,3 +359,31 @@ def test_detail_reports_the_benchmark_return_of_each_pick(client, populated):
     summary = _by_id(client.get("/api/screener/pick-performance").json())["s_main"]["horizons"]["20"]
     assert summary["benchmark_sample_count"] == 2
     assert summary["mean_benchmark_return"] == pytest.approx(70.5 / 51.0 - 1)
+
+
+def test_summary_adds_per_session_pick_counts_without_changing_the_stats(client, populated):
+    payload = client.get("/api/screener/pick-performance").json()
+    counts = payload["pick_counts"]
+
+    assert counts["dates"] == [d.isoformat() for d in D]
+    main = counts["strategies"]["s_main"]
+    assert main["counts"] == [2] + [None] * (len(D) - 1)
+    assert main["version_status"][0] == "current"
+    assert counts["strategies"]["s_late"]["counts"][1] == 1
+    # A run without a readable manifest is legacy, but its recorded total still counts.
+    assert counts["strategies"]["s_broken"]["counts"][3] == 1
+    assert counts["strategies"]["s_broken"]["version_status"][3] == "legacy"
+    assert all(entry["counts"][2] is None for entry in counts["strategies"].values())
+    assert _by_id(payload)["s_main"]["signal_count"] == 2
+
+
+def test_pick_counts_cover_only_the_latest_sessions(client, populated, monkeypatch):
+    monkeypatch.setattr(screener_api, "PICK_COUNT_SESSIONS", 20)
+    counts = client.get("/api/screener/pick-performance").json()["pick_counts"]
+
+    assert counts["dates"][0] == D[1].isoformat() and counts["dates"][-1] == D[-1].isoformat()
+    assert "s_main" not in counts["strategies"]
+
+
+def test_pick_counts_are_empty_without_snapshots(client, tmp_path):
+    assert client.get("/api/screener/pick-performance").json()["pick_counts"] == {"dates": [], "strategies": {}}

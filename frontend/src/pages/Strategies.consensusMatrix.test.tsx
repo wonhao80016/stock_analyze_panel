@@ -13,6 +13,7 @@ vi.mock('@/lib/api', async () => {
       ...actual.api,
       screenerStrategies: vi.fn(),
       screenerCached: vi.fn(),
+      screenerPickPerformance: vi.fn(() => new Promise(() => {})),
     },
   }
 })

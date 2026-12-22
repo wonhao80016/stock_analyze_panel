@@ -460,6 +460,19 @@ export interface PickPerformanceSummary {
   legacy_strategies?: PickStrategyStats[]
   version_counts?: Record<PickVersionStatus, number>
   calculation_issues?: PickCalculationIssue[]
+  pick_counts?: PickCounts
+}
+
+/** Recorded pick totals per session, aligned with PickCounts.dates; null where no usable run exists. */
+export interface PickCountSeries {
+  counts: (number | null)[]
+  version_status: (PickVersionStatus | null)[]
+}
+
+/** The latest stored daily K sessions, oldest first; strategies without a run in them are absent. */
+export interface PickCounts {
+  dates: string[]
+  strategies: Record<string, PickCountSeries>
 }
 
 export interface PickCalculationIssue {
