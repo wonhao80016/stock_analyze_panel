@@ -154,13 +154,7 @@ def _taiwan_turnover_rate(
 
 
 def _taiwan_daily_fallback_map(symbols: list[str], daily_store: Any, corporate_actions: Any = None) -> dict[str, dict]:
-    """一次性批量读取最近窗口的台股日K, 算出「最新收盘 + 前收盘 + 涨跌」映射。
-
-    只读一次 (最近 14 个日历天的分区, 足够跨过连假拿到 >= 2 个交易日), 不对每个
-    symbol 各自打开 parquet —— 避免 N+1。返回的 dict 直接喂给
-    TaiwanRealtimeService.get_quotes(..., daily_kline_fallback_fn=...), 该函数
-    对每个 symbol 只是一次 dict.get, 没有额外 IO。
-    """
+    """Batch the latest daily quotes and use the published reference for each session."""
     latest = daily_store.latest_date()
     if latest is None:
         return {}
@@ -169,33 +163,27 @@ def _taiwan_daily_fallback_map(symbols: list[str], daily_store: Any, corporate_a
     if df.is_empty():
         return {}
 
-    from app.taiwan.corporate_actions import (
-        REF_PREV_CLOSE,
-        TaiwanCorporateActionStore,
-        attach_reference_prices,
-        read_events_or_empty,
-    )
+    from app.taiwan.corporate_actions import TaiwanCorporateActionStore
+    from app.taiwan.market_intelligence import session_one_day_bases
 
-    events = read_events_or_empty(corporate_actions or TaiwanCorporateActionStore(), start, latest, symbols)
-    df = attach_reference_prices(df, events).with_columns(
-        pl.coalesce(pl.col(REF_PREV_CLOSE), pl.col("close").shift(1).over("symbol")).alias("prev_close")
-    ).drop(REF_PREV_CLOSE)
-    latest_rows = (
-        df.with_columns(pl.col("date").max().over("symbol").alias("_max_date"))
-        .filter(pl.col("date") == pl.col("_max_date"))
-        .drop("_max_date")
-    )
+    actions = corporate_actions or TaiwanCorporateActionStore()
+    latest_rows = df.filter(pl.col("date") == pl.col("date").max().over("symbol"))
+    bases = {}
+    for (day,), current in latest_rows.group_by("date"):
+        batch = current["symbol"].to_list()
+        prices = session_one_day_bases(daily_store, actions, day, batch, preloaded=df)
+        bases.update(prices.select("symbol", "prev_close").iter_rows())
 
     result: dict[str, dict] = {}
     for row in latest_rows.to_dicts():
         close = row.get("close")
-        prev_close = row.get("prev_close")
+        prev_close = bases.get(row["symbol"])
         change = None
         change_pct = None
         if close is not None and prev_close not in (None, 0):
             change = close - prev_close
             change_pct = change / prev_close * 100
-        result[row["symbol"]] = {**row, "change": change, "change_pct": change_pct}
+        result[row["symbol"]] = {**row, "prev_close": prev_close, "change": change, "change_pct": change_pct}
     return result
 
 

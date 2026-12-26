@@ -18,6 +18,7 @@ export interface OHLC {
   /** The bar's volume counts intraday board-lot trades only. */
   board_lot_volume?: boolean
   prev_close?: number | null
+  ref_base_missing?: boolean | null
   raw_close?: number | null
   turnover_rate?: number | null
   ma5?: number | null
@@ -42,6 +43,7 @@ export interface OHLC {
  * price on an ex-rights or split session, else the previous bar's close.
  */
 export function changeBase(data: OHLC[], idx: number): number | null {
+  if (data[idx]?.ref_base_missing) return null
   const own = data[idx]?.prev_close
   if (own != null && Number.isFinite(own) && own > 0) return own
   return idx > 0 && idx < data.length ? data[idx - 1].close : null
@@ -953,7 +955,7 @@ export function EChartsCandlestick({
     const chg = base != null ? d.close - base : 0
     const levelColor = (v: number) => (base == null || v === base ? CT().textStrong : v > base ? CT().up : CT().down)
     const isUp = chg >= 0
-    const clr = isUp ? CT().up : CT().down
+    const clr = base == null ? CT().textStrong : isUp ? CT().up : CT().down
 
     let html = `<div style="display:flex;align-items:center;gap:6px;padding:0 8px;font:11px 'JetBrains Mono',monospace;select:none;min-height:20px;flex-wrap:wrap">`
     html += `<span style="color:${CT().text}">${d.date}</span>`
@@ -969,6 +971,8 @@ export function EChartsCandlestick({
     if (base != null) {
       const chgPct = (chg / base * 100)
       html += `<span style="color:${clr};margin-left:8px">${isUp ? '+' : ''}${chgPct.toFixed(2)}%</span>`
+    } else if (d.ref_base_missing) {
+      html += `<span style="color:${clr};margin-left:8px">—</span>`
     }
     html += unadjustedCloseHTML(d, CT().text)
     html += turnoverRateHTML(d, CT().text)

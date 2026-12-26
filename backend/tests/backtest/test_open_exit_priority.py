@@ -60,6 +60,29 @@ def _trade(method: str, panel: pl.DataFrame, exit_days: set[int], **config):
 
 @pytest.mark.parametrize("method", METHODS)
 @pytest.mark.parametrize(
+    ("bar", "pct", "reason", "price"),
+    [
+        ((10.6, 10.7, 9.4, 10.3), 0.05, "take_profit", 10.6),
+        ((9.4, 10.7, 9.4, 10.3), 0.05, "stop_loss", 9.4),
+        ((10.0, 10.7, 9.4, 10.3), 0.05, "stop_loss", 9.5),
+        ((10.0, 10.0, 9.6, 10.0), 0.04, "stop_loss", 9.6),
+        ((10.0, 10.4, 10.0, 10.0), 0.04, "take_profit", 10.4),
+        ((10.4, 10.4, 9.5, 10.0), 0.04, "take_profit", 10.4),
+        ((10.0, 10.35, 9.61, 10.0), 0.04, "end", 10.0),
+    ],
+)
+def test_risk_lines_at_open_precede_intraday_touches(method, bar, pct, reason, price):
+    trade = _trade(
+        method, _panel([FLAT, FLAT, bar, FLAT]), set(), stop_loss_pct=pct, take_profit_pct=pct,
+    )
+
+    assert trade.exit_reason == reason
+    assert trade.exit_price == pytest.approx(price)
+    assert trade.exit_date == ("2024-01-04" if reason == "end" else "2024-01-03")
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize(
     ("due_bar", "risk"),
     [
         pytest.param((10.8, 11.3, 10.7, 10.9), {"take_profit_pct": 0.10}, id="take-profit-touched"),

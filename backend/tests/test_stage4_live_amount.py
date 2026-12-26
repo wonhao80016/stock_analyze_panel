@@ -232,6 +232,7 @@ def test_amount_ratio_fields_are_null_on_an_estimated_amount(live_root, quote_ts
 def test_amount_ratio_fields_are_computed_from_a_quoted_amount(live_root, quote_ts):
     amounts = {symbol: 1.002 * LIVE_CLOSE * volume for symbol, volume in LIVE_VOLUME.items()}
     rows = _live_rows(live_root, amounts=amounts, quote_ts=quote_ts)
+    assert rows["raw_volume"].to_list() == rows["volume"].to_list()
 
     scored = _scored_today(rows)
 

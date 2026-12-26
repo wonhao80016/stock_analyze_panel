@@ -17,6 +17,7 @@ from unittest.mock import MagicMock
 import polars as pl
 import pytest
 
+from app.backtest.matrix import load_market_data_matrix_from_parquet, matrix_feature
 from app.enriched_generation import enriched_publication_incomplete
 from app.indicators.pipeline import _apply_adj_factor, compute_enriched, compute_limit_signals
 from app.taiwan.abnormal_diagnostics import TaiwanAbnormalDiagnosticsService
@@ -31,7 +32,7 @@ from app.taiwan.corporate_actions import (
     pending_factors,
 )
 from app.taiwan.daily_store import TaiwanDailyStore
-from app.taiwan.enriched_refresh import TaiwanEnrichedRefreshService
+from app.taiwan.enriched_refresh import TaiwanEnrichedRefreshService, compute_taiwan_enriched
 from app.taiwan.enrichment.corporate_actions import (
     ETF_SPLIT,
     EXDIV,
@@ -511,6 +512,40 @@ def test_published_rows_keep_raw_prices_and_the_official_limits(world):
     assert event_row["change_pct"] == pytest.approx(680.0 / 672.0 - 1)
     quiet = _partition(tmp_path, SESSIONS[6]).filter(pl.col("symbol") == "2330.TWSE").row(0, named=True)
     assert (quiet["ref_prev_close"], quiet["ref_limit_up"], quiet["ref_limit_down"]) == (None, None, None)
+
+
+def test_published_split_restates_volume_but_not_the_traded_shares_used_by_vwap(tmp_path):
+    daily = _daily(tmp_path, {"2330.TWSE": [100.] * 5 + [50.] * 5}, volume=1000.)
+    actions = TaiwanCorporateActionStore(data_dir=tmp_path / "corporate_actions")
+    service = _publisher(tmp_path, daily, actions)
+    service.refresh()
+    assert _partition(tmp_path, SESSIONS[0])["raw_volume"][0] == 1000.
+    actions.upsert(_events(_event("2330.TWSE", SESSIONS[5], PAR_CHANGE, 100., 50.)))
+    service.refresh_recent(days=1)
+    before = _partition(tmp_path, SESSIONS[0])
+    assert before.select("raw_volume", "volume", "amount").row(0) == (1000., 2000., 100000.)
+    for status in ("built", "exact"):
+        matrix = load_market_data_matrix_from_parquet(
+            tmp_path / "kline_daily_enriched", SESSIONS[0], SESSIONS[-1],
+            field_columns={"amount", "raw_close"}, cache_root=tmp_path / "cache",
+        )
+        assert matrix.cache_status == status
+        assert matrix_feature(matrix, "vwap_bias")[:, 0].tolist() == pytest.approx([0.] * len(SESSIONS))
+
+
+@pytest.mark.parametrize(("close", "expected"), [(10.35, False), (10.40, True)])
+def test_later_cash_dividend_does_not_change_limit_down_recovery(close, expected):
+    symbol = "2330.TWSE"
+    raw = _bars(symbol, [10.35, close, 9.85]).with_columns(pl.Series("low", [10.35, 9.32, 9.85]))
+    events = _events(_event(symbol, D[2], EXDIV, close, 9.85))
+    profile = pl.DataFrame({
+        "symbol": [symbol], "limit_pct": [0.1], "is_etf_tick": [False],
+        "ipo_start": [None], "ipo_end": [None],
+    }, schema_overrides={"ipo_start": pl.Date, "ipo_end": pl.Date})
+    for count in (2, 3):
+        end = D[count - 1]
+        out = compute_taiwan_enriched(raw.head(count), events, end, D[:count], profile, pl.DataFrame(), today=end)
+        assert out["signal_limit_down_recovery"][1] is expected
 
 
 def test_taiwan_limit_signals_compare_raw_prices_with_raw_limits(tmp_path):

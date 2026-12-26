@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import polars as pl
 import pytest
 
-from app.services import sector_monitor
+from app.services import quote_service, sector_monitor
 from app.services.ext_data import ExtConfig, ExtConfigStore, ExtField
 from app.services.sector_monitor import SectorMonitorService
 from app.strategy import monitor_rules
@@ -186,6 +186,114 @@ def test_concept_snapshot_uses_member_average_and_full_window(tmp_path):
 
     complete = service.build_snapshots(second, pl.DataFrame(), [target], {5}, now=1300.0)
     assert complete[target["key"]]["window_changes"][5] == pytest.approx(0.01)
+
+
+def test_stock_only_poll_does_not_resample_cached_index_momentum(tmp_path, monkeypatch):
+    repo = _Repo(tmp_path)
+    service = quote_service.QuoteService()
+    engine = MonitorRuleEngine()
+    engine.set_sector_monitor_service(SectorMonitorService(repo))
+    symbol = "t00.TWSE"
+    engine.set_rules([_sector_rule([_index_target(symbol, "TAIEX")], sector_trigger="momentum")])
+    service.set_app_state(SimpleNamespace(repo=repo, monitor_engine=engine))
+    monkeypatch.setattr(service, "_index_symbol_set", lambda: {symbol})
+    monkeypatch.setattr(service, "_is_continuous_trading", lambda: True)
+    monkeypatch.setattr(service, "get_enriched_today", lambda: (pl.DataFrame(), None))
+    monkeypatch.setattr(quote_service, "_persist_last_fetch", lambda _: None)
+    evaluate = engine.evaluate_sectors
+    rounds = []
+
+    def capture(stocks, indices):
+        rounds.append(evaluate(stocks, indices, now=1000 + 300 * len(rounds)))
+        return []
+
+    monkeypatch.setattr(engine, "evaluate_sectors", capture)
+    for code, pct in [(symbol, 0.002), ("2330.TWSE", 0.01), (symbol, 0.013), (symbol, 0.025)]:
+        row = {"symbol": code, "close": 100 * (1 + pct), "change_pct": pct, "status": "realtime"}
+        service._process_full_market_records([row], t0=0, now_ts=0)
+        if code != symbol:
+            assert service.get_index_quotes()["change_pct"].item() == pytest.approx(0.2)
+    assert rounds[:3] == [[], [], []]
+    assert rounds[3][0]["window_change_pct"] == pytest.approx(0.012)
+
+
+@pytest.fixture
+def sector_polls(tmp_path, monkeypatch):
+    repo = _Repo(tmp_path)
+    service = quote_service.QuoteService()
+    engine = MonitorRuleEngine()
+    engine.set_rules([_sector_rule([_index_target("t00.TWSE", "TAIEX")])])
+    service.set_app_state(SimpleNamespace(repo=repo, monitor_engine=engine))
+    service._repo = repo
+    service._round_symbols = {"2330.TWSE", "2317.TWSE"}
+    repo.flush_live_enriched_asset = lambda asset, frame: None
+    snapshot = pl.DataFrame({"symbol": ["2330.TWSE", "2317.TWSE"], "change_pct": [0.01, 0.02]})
+    monkeypatch.setattr(service, "get_enriched_today", lambda: (snapshot, quote_service.cn_today()))
+    monkeypatch.setattr(service, "_index_symbol_set", lambda: {"t00.TWSE", "o00.TPEX"})
+    monkeypatch.setattr(service, "_is_continuous_trading", lambda: True)
+    monkeypatch.setattr(quote_service, "_persist_last_fetch", lambda _: None)
+    monkeypatch.setattr(quote_service, "_taiwan_live_rows", lambda repo, bars, extra: bars)
+    rounds = []
+
+    def capture(stocks, indices):
+        rounds.append((stocks, indices))
+        return []
+
+    monkeypatch.setattr(engine, "evaluate_sectors", capture)
+
+    def poll(*rows):
+        records = [
+            {"symbol": code, "close": 100 * (1 + pct), "change_pct": pct, "status": status, "volume": 1000}
+            for code, pct, status in rows
+        ]
+        service._process_full_market_records(records, t0=0, now_ts=0)
+
+    return service, poll, rounds
+
+
+def test_sector_members_require_successful_enrichment_in_this_poll(sector_polls, monkeypatch):
+    _, poll, rounds = sector_polls
+    poll(("2330.TWSE", 0.01, "realtime"))
+    poll(("t00.TWSE", 0.02, "realtime"))
+    monkeypatch.setattr(quote_service, "_taiwan_live_rows", lambda *args: pl.DataFrame())
+    poll(("2330.TWSE", 0.03, "realtime"))
+
+    assert rounds[0][0]["symbol"].to_list() == ["2330.TWSE"]
+    assert rounds[1][0].is_empty()
+    assert rounds[2][0].is_empty()
+
+
+def test_sector_close_cannot_use_a_replaced_or_uncomputed_stock_close(sector_polls, monkeypatch):
+    service, poll, rounds = sector_polls
+    poll(("2330.TWSE", 0.01, "realtime"), ("2317.TWSE", 0.02, "realtime"))
+    monkeypatch.setattr(service, "_is_continuous_trading", lambda: False)
+    poll(("2330.TWSE", 0.01, "close_final"))
+    poll(("2330.TWSE", 0.02, "realtime"))
+    monkeypatch.setattr(quote_service, "_taiwan_live_rows", lambda *args: pl.DataFrame())
+    poll(("2317.TWSE", 0.02, "close_final"))
+
+    assert len(rounds) == 2
+    assert rounds[1][0].is_empty()
+
+
+@pytest.mark.parametrize("partial", [True, False])
+def test_sector_close_keeps_only_confirmed_results_across_polls(sector_polls, monkeypatch, partial):
+    service, poll, rounds = sector_polls
+    poll(("2330.TWSE", 0.01, "realtime"), ("2317.TWSE", 0.02, "realtime"))
+    monkeypatch.setattr(service, "_is_continuous_trading", lambda: False)
+    poll(("t00.TWSE", 0.015, "close_final"), ("2330.TWSE", 0.01, "close_final"))
+    poll(("o00.TPEX", 0.01, "realtime"))
+    assert len(rounds) == 1
+    if partial:
+        service._evaluate_monitors(pl.DataFrame(), None, closing_partial=True)
+    else:
+        poll(("2317.TWSE", 0.02, "close_final"))
+
+    assert len(rounds) == 2
+    stocks, indices = rounds[1]
+    assert set(stocks["symbol"]) == ({"2330.TWSE"} if partial else {"2330.TWSE", "2317.TWSE"})
+    assert indices["symbol"].to_list() == ["t00.TWSE"]
+    assert indices["change_pct"].item() == pytest.approx(1.5)
 
 
 def test_momentum_rule_triggers_after_complete_window(tmp_path):

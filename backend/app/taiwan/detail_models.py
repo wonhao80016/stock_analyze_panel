@@ -82,6 +82,7 @@ class TaiwanDailyRow(BaseModel):
     prev_close: float | None = Field(
         None, description="Change base on the row's scale; the exchange reference price on a corporate-action session"
     )
+    ref_base_missing: bool | None = Field(None, description="The session has no usable official reference")
     raw_close: float | None = Field(None, description="Traded close before forward adjustment")
     turnover_rate: float | None = Field(
         None,

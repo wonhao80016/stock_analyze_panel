@@ -377,7 +377,7 @@ def test_share_capital_scans_the_master_once_per_master_file_version(tmp_path, m
     assert master.scans == 2
 
 
-def test_share_capital_falls_back_to_tdr_codes_without_a_master(tmp_path, monkeypatch):
+def test_legacy_capital_excludes_four_and_six_digit_tdr_candidates_without_a_master(tmp_path, monkeypatch):
     import app.taiwan.universe as universe_module
 
     def unavailable():
@@ -386,9 +386,9 @@ def test_share_capital_falls_back_to_tdr_codes_without_a_master(tmp_path, monkey
     monkeypatch.setattr(universe_module, "get_security_master", unavailable)
     _old_format_capital_file(tmp_path)
 
-    got = TaiwanShareCapitalStore(data_dir=tmp_path).as_instruments()
-
-    assert got["symbol"].to_list() == ["2330.TWSE", "9103.TWSE"]
+    store = TaiwanShareCapitalStore(data_dir=tmp_path)
+    assert set(store.load()["symbol"]) == {"2330.TWSE", "910322.TWSE", "9103.TWSE"}
+    assert store.as_instruments()["symbol"].to_list() == ["2330.TWSE"]
 
 
 class _CapitalStore:

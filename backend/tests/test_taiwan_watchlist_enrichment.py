@@ -665,6 +665,22 @@ def test_taiwan_turnover_rate_computed_for_todays_realtime_quote():
     assert rows[0]["turnover_rate"] == pytest.approx(1.0)
 
 
+def test_watchlist_does_not_use_tdr_underlying_shares_when_master_is_offline(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from app.taiwan import share_capital_store
+    from app.taiwan.realtime.calendar import taipei_now
+
+    monkeypatch.setattr(share_capital_store, "_master_tdr_symbols", MagicMock(side_effect=OSError("offline")))
+    symbol = "9103.TWSE"
+    quote = _FakeQuote(10, 10, 10, 10, 10, 0, 0, volume=10_000, amount=100_000, trade_date=taipei_now().date())
+    rows = enrich_taiwan_watchlist_rows(
+        [symbol], security_master=_FakeSecurityMaster({}), realtime_service=_FakeRealtimeService({symbol: quote}),
+        daily_store=_FakeDailyStore(), share_capital=_FakeShareCapitalStore({symbol: 1_000_000}),
+    )
+    assert rows[0]["turnover_rate"] is None
+
+
 def test_taiwan_turnover_rate_none_for_previous_session_fallback_quote():
     from app.taiwan.realtime.calendar import taipei_now
     yesterday = taipei_now().date() - timedelta(days=1)

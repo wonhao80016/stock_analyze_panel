@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 
 # Bump whenever a published indicator's definition changes: the Taiwan enriched publish
 # records it and rewrites every partition once when the recorded version differs.
-INDICATOR_DEFINITION_VERSION = 5
+INDICATOR_DEFINITION_VERSION = 6
 
 
 # ── 自定义信号缓存 ─────────────────────────────────────
@@ -79,7 +79,7 @@ def invalidate_custom_signals() -> None:
 ENRICHED_STORAGE_COLS = [
     "symbol", "date",
     "open", "high", "low", "close",          # 前复权
-    "volume", "amount",
+    "volume", "amount", "raw_volume",
     "raw_close", "raw_high", "raw_low",       # 不复权原始价
     "turnover_rate",                           # 依赖当时的 float_shares, 不可回推
     "consecutive_limit_ups",                   # 递推状态, 需从历史 cum_sum
@@ -109,6 +109,7 @@ ENRICHED_COLUMNS: dict[str, dict[str, str]] = {
     "close":                   "前复权收盘价",
     "volume":                  "成交量",
     "amount":                  "成交额",
+    "raw_volume":              "Unadjusted traded shares",
     "raw_close":               "原始收盘价(未复权)",
     "raw_high":                "原始最高价(未复权)",
     "raw_low":                 "原始最低价(未复权)",
@@ -415,6 +416,8 @@ def _apply_adj_factor(raw: pl.DataFrame, factors: pl.DataFrame) -> pl.DataFrame:
     volume_exprs = []
     if has_volume_factor and "volume" in df.columns:
         volume_ratio = pl.col("total_volume_factor").fill_null(1.0) / pl.col("cum_volume_factor").fill_null(1.0)
+        if "raw_volume" not in df.columns:
+            volume_exprs.append(pl.col("volume").alias("raw_volume"))
         volume_exprs.append(pl.col("volume") * volume_ratio)
 
     df = df.with_columns(
@@ -896,7 +899,8 @@ def limit_down_recovery(
     The one definition of signal_limit_down_recovery; a close between the limit and the
     previous close is only an opened limit, not a recovery.
     """
-    return (raw_low <= limit_down + LIMIT_TOUCH_TOLERANCE) & (raw_close > prev_raw_close)
+    # Restoring a forward-adjusted base can leave it one ULP below a flat close.
+    return (raw_low <= limit_down + LIMIT_TOUCH_TOLERANCE) & (raw_close > prev_raw_close.round(4))
 
 
 def compute_limit_signals(
@@ -1154,6 +1158,7 @@ def compute_enriched(
         pl.col("close").alias("raw_close"),
         pl.col("high").alias("raw_high"),
         pl.col("low").alias("raw_low"),
+        pl.col("volume").alias("raw_volume"),
     )
 
     # 应用前复权（只改 open/high/low/close，raw_close 不受影响）

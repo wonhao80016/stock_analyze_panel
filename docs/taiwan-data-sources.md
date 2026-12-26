@@ -476,27 +476,22 @@ Consumers must continue to distinguish `official_quote` from
 
 ## Historical volume consumers
 
-Taiwan official, FinMind, and Yahoo daily adapters all enter storage with
-`volume` normalized to shares/units. Parquet persistence keeps that number
-unchanged; enriched restates volume before splits, par value changes and
-reductions in post-event shares (see Corporate actions and forward adjustment).
-Generic consumers resolve the unit from the canonical symbol: `.TWSE`/`.TPEX`
-matrices use `shares`; existing CN matrices retain
-`lots` (100 shares per lot).
+台股官方、FinMind 與 Yahoo 日線資料在寫入 Parquet 前會先統一為股數或受益權單位數。
+當來源明訂單位為張，`normalize_taiwan_daily` 會按每張 1,000 股轉換。回測矩陣的
+`volume_unit` 為 `shares`，建置、讀取快取、切片、複製和追加盤中資料都使用同一單位。
 
-Turnover is a percentage against `float_shares`, which is a share count:
+台股換手率的百分數值等於當日原始成交股數乘 100 再除以 `float_shares`。
+`TaiwanShareCapitalStore.as_instruments()` 提供的分母是已發行普通股扣除私募股。ETF、TDR 缺少分母，換手率為空值。
+股本 Parquet 的選填欄位 `is_tdr` 保留來源分類。當證券主檔無法讀取且股本資料缺少分類時，會排除 `91xx` 和 `91xxxx` 代號。
 
-```text
-Taiwan: volume(shares) / float_shares(shares) * 100
-CN:     volume(lots) * 100 / float_shares(shares) * 100
-```
+台股發佈的 `raw_volume` 是當日實際成交股數。`volume` 會隨後續分割、面額變更或減資調整，供相對量能指標使用。
+只要各期單位一致，以量比為例的相對量能指標便不受股、張換算影響。
+策略評分與回測的 `vwap_bias` 都以 `raw_close / (amount / raw_volume) - 1` 計算。舊分區缺少
+`raw_volume` 時沿用 `volume`，分割前的資料須等指標版本 6 全量重新發佈後再驗算。盤中只有估算成交額時，乖離率為空值。
+舊版推得的公司行動若官方基準與前收相差不超過 0.5%，讀取時會排除。重新推斷有完整基準及漲跌停價時，
+若前收及基準與原紀錄相同，且基準與昨收、最後買賣價或沿用基準的最小偏離恰為 0.5%，
+會將該筆推得事件標記為 `invalidated` 並保留原始紀錄。`--dry-run` 僅預覽失效筆數。
 
-台股的 `float_shares` 只是換手率分母的欄位名稱：由 `TaiwanShareCapitalStore.as_instruments()` 提供，值是已發行普通股扣除私募股（2026-10-10 第 4 階段起），不是自由流通股；ETF、TDR 沒有分母，換手率為空值。
-
-Relative-volume indicators are unit-invariant. VWAP first converts volume to
-shares; matrix cache metadata preserves the resolved unit across build, load,
-slice, copy, and live append paths. Mixed Taiwan/CN matrices fail closed because
-one matrix cannot truthfully expose a single `volume_unit` for both contracts.
 The current execution engine has no absolute-volume participation cap; volume is
 only used to identify non-trading rows, while slippage remains a configured bps
 model.

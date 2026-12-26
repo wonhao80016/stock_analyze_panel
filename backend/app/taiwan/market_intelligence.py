@@ -192,6 +192,8 @@ def session_one_day_bases(
     corporate_actions: TaiwanCorporateActionStore,
     session: date,
     symbols: list[str],
+    *,
+    preloaded: pl.DataFrame | None = None,
 ) -> pl.DataFrame:
     """one_day_bases of the *symbols* stored on *session*, in its columns.
 
@@ -204,6 +206,9 @@ def session_one_day_bases(
         return _shared_one_day_bases(daily_store, daily_dir, corporate_actions, session).filter(
             pl.col("symbol").is_in(symbols)
         )
+    if preloaded is not None:
+        current = preloaded.filter((pl.col("date") == session) & pl.col("symbol").is_in(symbols))
+        return one_day_bases(preloaded, current, session, read_events_or_empty(corporate_actions, end=session))
     window = [d for d in daily_store.available_dates() if d < session][-ONE_DAY_BASE_LOOKBACK_SESSIONS:]
     return one_day_bases(
         daily_store.read_range(symbols, window[0], window[-1]) if window else pl.DataFrame(),

@@ -50,7 +50,7 @@ SCHEMA = {
 }
 # Null when the report lacks the field; files written before it existed lack the column.
 PRIVATE_SHARES = "private_shares"
-STORED_SCHEMA = {**SCHEMA, PRIVATE_SHARES: pl.Int64}
+STORED_SCHEMA = {**SCHEMA, PRIVATE_SHARES: pl.Int64, "is_tdr": pl.Boolean}
 SESSION_DIR = "share_capital_sessions"
 SESSION_SCHEMA = {"symbol": pl.Utf8, "float_shares": pl.Float64}
 
@@ -104,16 +104,15 @@ def _master_tdr_symbols() -> frozenset[str]:
     return tdrs
 
 
-def _tdr_symbols(symbols: list[str]) -> set[str]:
-    """TDRs among *symbols*; without a readable master only six-digit 91xxxx codes are recognized."""
+def tdr_exclusion_expr(frame: pl.DataFrame) -> pl.Expr:
+    """Keep the report's TDR classification even when the master cannot be read."""
+    reported = pl.col("is_tdr") if "is_tdr" in frame.columns else pl.lit(None, dtype=pl.Boolean)
     try:
-        return set(symbols) & _master_tdr_symbols()
+        excluded = pl.col("symbol").is_in(list(_master_tdr_symbols()))
     except Exception as e:
-        logger.warning("taiwan share capital: no security master, TDRs matched by code only: %s", e)
-        return {
-            symbol for symbol in symbols
-            if derive_security_class(symbol.split(".")[0], None, None) == TDR_SECURITY_CLASS
-        }
+        logger.warning("taiwan share capital: no security master, excluding unclassified 91 codes: %s", e)
+        excluded = reported.is_null() & pl.col("symbol").str.contains(r"^91\d{2}(?:\d{2})?\.")
+    return excluded | reported.fill_null(False)
 
 
 class TaiwanShareCapitalStore:
@@ -163,12 +162,16 @@ class TaiwanShareCapitalStore:
             except Exception:
                 report_date = ""
             private = next((_share_count(row[k]) for k in private_keys if k in row), None)
+            industry = str(row.get("產業別") or row.get("SecuritiesIndustryCode") or "").strip()
+            name = str(row.get("公司簡稱") or row.get("CompanyAbbreviation") or "")
+            tdr = derive_security_class(code, name, industry) == TDR_SECURITY_CLASS
             out.append({
                 "symbol": f"{code}.{suffix}",
                 "issued_shares": shares,
                 "report_date": report_date,
                 "retrieved_at": retrieved,
                 PRIVATE_SHARES: private,
+                "is_tdr": tdr if tdr or industry else None,
             })
         unknown = sum(row[PRIVATE_SHARES] is None for row in out)
         if unknown:
@@ -226,8 +229,10 @@ class TaiwanShareCapitalStore:
         if failed:
             previous = self.load()
             if set(SCHEMA) <= set(previous.columns):
-                if PRIVATE_SHARES not in previous.columns:
-                    previous = previous.with_columns(pl.lit(None).alias(PRIVATE_SHARES))
+                previous = previous.with_columns(
+                    pl.lit(None, dtype=dtype).alias(col)
+                    for col, dtype in STORED_SCHEMA.items() if col not in previous.columns
+                )
                 kept = previous.filter(
                     pl.any_horizontal([pl.col("symbol").str.ends_with(f".{s}") for s in failed])
                 ).select(list(STORED_SCHEMA)).cast(STORED_SCHEMA)
@@ -267,11 +272,7 @@ class TaiwanShareCapitalStore:
         actually counts. TDRs are left out: their official count is the underlying
         company's shares, not receipts, so their turnover stays null.
         """
-        denominators = turnover_denominators(self.load())
-        if denominators.is_empty():
-            return denominators
-        tdrs = _tdr_symbols(denominators["symbol"].to_list())
-        return denominators.filter(~pl.col("symbol").is_in(list(tdrs)))
+        return turnover_denominators(self.load())
 
     def _session_path(self, session: date) -> Path:
         return self.sessions_dir / f"date={session.isoformat()}" / "part.parquet"
@@ -284,7 +285,9 @@ class TaiwanShareCapitalStore:
         frame = self.as_instruments().filter(pl.col("float_shares").is_not_null())
         if frame.is_empty():
             return 0
-        write_atomically(self._session_path(session), frame.select(list(SESSION_SCHEMA)).write_parquet)
+        # Rows admitted by as_instruments have already passed the TDR check.
+        saved = frame.select(*SESSION_SCHEMA, pl.lit(False).alias("is_tdr"))
+        write_atomically(self._session_path(session), saved.write_parquet)
         return frame.height
 
     def session_denominators(self, sessions: Iterable[date]) -> pl.DataFrame:
@@ -295,20 +298,26 @@ class TaiwanShareCapitalStore:
             if not path.exists():
                 continue
             try:
-                saved = pl.read_parquet(path, columns=list(SESSION_SCHEMA)).cast(SESSION_SCHEMA)
+                saved = pl.read_parquet(path)
+                reported = pl.col("is_tdr") if "is_tdr" in saved.columns else pl.lit(None)
+                saved = saved.select(*SESSION_SCHEMA, reported.cast(pl.Boolean).alias("is_tdr")).cast(SESSION_SCHEMA)
             except (OSError, pl.exceptions.PolarsError) as exc:
                 logger.warning("taiwan share capital for %s unreadable: %s", session.isoformat(), exc)
                 continue
             frames.append(saved.with_columns(pl.lit(session, dtype=pl.Date).alias("date")))
         if not frames:
             return pl.DataFrame(schema={"symbol": pl.Utf8, "float_shares": pl.Float64, "date": pl.Date})
-        return pl.concat(frames)
+        # Retain the date even if every denominator is invalid, preventing a stale published fallback.
+        history = pl.concat(frames)
+        return history.with_columns(
+            pl.when(~tdr_exclusion_expr(history)).then(pl.col("float_shares")).alias("float_shares")
+        ).drop("is_tdr")
 
 
 def turnover_denominators(frame: pl.DataFrame) -> pl.DataFrame:
     """symbol and float_shares: issued minus privately placed shares of a share-capital *frame*.
 
-    Null unless positive; a row without a private placement count uses its issued shares.
+    TDRs are excluded. Null unless positive; a row without a private placement count uses its issued shares.
     """
     # A file whose columns have drifted must read as "no denominator", not raise:
     # the publish would otherwise stop over a cosmetic field, losing indicators and signals too.
@@ -317,7 +326,7 @@ def turnover_denominators(frame: pl.DataFrame) -> pl.DataFrame:
     private = pl.col(PRIVATE_SHARES) if PRIVATE_SHARES in frame.columns else pl.lit(None)
     private = private.cast(pl.Float64).fill_null(0.0)
     tradable = pl.col("issued_shares").cast(pl.Float64) - private
-    return frame.select(
+    return frame.filter(~tdr_exclusion_expr(frame)).select(
         pl.col("symbol"),
         pl.when(tradable > 0).then(tradable).otherwise(None).alias("float_shares"),
     )

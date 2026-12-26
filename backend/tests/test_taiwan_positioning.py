@@ -425,6 +425,24 @@ def test_a_session_missing_from_the_flow_list_counts_as_zero_but_a_short_listing
     assert rows["6669.TWSE"]["reason"] == "incomplete_window", "listed for 5 of the 20 sessions"
 
 
+def test_institutional_ranking_requires_each_exchange_on_each_day(market):
+    service = _service(market, _Lists())
+    day = SESSIONS[-3]
+    partition = market.data_dir / "taiwan" / "institutional" / f"date={day}" / "part.parquet"
+    flows = pl.read_parquet(partition)
+    flows.filter(pl.col("symbol").str.ends_with(".TWSE")).write_parquet(partition)
+    snapshot = service.snapshot()
+    for metric in ("foreign_flow_20d", "trust_flow_20d"):
+        rows = {r["symbol"]: r for r in snapshot.metrics[metric].rows.iter_rows(named=True)}
+        assert rows["8069.TPEX"]["reason"] == "incomplete_window"
+        assert rows["8069.TPEX"]["value"] is None and rows["8069.TPEX"]["percentile"] is None
+        assert rows["2330.TWSE"]["compared"] == 3
+    market.institutional.write_batch(flows)
+    repaired = _metrics(service.get("8069.TPEX"))
+    assert repaired["foreign_flow_20d"]["value"] == pytest.approx(1.0)
+    assert repaired["foreign_flow_20d"]["compared"] == 4
+
+
 def test_a_loss_pe_is_left_out_of_the_valuation_average(market):
     valuation = _service(market, _Lists()).get("8069.TPEX").dimensions[0]
     pe, pb, dy = valuation.metrics

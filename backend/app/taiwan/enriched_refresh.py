@@ -56,7 +56,7 @@ from app.taiwan.enriched_reader import _enriched_root
 from app.taiwan.market_rules import ListingSessions, PriceLimitModel
 from app.taiwan.providers.taiwan_values import TAIPEI
 from app.taiwan.session_bases import TaiwanSessionBaseStore, official_bases_of
-from app.taiwan.share_capital_store import TaiwanShareCapitalStore
+from app.taiwan.share_capital_store import TaiwanShareCapitalStore, tdr_exclusion_expr
 from app.taiwan.volume_patterns import add_volume_patterns
 from app.volume_units import turnover_rate_pct_expr
 
@@ -734,6 +734,7 @@ def with_session_turnover(
     saved_days = set(denominators["date"].to_list())
     published = _published_turnover(enriched_root, [d for d in days if d not in saved_days])
     if not published.is_empty():
+        published = published.filter(~tdr_exclusion_expr(published))
         enriched = (
             enriched.join(published, on=["symbol", "date"], how="left", maintain_order="left")
             .with_columns(pl.coalesce("turnover_rate", PUBLISHED_TURNOVER).alias("turnover_rate"))

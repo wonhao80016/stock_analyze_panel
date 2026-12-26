@@ -319,6 +319,36 @@ def _outcomes(picks: pl.DataFrame, rows: list[dict], n: int, *, with_benchmark: 
     )
 
 
+@pytest.mark.parametrize(("close", "ratio"), [(107.0, 0.0), (107.0000000001, 1.0), (106.99, 0.0)])
+def test_daily_win_rates_distinguish_a_flat_day_from_a_small_gain(close, ratio):
+    other = "2317.TWSE"
+    rows = [
+        _bar(symbol, D[0], 100.0, 100.0) for symbol in (SYM, other, BENCHMARK_SYMBOL)
+    ] + [
+        _bar(SYM, D[1], 100.0, close),
+        _bar(other, D[1], 100.0, 93.0),
+        _bar(BENCHMARK_SYMBOL, D[1], 100.0, 100.0),
+    ]
+    out = _outcomes(_picks(SYM, other), rows, 2)
+    one = summarize(out, OK, D[1])["strategies"][0]["horizons"]["1"]
+
+    assert one["daily_positive_ratio"] == ratio
+    assert one["daily_beat_benchmark_ratio"] == ratio
+    assert one["positive_ratio"] == one["beat_benchmark_ratio"] == 0.5
+
+
+def test_daily_win_rates_preserve_a_single_tiny_gain():
+    rows = [
+        _bar(SYM, D[0], 100.0, 100.0),
+        _bar(SYM, D[1], 100.0, 100.00000000000001),
+        _bar(BENCHMARK_SYMBOL, D[1], 100.0, 100.0),
+    ]
+    out = _outcomes(_picks(SYM), rows, 2)
+    one = summarize(out, OK, D[1])["strategies"][0]["horizons"]["1"]
+
+    assert one["daily_positive_ratio"] == one["daily_beat_benchmark_ratio"] == 1.0
+
+
 def test_benchmark_spans_the_pick_entry_open_to_its_exit_close_including_dividends():
     rows = _rising(SYM, 25) + _benchmark(25)
     out = _outcomes(_picks(SYM), rows, 25).row(0, named=True)

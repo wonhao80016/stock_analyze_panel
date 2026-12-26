@@ -341,6 +341,27 @@ def test_maybe_inject_live_candle_prefers_snapshot_when_symbol_already_polled():
     assert qs.fetch_live_bar_calls == []
 
 
+def test_live_candle_preserves_the_missing_official_base():
+    snapshot = pl.DataFrame({
+        "symbol": ["6196.TWSE"], "close": [10.5], "ref_base_missing": [True],
+    })
+    qs = _FakeQuoteServiceForInject(snapshot, date.today(), None)
+    stale = (
+        "prev_close", "change_pct", "change_amount", "amplitude", "ref_prev_close", "ref_limit_up",
+        "ref_limit_down", "signal_limit_up", "signal_limit_down", "signal_broken_limit_up",
+        "signal_limit_down_recovery", "distance_to_upper_limit", "distance_to_lower_limit",
+    )
+    existing = [{"date": date.today(), **dict.fromkeys(stale, 1), "consecutive_limit_ups": 2}]
+    rows = _maybe_inject_live_candle(_fake_request(quote_service=qs), "6196.TWSE", existing, "stock")
+    assert rows[0]["ref_base_missing"] is True
+    assert all(rows[0][key] is None for key in stale)
+    assert rows[0]["consecutive_limit_ups"] == rows[0]["consecutive_limit_downs"] == 0
+    restored = snapshot.with_columns(pl.lit(False).alias("ref_base_missing"), pl.lit(10.0).alias("prev_close"))
+    qs = _FakeQuoteServiceForInject(restored, date.today(), None)
+    rows = _maybe_inject_live_candle(_fake_request(quote_service=qs), "6196.TWSE", rows, "stock")
+    assert rows[0]["ref_base_missing"] is False and rows[0]["prev_close"] == 10.0
+
+
 def test_maybe_inject_live_candle_has_no_live_cache_outside_stocks():
     """Taiwan ETFs are polled as stocks; another asset type has no live candle to inject."""
     today = date.today()

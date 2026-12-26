@@ -241,6 +241,17 @@ class TaiwanInstitutionalStore:
                 continue
         return sorted(dates)
 
+    def signature(self, dates: list[date]) -> tuple[tuple[date, int, int], ...]:
+        """A partial exchange partition may be completed without advancing its date."""
+        parts = []
+        for day in dates:
+            try:
+                stat = (self._data_dir / f"date={day.isoformat()}" / "part.parquet").stat()
+            except OSError:
+                continue
+            parts.append((day, stat.st_mtime_ns, stat.st_size))
+        return tuple(parts)
+
     def provisional_dates(self, dates: list[date]) -> list[date]:
         """Return the stored dates among *dates* whose partition was last written on the day itself."""
         provisional: list[date] = []

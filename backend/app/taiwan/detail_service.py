@@ -519,6 +519,7 @@ class TaiwanStockDetailService:
                             volume=round(item.get("volume") or 0),
                             amount=float(item.get("amount")) if item.get("amount") is not None else None,
                             prev_close=item.get("prev_close"),
+                            ref_base_missing=item.get("ref_base_missing"),
                             raw_close=item.get("raw_close"),
                             turnover_rate=turnover.get(dt_str),
                         )

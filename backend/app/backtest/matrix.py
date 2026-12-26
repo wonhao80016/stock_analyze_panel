@@ -64,7 +64,7 @@ _RAW_PRICE_BOUND_KEYS = (
     "float_cap_min", "float_cap_max",
 )
 _MATRIX_CACHE_VERSION = 3
-_DIRECT_MATRIX_LOADER_VERSION = 13
+_DIRECT_MATRIX_LOADER_VERSION = 14
 _MATRIX_AXIS_INDEX_VERSION = 1
 # Newest axis index files kept next to the matrix disk cache.
 _MATRIX_AXIS_INDEX_KEEP = 16
@@ -369,6 +369,8 @@ def build_market_data_matrix(
     wanted_fields = set(field_columns or ()) - core_columns
     if "raw_close" in panel.columns:
         wanted_fields.add("raw_close")
+    if "amount" in wanted_fields and "raw_volume" in panel.columns:
+        wanted_fields.add("raw_volume")
     fields: dict[str, np.ndarray] = {}
     for column in sorted(wanted_fields):
         if column == "price_limit_pct":
@@ -378,6 +380,8 @@ def build_market_data_matrix(
             or (column == AMOUNT_ESTIMATED and panel[column].dtype == pl.Boolean)
         ):
             fields[column] = float_matrix(column)
+        elif column == "raw_volume" and live_quotes:
+            fields[column] = np.array(volume, copy=True)
         elif column == "raw_close":
             if not live_quotes:
                 raise ValueError("market data lacks raw_close, which the requested fields need")
@@ -500,6 +504,13 @@ def load_market_data_matrix_from_parquet(
     if "raw_close" in dataset.schema.names:
         requested_fields = frozenset(requested_fields | {"raw_close"})
         build_fields = frozenset(build_fields | {"raw_close"})
+    if "amount" in build_fields:
+        # Arrow infers the schema from a single partition, which can predate raw_volume.
+        if "raw_volume" not in dataset.schema.names:
+            dataset = dataset.replace_schema(dataset.schema.append(pa.field("raw_volume", pa.float64())))
+        build_fields = build_fields | {"raw_volume"}
+        if "amount" in requested_fields:
+            requested_fields = requested_fields | {"raw_volume"}
     reference_fields = {name for name in _REFERENCE_BASE_FIELDS if name in dataset.schema.names}
     requested_fields = frozenset(requested_fields | reference_fields)
     build_fields = frozenset(build_fields | reference_fields)
@@ -2372,6 +2383,8 @@ class RealtimeMarketDataMatrix:
         self.field_columns = frozenset(field_columns) | (
             {"raw_close"} if "raw_close" in panel.columns else frozenset()
         )
+        if "amount" in field_columns and "raw_volume" in panel.columns:
+            self.field_columns = self.field_columns | {"raw_volume"}
         self.market = _writable_market_copy(
             build_market_data_matrix(panel, field_columns=self.field_columns)
         )
@@ -4074,11 +4087,11 @@ def _compute_matrix_feature(market: MarketDataMatrix, name: str) -> np.ndarray:
         return _matrix_rolling_corr(daily, market.volume, close_valid, 20)
     if name == "vwap_bias":
         amount = _traded_amount(market)
-        valid = close_valid & np.isfinite(amount) & (market.volume > 0) & (amount > 0)
+        shares = market.fields.get("raw_volume")
+        shares = market.volume if shares is None else np.where(np.isnan(shares), market.volume, shares)
+        valid = close_valid & np.isfinite(amount) & (shares > 0) & (amount > 0)
         vwap = np.full(market.shape, np.nan, dtype=np.float32)
-        np.divide(amount, market.volume, out=vwap, where=valid)
-        # amount is unadjusted, so the VWAP is compared with the raw close, never the adjusted one.
-        # Volume restated by a later share-count event still shifts the VWAP by that event's ratio.
+        np.divide(amount, shares, out=vwap, where=valid)
         raw_close = market.fields.get("raw_close")
         if raw_close is None:
             return np.full(market.shape, np.nan, dtype=np.float32)

@@ -273,6 +273,38 @@ def _trigger_fill(
     return raw_fill / scale
 
 
+def _risk_fill(
+    config: MatcherConfig,
+    matrix: MarketMatrix,
+    time_id: int,
+    asset_id: int,
+    stop: float | None,
+    stop_reason: str,
+    target: float | None,
+    intraday: bool,
+) -> tuple[str, float, bool] | None:
+    """Opening gaps precede either intraday touch. An ambiguous intraday tie favors the stop."""
+    if stop is None and target is None:
+        return None
+    stop_bound = stop * (1 + _TRIGGER_TICK_TOLERANCE) if stop is not None else -math.inf
+    target_bound = target * (1 - _TRIGGER_TICK_TOLERANCE) if target is not None else math.inf
+    opening = float(matrix.open[time_id, asset_id])
+    if math.isfinite(opening) and opening > 0:
+        if opening <= stop_bound:
+            return stop_reason, opening, True
+        if opening >= target_bound:
+            return "take_profit", opening, True
+    if not intraday:
+        return None
+    low = float(matrix.low[time_id, asset_id])
+    high = float(matrix.high[time_id, asset_id])
+    if stop is not None and 0 < low <= stop_bound:
+        return stop_reason, _trigger_fill(config, matrix, time_id, asset_id, stop, "floor"), False
+    if target is not None and 0 < high < math.inf and high >= target_bound:
+        return "take_profit", _trigger_fill(config, matrix, time_id, asset_id, target, "ceil"), False
+    return None
+
+
 # Half the smallest Taiwan tick, on the raw price scale.
 _LIMIT_PRICE_TOLERANCE = 0.005
 
@@ -360,10 +392,10 @@ def _minute_exit_fills_first(
     touched = np.zeros(fill_idx, dtype=bool)
     if stop_line is not None:
         lows = minute_arr[:fill_idx, 2]
-        touched |= np.isfinite(lows) & (lows <= stop_line)
+        touched |= np.isfinite(lows) & (lows <= stop_line * (1 + _TRIGGER_TICK_TOLERANCE))
     if take_profit is not None:
         highs = minute_arr[:fill_idx, 1]
-        touched |= np.isfinite(highs) & (highs >= take_profit)
+        touched |= np.isfinite(highs) & (highs >= take_profit * (1 - _TRIGGER_TICK_TOLERANCE))
     return not touched.any()
 
 
@@ -635,7 +667,8 @@ class MatcherConfig:
         if allocation <= 0 or price <= 0:
             return 0.0
         lot_size = self.lot_size(symbol)
-        estimated = int(allocation / (price * (1 + self.buy_cost_pct())) // lot_size) * lot_size
+        # Start above the boundary so division noise cannot discard an exactly affordable lot.
+        estimated = math.ceil(allocation / (price * (1 + self.buy_cost_pct())) / lot_size) * lot_size
         while estimated > 0:
             trade_value = estimated * price
             if trade_value + self.buy_transaction_cost(trade_value) <= allocation + 1e-9:
@@ -1040,6 +1073,8 @@ class BacktestEngine:
         if "raw_close" in columns:
             # Optional: only Taiwan partitions carry the exchange's own corporate-action limits.
             columns |= _REFERENCE_LIMIT_COLUMNS
+        if "amount" in columns:
+            columns.add("raw_volume")
         df = self.load_panel(
             symbols,
             start,
@@ -1507,9 +1542,6 @@ class BacktestEngine:
             if pos.get("pending_exit_reason") or pos["entry_time"] == time_id:
                 return None, None
             entry_price = float(pos["entry_price"])
-            open_price = float(matrix.open[time_id, asset_id])
-            low_price = float(matrix.low[time_id, asset_id])
-            high_price = float(matrix.high[time_id, asset_id])
             peak_price = float(pos["max_high"])
             lines: list[tuple[float, str]] = []
             if config.stop_loss_pct is not None:
@@ -1532,17 +1564,8 @@ class BacktestEngine:
             intraday = not _exit_due_at_open(
                 config, matrix, time_id, asset_id, int(pos["hold_days"]), last_bar,
             ) and not _minute_exit_first(time_id, asset_id, stop_price, take_profit)
-            if stop_price is not None:
-                if _valid_price(open_price) and open_price <= stop_price:
-                    return stop_reason, open_price
-                if intraday and _valid_price(low_price) and low_price <= stop_price:
-                    return stop_reason, _trigger_fill(config, matrix, time_id, asset_id, stop_price, "floor")
-            if take_profit is not None:
-                if _valid_price(open_price) and open_price >= take_profit:
-                    return "take_profit", open_price
-                if intraday and _valid_price(high_price) and high_price >= take_profit:
-                    return "take_profit", _trigger_fill(config, matrix, time_id, asset_id, take_profit, "ceil")
-            return None, None
+            fill = _risk_fill(config, matrix, time_id, asset_id, stop_price, stop_reason, take_profit, intraday)
+            return (fill[0], fill[1]) if fill else (None, None)
 
         def _try_close(
             pos: dict,
@@ -2385,9 +2408,6 @@ class BacktestEngine:
                     continue
                 if not matrix.tradable[time_id, asset_id] or pos["entry_price"] <= 0:
                     continue
-                open_price = float(matrix.open[time_id, asset_id])
-                low_price = float(matrix.low[time_id, asset_id])
-                high_price = float(matrix.high[time_id, asset_id])
                 entry_price = float(pos["entry_price"])
                 peak_price = float(pos["max_high"])
                 risk_lines: list[tuple[float, str]] = []
@@ -2411,28 +2431,10 @@ class BacktestEngine:
                 intraday = not _exit_due_at_open(
                     config, matrix, time_id, asset_id, int(pos["hold_days"]), last_bar,
                 ) and not _minute_exit_first(time_id, asset_id, stop_price, take_profit)
-                if stop_price is not None:
-                    override = None
-                    gap_open = _valid_price(open_price) and open_price <= stop_price
-                    if gap_open:
-                        override = open_price
-                    elif intraday and _valid_price(low_price) and low_price <= stop_price:
-                        override = _trigger_fill(config, matrix, time_id, asset_id, stop_price, "floor")
-                    if override is not None:
-                        _try_sell(time_id, asset_id, reason, date_text, sold_today, override, gap_open)
-                        continue
-                if take_profit is not None:
-                    if _valid_price(open_price) and open_price >= take_profit:
-                        _try_sell(time_id, asset_id, "take_profit", date_text, sold_today, open_price, True)
-                    elif intraday and _valid_price(high_price) and high_price >= take_profit:
-                        _try_sell(
-                            time_id,
-                            asset_id,
-                            "take_profit",
-                            date_text,
-                            sold_today,
-                            _trigger_fill(config, matrix, time_id, asset_id, take_profit, "ceil"),
-                        )
+                fill = _risk_fill(config, matrix, time_id, asset_id, stop_price, reason, take_profit, intraday)
+                if fill is not None:
+                    reason, override, at_open = fill
+                    _try_sell(time_id, asset_id, reason, date_text, sold_today, override, at_open)
 
             for asset_id in list(positions):
                 pos = positions.get(asset_id)

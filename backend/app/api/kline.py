@@ -761,7 +761,18 @@ def _maybe_inject_live_candle(request: Request, symbol: str, rows: list[dict], a
     # The quote's previous close is the exchange reference, which differs from the
     # last daily close on a corporate-action session.
     live_prev_close = q.get("prev_close")
-    if isinstance(live_prev_close, (int, float)) and math.isfinite(live_prev_close) and live_prev_close > 0:
+    if q.get("ref_base_missing"):
+        # The live row may overwrite a published row whose reference was still known.
+        live_row.update(dict.fromkeys((
+            "prev_close", "change_pct", "change_amount", "amplitude", "ref_prev_close",
+            "ref_limit_up", "ref_limit_down", "signal_limit_up", "signal_limit_down",
+            "signal_limit_down_recovery", "signal_broken_limit_up",
+            "distance_to_upper_limit", "distance_to_lower_limit",
+        )))
+        live_row["ref_base_missing"] = True
+        live_row["consecutive_limit_ups"] = live_row["consecutive_limit_downs"] = 0
+    elif isinstance(live_prev_close, (int, float)) and math.isfinite(live_prev_close) and live_prev_close > 0:
+        live_row["ref_base_missing"] = False
         live_row["prev_close"] = live_prev_close
     # 补上 enriched 的技术指标字段
     for key in ("ma5", "ma10", "ma20", "ma30", "ma60",
@@ -836,7 +847,7 @@ def get_daily_batch(request: Request, body: dict):
     df = _frame_onto_todays_scale(pl.concat(frames, how="diagonal_relaxed"), _published_scale_through(), cn_today())
     # The pipeline's own base, so a corporate-action session carries the exchange reference price.
     df = compute_indicators(df, needed={"prev_close"}).select(
-        [*[c for c in cols if c in df.columns], "prev_close"]
+        [*[c for c in (*cols, "ref_base_missing") if c in df.columns], "prev_close"]
     )
 
     # 按 symbol 分组, 每只取最近 N 条。

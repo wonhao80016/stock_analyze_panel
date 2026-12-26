@@ -6,6 +6,7 @@ reads low, the second is why a historical one must stay absent.
 """
 from __future__ import annotations
 
+from datetime import date
 from unittest.mock import MagicMock
 
 import httpx
@@ -51,6 +52,54 @@ def test_both_exchanges_land_with_canonical_symbols(tmp_path):
     assert set(rows) == {"1101.TWSE", "2330.TWSE", "1240.TPEX"}
     assert rows["2330.TWSE"]["issued_shares"] == 25930380458
     assert rows["1240.TPEX"]["report_date"] == "2026-09-21"
+
+
+def test_turnover_excludes_tdrs_even_if_the_master_is_unavailable(tmp_path, monkeypatch):
+    from app.taiwan import share_capital_store
+
+    monkeypatch.setattr(share_capital_store, "_master_tdr_symbols", MagicMock(side_effect=OSError("offline")))
+    rows = [{**TWSE_ROWS[0], "公司代號": code, "產業別": industry}
+            for code, industry in [("9103", "91"), ("910861", "91"), ("9133", "24"), ("1234", "91")]]
+    store = _store(tmp_path, twse=rows)
+    store.refresh()
+    assert set(store.as_instruments()["symbol"]) == {"9133.TWSE", "1240.TPEX"}
+    day = date(2026, 9, 21)
+    assert store.save_session_denominators(day) == 2
+    assert set(store.session_denominators([day])["symbol"]) == {"9133.TWSE", "1240.TPEX"}
+    legacy = pl.DataFrame({"symbol": ["9103.TWSE", "2330.TWSE"], "issued_shares": [1000, 1000]})
+    monkeypatch.setattr(store, "load", lambda: legacy)
+    assert store.as_instruments()["symbol"].to_list() == ["2330.TWSE"]
+
+
+def test_legacy_session_cannot_restore_tdr_turnover_when_master_is_offline(tmp_path, monkeypatch):
+    from app.taiwan import share_capital_store
+
+    monkeypatch.setattr(share_capital_store, "_master_tdr_symbols", MagicMock(side_effect=OSError("offline")))
+    store = _store(tmp_path)
+    day = date(2026, 9, 21)
+    path = store._session_path(day)
+    path.parent.mkdir(parents=True)
+    pl.DataFrame({"symbol": ["9103.TWSE", "2330.TWSE"], "float_shares": [1000., 1500.]}).write_parquet(path)
+    saved = store.session_denominators([day])
+    assert dict(saved.select("symbol", "float_shares").iter_rows()) == {"9103.TWSE": None, "2330.TWSE": 1500.}
+    assert pl.read_parquet(path)["float_shares"][0] == 1000.
+
+
+def test_republish_cannot_restore_a_legacy_tdr_rate_without_a_session_snapshot(tmp_path, monkeypatch):
+    from app.taiwan import share_capital_store
+    from app.taiwan.enriched_refresh import with_session_turnover
+
+    monkeypatch.setattr(share_capital_store, "_master_tdr_symbols", lambda: {"9103.TWSE"})
+    day = date(2026, 9, 21)
+    path = tmp_path / f"date={day}" / "part.parquet"
+    path.parent.mkdir()
+    old = pl.DataFrame({"symbol": ["9103.TWSE", "2330.TWSE"], "date": [day, day], "turnover_rate": [1., 2.]})
+    old.write_parquet(path)
+    result = with_session_turnover(
+        old.with_columns(pl.lit(None, dtype=pl.Float64).alias("turnover_rate")),
+        pl.DataFrame(), newest=date(2026, 9, 22), share_capital=_store(tmp_path), enriched_root=tmp_path,
+    )
+    assert result["turnover_rate"].to_list() == [None, 2.]
 
 
 def test_one_exchange_failing_still_prices_the_other(tmp_path):

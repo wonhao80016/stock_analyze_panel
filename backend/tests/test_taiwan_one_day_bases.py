@@ -143,6 +143,22 @@ def _rounded(value: float | None) -> float | None:
     return round(value, 6) if value is not None else None
 
 
+@pytest.mark.parametrize("source", ["daily", "missing_row", "long_gap"])
+def test_watchlist_daily_fallback_after_an_untraded_session(request, source, tmp_path):
+    from app.taiwan.watchlist_enrichment import _taiwan_daily_fallback_map
+
+    store = request.getfixturevalue("long_gap" if source == "long_gap" else "daily")
+    if source == "missing_row":
+        path = tmp_path / "taiwan" / "daily" / "date=2026-09-07" / "part.parquet"
+        pl.read_parquet(path).filter(pl.col("symbol") == "2330.TWSE").write_parquet(path)
+    rows = _taiwan_daily_fallback_map(sorted(CLOSES), store)
+    assert rows["2303.TWSE"]["prev_close"] == 47.0
+    assert rows["2303.TWSE"]["change_pct"] == pytest.approx(-10.0)
+    assert rows["2317.TWSE"]["prev_close"] is None
+    assert rows["2317.TWSE"]["change_pct"] is None
+    assert rows["2330.TWSE"]["prev_close"] == (662.0 if source == "long_gap" else 606.0)
+
+
 def test_market_breadth_counts_a_gap_session_from_the_published_base(daily):
     tmp = daily._data_dir.parent
     svc = TaiwanMarketIntelligenceService(

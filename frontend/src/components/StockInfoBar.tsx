@@ -114,18 +114,15 @@ export function StockInfoBar({
   const latest = rows[rows.length - 1]
   const prev = rows.length >= 2 ? rows[rows.length - 2] : null
   const close = Number(latest.close)
-  // change_pct is the backend's own figure and a fraction, not a percentage (see
-  // pipeline.py). The preceding row is the same baseline only when the local daily
-  // store holds the previous session, so change_pct wins when it is present.
-  // Number(null) is 0, so a null must be rejected before the finite check.
+  // After a halt the previous bar is not a substitute for an unknown official base.
   const rowPct = latest.change_pct == null ? null : Number(latest.change_pct)
-  const prevClose = rowPct != null && Number.isFinite(rowPct) && rowPct !== -1
+  const prevClose = latest.ref_base_missing ? null : rowPct != null && Number.isFinite(rowPct) && rowPct !== -1
     ? close / (1 + rowPct)
     : prev ? Number(prev.close) : null
-  const chg = prevClose ? close - prevClose : 0
-  const chgPct = prevClose ? chg / prevClose * 100 : 0
-  const isUp = chg >= 0
-  const clr = isUp ? ct.up : ct.down
+  const chg = prevClose ? close - prevClose : null
+  const chgPct = prevClose && chg != null ? chg / prevClose * 100 : null
+  const isUp = chg != null && chg >= 0
+  const clr = chg == null ? ct.textStrong : isUp ? ct.up : ct.down
 
   const totalShares = stockInfo?.total_shares
   const marketCap = totalShares ? close * totalShares : null
@@ -201,10 +198,10 @@ export function StockInfoBar({
           {fmtPrice(close)}
         </span>
         <span style={{ color: clr }} className="tabular-nums">
-          {isUp ? '+' : ''}{fmtPrice(chg)}
+          {chg == null ? '—' : `${isUp ? '+' : ''}${fmtPrice(chg)}`}
         </span>
         <span style={{ color: clr }} className="tabular-nums">
-          {isUp ? '+' : ''}{fmtPrice(chgPct)}%
+          {chgPct == null ? '—' : `${isUp ? '+' : ''}${fmtPrice(chgPct)}%`}
         </span>
         <div className="ml-auto self-center flex items-center gap-1">
           <button

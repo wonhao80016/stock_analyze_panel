@@ -7,6 +7,7 @@ from __future__ import annotations
 import bisect
 import json
 import logging
+import math
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -537,16 +538,23 @@ def _horizon_summary(kept: pl.DataFrame, k: int) -> dict[str, Any]:
     }
 
 
+def _daily_mean(returns: pl.Expr) -> pl.Expr:
+    # Price ratios near one can leave a one-ULP residue when opposite returns cancel.
+    mean = returns.mean()
+    opposite_signs = (returns.min() < 0) & (returns.max() > 0)
+    return pl.when(opposite_signs & (mean.abs() <= math.ulp(1.0))).then(0.0).otherwise(mean)
+
+
 def _daily_summary(samples: pl.DataFrame, k: int) -> dict[str, Any]:
     """Signal-day equal weight: each day's picks are averaged into one value before days are summarized.
     Benchmark and excess use only picks, and days, where the return and benchmark return both exist.
     max_day_share is the largest day's pick count over all picks with a return."""
     excess = pl.col(f"excess_ret_{k}")
     days = samples.group_by("signal_date").agg(
-        pl.col(f"ret_{k}").mean().alias("ret"),
+        _daily_mean(pl.col(f"ret_{k}")).alias("ret"),
         pl.len().alias("picks"),
         pl.col(f"bench_ret_{k}").filter(excess.is_not_null()).mean().alias("bench"),
-        excess.mean().alias("excess"),
+        _daily_mean(excess).alias("excess"),
     )
     n = days.height
     returns = days.get_column("ret")

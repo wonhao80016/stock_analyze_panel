@@ -17,6 +17,11 @@ function flat(date: string, price: number, prev_close?: number): KlineRow {
 }
 
 describe('MiniCandlestick flat-bar colour', () => {
+  it('leaves a flat bar neutral when its official reference is missing', () => {
+    const rows = [flat('2026-09-04', 100), { ...flat('2026-09-08', 105), ref_base_missing: true }]
+    expect(bodyColors(rows)[1]).toBe(NEUTRAL)
+  })
+
   it('colours a flat bar on an ex-dividend session against the backend reference close', () => {
     const rows = [flat('2026-09-07', 729), flat('2026-09-08', 710, 704)]
 

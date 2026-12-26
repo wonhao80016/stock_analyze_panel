@@ -217,6 +217,56 @@ def test_a_base_on_a_no_event_figure_is_not_inferred(ref, inferred):
     assert found.height == (1 if inferred else 0)
 
 
+@pytest.mark.parametrize(("ref", "count"), [(99.49, 1), (99.50, 0), (99.51, 0), (100.50, 0), (100.51, 1)])
+def test_inference_requires_strictly_more_than_half_a_percent(ref, count):
+    bars = [_bar(PLAIN, day, 100.0) for day in SESSIONS[:2]]
+    bases = [_base(PLAIN, SESSIONS[1], ref, 110.0, 90.0)]
+    assert _infer(bars, bases).height == count
+
+
+def test_a_stored_inference_on_the_boundary_is_ignored_but_not_deleted(tmp_path):
+    store = TaiwanCorporateActionStore(tmp_path)
+    event = _official(PLAIN, EX_DAY, INFERRED, 100., 99.5)
+    store.upsert(_events({**event, "source": INFERRED_SOURCE, "status": INFERRED_STATUS}))
+    assert store.read().is_empty()
+    store.upsert(_events(_official(PLAIN, EX_DAY, EXDIV, 100., 99.5)))
+    assert store.read()["kind"].to_list() == [EXDIV]
+    assert pl.read_parquet(store.path).height == 2
+
+
+@pytest.mark.parametrize("on_boundary", ["bid", "ask", "carried", "missing_limits", "official"])
+def test_reinference_only_invalidates_proven_boundary_events(tmp_path, on_boundary):
+    first, last = SESSIONS[:2]
+    bars = [_bar(PLAIN, first, 101.), _bar(PLAIN, last, 99.5)]
+    bid = 100. if on_boundary in ("bid", "missing_limits", "official") else 101.
+    ask = 100. if on_boundary == "ask" else 101.
+    prior = 100. if on_boundary == "carried" else 101.
+    bases = [
+        _base(PLAIN, first, prior, 110., 90.),
+        _base(PLAIN, last, 99.5, None if on_boundary == "missing_limits" else 109., 90., bid, ask),
+    ]
+    daily, session_bases, store = _stores(tmp_path, bars, bases)
+    old = _official(PLAIN, last, INFERRED, 101., 99.5)
+    store.upsert(_events({**old, "source": INFERRED_SOURCE, "status": INFERRED_STATUS}))
+    if on_boundary == "official":
+        store.upsert(_events(_official(PLAIN, last, EXDIV, 101., 99.5)))
+    service = _service(store)
+    before = store.path.read_bytes()
+    preview = service.infer_range(last, last, daily_store=daily, session_bases=session_bases, write=False)
+    assert store.path.read_bytes() == before
+    result = service.infer_range(last, last, daily_store=daily, session_bases=session_bases)
+    assert result["inferred"] == []
+    if on_boundary in ("missing_limits", "official"):
+        assert preview["invalidated"] == result["invalidated"] == 0
+        assert store.path.read_bytes() == before
+    else:
+        assert preview["invalidated"] == result["invalidated"] == result["updated"] == 1
+        assert adjustment_factors(store.read(), last).is_empty()
+        assert pl.read_parquet(store.path).height == 1
+        rerun = service.infer_range(last, last, daily_store=daily, session_bases=session_bases)
+        assert rerun["invalidated"] == rerun["updated"] == 0
+
+
 def test_the_carried_base_is_the_latest_one_since_the_previous_traded_close():
     bars = [_bar("1101.TWSE", date(2024, 6, 7), 10.0), _bar("1101.TWSE", date(2024, 6, 13), 10.0),
             _bar(PLAIN, date(2024, 6, 11), 1.0), _bar(PLAIN, EX_DAY, 1.0)]

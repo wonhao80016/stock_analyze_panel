@@ -396,8 +396,9 @@ def test_the_version_4_release_rewrites_a_version_3_table_and_keeps_its_turnover
     market.service(SECOND_DAY).refresh_recent(days=5)
 
     after = _read(market.root)
-    assert pipeline.INDICATOR_DEFINITION_VERSION == 5
-    assert _record(market)["indicator_version"] == 5
+    assert pipeline.INDICATOR_DEFINITION_VERSION == 6
+    assert _record(market)["indicator_version"] == pipeline.INDICATOR_DEFINITION_VERSION
+    assert all("raw_volume" in frame.columns for frame in after.values())
     assert all("ref_base_missing" in frame.columns for frame in after.values())
     assert _row(after[GAP_1435], "1435.TWSE", GAP_1435)["change_pct"] == pytest.approx(31.50 / 33.65 - 1)
     kept = dict(after[FIRST_DAY].select("symbol", "turnover_rate").iter_rows())
@@ -477,6 +478,7 @@ def test_the_watchlist_mini_chart_leaves_an_unknown_base_empty(monkeypatch, unkn
     rows = kline_api.get_daily_batch(request, {"symbols": ["1435.TWSE"], "days": 60})["data"]["1435.TWSE"]
 
     by_day = {row["date"]: row["prev_close"] for row in rows}
+    assert [row["date"] for row in rows if row["ref_base_missing"]] == [GAP_1435]
     assert by_day[GAP_1435] is None
     assert by_day[date(2025, 4, 9)] == pytest.approx(31.50)
 

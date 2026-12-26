@@ -28,6 +28,7 @@ ENRICHED_STORAGE_SCHEMA: dict[str, pl.DataType] = {
     "volume": pl.Float64,
     "amount": pl.Float64,
     "raw_close": pl.Float64,
+    "raw_volume": pl.Float64,
     "raw_high": pl.Float64,
     "raw_low": pl.Float64,
     "turnover_rate": pl.Float64,

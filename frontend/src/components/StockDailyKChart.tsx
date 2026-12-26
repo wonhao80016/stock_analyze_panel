@@ -68,6 +68,7 @@ export function toOHLC(rows: KlineRow[]): OHLC[] {
       volume_time_factor: r.volume_time_factor != null ? Number(r.volume_time_factor) : null,
       board_lot_volume: r.board_lot_volume === true,
       prev_close: r.prev_close != null ? Number(r.prev_close) : null,
+      ref_base_missing: r.ref_base_missing === true,
       raw_close: r.raw_close != null ? Number(r.raw_close) : null,
       turnover_rate: r.turnover_rate != null ? Number(r.turnover_rate) : null,
       ma5: r.ma5 != null ? Number(r.ma5) : null,

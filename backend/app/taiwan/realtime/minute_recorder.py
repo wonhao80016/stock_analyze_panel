@@ -78,6 +78,7 @@ class MinuteBarRecorder:
         # since the previous snapshot, so the first snapshot after start-up credits none to
         # its minute: the part of its total that no stored bar holds is unattributed.
         self._cum_volume: dict[str, float] = {}
+        self._last_quote: dict[str, datetime] = {}
         self._last_seen: dict[str, datetime] = {}
         # Latest minute already written per symbol; that minute or an earlier one is never reopened.
         self._written_through: dict[str, datetime] = {}
@@ -190,22 +191,28 @@ class MinuteBarRecorder:
             self._session_date = quote_dt.date()
             self._open.clear()
             self._cum_volume.clear()
+            self._last_quote.clear()
             self._last_seen.clear()
             self._written_through.clear()
             self._pending_unattributed.clear()
 
-        minute = quote_dt.replace(second=0, microsecond=0)
-        seen = _observed_datetime(row) or quote_dt
-        last_seen = self._last_seen.get(symbol)
-        self._last_seen[symbol] = seen
-
         cum = _as_float(row.get("volume"))
+        previous = self._cum_volume.get(symbol)
+        last_quote = self._last_quote.get(symbol)
+        # Exchange time can lag the poll. A tied timestamp can still carry a newer volume.
+        if last_quote is not None and (
+            quote_dt < last_quote
+            or (quote_dt == last_quote and cum is not None and previous is not None and cum < previous)
+        ):
+            return None
+        minute = quote_dt.replace(second=0, microsecond=0)
         delta = 0.0
         unattributed = 0.0
         if cum is not None:
-            previous = self._cum_volume.get(symbol)
             if previous is None:
                 stored_total, stored_through = stored.get(symbol, (0.0, None))
+                if stored_through is not None and minute <= stored_through and cum < stored_total:
+                    return None
                 unattributed = max(cum - stored_total, 0.0)
                 if stored_through is not None:
                     self._written_through[symbol] = stored_through
@@ -215,6 +222,10 @@ class MinuteBarRecorder:
                 delta = cum - previous
             self._cum_volume[symbol] = cum
 
+        self._last_quote[symbol] = quote_dt
+        seen = _observed_datetime(row) or quote_dt
+        last_seen = self._last_seen.get(symbol)
+        self._last_seen[symbol] = seen
         if (
             delta > 0
             and last_seen is not None

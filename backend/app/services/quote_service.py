@@ -251,6 +251,8 @@ class QuoteService:
         self._intraday_symbols_today: set[str] = set()
         self._traded_symbols_today: set[str] = set()
         self._close_final_symbols: set[str] = set()
+        self._sector_close_indices: dict[str, dict] = {}
+        self._sector_close_stocks: set[str] = set()
         self._settled_no_close_symbols: set[str] = set()
         # The Taiwan pool requested in the latest round; None for providers without one.
         self._round_symbols: set[str] | None = None
@@ -579,6 +581,8 @@ class QuoteService:
             self._intraday_symbols_today = set()
             self._traded_symbols_today = set()
             self._close_final_symbols = set()
+            self._sector_close_indices.clear()
+            self._sector_close_stocks.clear()
             self._settled_no_close_symbols = set()
             self._closing_status_seen = False
             self._closing_evaluated = False
@@ -827,6 +831,10 @@ class QuoteService:
 
         index_records = [r for r in records if r.get("symbol") in all_index_symbols]
         stock_records = [r for r in records if r.get("symbol") not in all_index_symbols]
+        index_quotes = self._build_index_quotes(index_records)
+        for row in index_records:
+            if row.get("status") == "close_final":
+                self._sector_close_indices[row["symbol"]] = row
 
         fetch_ms = (time.perf_counter() - t0) * 1000
         fetched_at = time.time() * 1000
@@ -839,7 +847,7 @@ class QuoteService:
             self._index_symbol_count = len(index_records)
             # A round without index quotes keeps the last ones instead of blanking the index cache.
             if index_records:
-                self._index_quotes_cache = self._build_index_quotes(index_records)
+                self._index_quotes_cache = index_quotes
         self._taiwan_index_live = self._taiwan_index_rows(index_records)
 
         _persist_last_fetch(fetched_at)
@@ -854,14 +862,21 @@ class QuoteService:
         quote_extra = self._build_quote_extra(stock_records)
 
         # ---- Taiwan enriched rows + 更新缓存 ----
+        fresh_stocks = None
         if not daily_df.is_empty() and self._repo:
-            self._flush_live_enriched(daily_df, quote_extra)
+            fresh_stocks = self._flush_live_enriched(daily_df, quote_extra)
+            if fresh_stocks is not None and self._close_final_symbols:
+                self._sector_close_stocks.difference_update(fresh_stocks)
+                self._sector_close_stocks.update(
+                    row["symbol"] for row in stock_records
+                    if row.get("status") == "close_final" and row["symbol"] in fresh_stocks
+                )
 
         # ---- 通知 SSE ----
         self._broadcast_quote_updated()
 
         # ---- 策略监控 + 告警评估 ----
-        self._evaluate_monitors(daily_df, quote_extra)
+        self._evaluate_monitors(daily_df, quote_extra, index_quotes=index_quotes, fresh_stocks=fresh_stocks)
 
     # ================================================================
     # 工具
@@ -1135,6 +1150,8 @@ class QuoteService:
         daily_df: pl.DataFrame,
         quote_extra: pl.DataFrame | None,
         *,
+        index_quotes: pl.DataFrame | None = None,
+        fresh_stocks: set[str] | None = None,
         closing_partial: bool = False,
     ) -> None:
         """行情更新后评估统一监控规则引擎,并刷新策略结果缓存。"""
@@ -1187,9 +1204,20 @@ class QuoteService:
                         if engine.consume_strategy_result_updates():
                             self.notify_strategy_results_updated()
                     if engine.has_rule_type("sector"):
+                        # A closing pass spans retries. Intraday samples must come from this poll alone.
+                        if closing_pass and self._closing_day == cn_today():
+                            fresh_stocks = self._sector_close_stocks
+                            index_quotes = self._build_index_quotes(list(self._sector_close_indices.values()))
+                        elif closing_pass:
+                            fresh_stocks = None
+                            index_quotes = None
+                        sector_stocks = pl.DataFrame()
+                        if stock_ready and fresh_stocks:
+                            sector_stocks = enriched_today.filter(pl.col("symbol").is_in(sorted(fresh_stocks)))
                         rule_events += engine.evaluate_sectors(
-                            enriched_today if stock_ready else pl.DataFrame(),
-                            self.get_index_quotes(),
+                            sector_stocks,
+                            # The display cache may belong to an earlier poll.
+                            index_quotes if index_quotes is not None else pl.DataFrame(),
                         )
                     # Taiwan ETFs are polled as stocks, so ETF rules read the ETF rows of the stock snapshot.
                     # 独立 try —— ETF 轮任何异常都不得丢弃本轮已算出的股票告警。
@@ -1569,10 +1597,12 @@ class QuoteService:
     # Taiwan live enriched rows
     # ================================================================
 
-    def _flush_live_enriched(self, daily_df: pl.DataFrame, quote_extra: pl.DataFrame | None = None) -> None:
+    def _flush_live_enriched(
+        self, daily_df: pl.DataFrame, quote_extra: pl.DataFrame | None = None,
+    ) -> set[str] | None:
         """Put today's enriched rows of the Taiwan bars in *daily_df* into the live stock cache.
 
-        The rows come from the publish pipeline (TaiwanLiveEnriched); other symbols get none.
+        Return only symbols updated by this poll. The merged cache retains older rows too.
         """
         try:
             t0 = time.perf_counter()
@@ -1580,9 +1610,11 @@ class QuoteService:
                 self._repo, daily_df.filter(_is_taiwan_symbol()), quote_extra
             )
             if enriched_today.is_empty():
-                return
+                return None
             self._repo.flush_live_enriched_asset("stock", enriched_today)
             logger.info("enriched taiwan: %d 只, %s, 耗时 %.0fms",
                         len(enriched_today), cn_today(), (time.perf_counter() - t0) * 1000)
+            return set(enriched_today["symbol"].to_list())
         except Exception as e:  # noqa: BLE001
             logger.warning("enriched 计算失败: %s", e)
+            return None

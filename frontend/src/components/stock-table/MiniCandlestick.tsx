@@ -3,7 +3,8 @@ import type { KlineRow } from '@/lib/api'
 import { useChartTheme } from '@/lib/theme'
 
 /** The backend's prev_close (the exchange reference on an ex-rights or split session), else the previous close. */
-export function flatBarBase(rows: KlineRow[], i: number): number {
+export function flatBarBase(rows: KlineRow[], i: number): number | null {
+  if (rows[i].ref_base_missing) return null
   const own = rows[i].prev_close
   return typeof own === 'number' && Number.isFinite(own) && own > 0 ? own : rows[i - 1].close
 }

@@ -275,6 +275,16 @@ def _adjusting_service(tmp_path, bars: dict[str, list[tuple[date, float, float]]
     return TaiwanStockDetailService(daily_store=daily, hybrid_provider=MagicMock(), corporate_actions=actions)
 
 
+def test_detail_daily_bars_keep_a_missing_official_reference_after_a_halt(tmp_path):
+    svc = _adjusting_service(tmp_path, {
+        "2330.TWSE": [(date(2026, 9, 4), 100.0, 1000.0), (date(2026, 9, 8), 105.0, 1000.0)],
+        "2303.TWSE": [(date(2026, 9, 7), 42.0, 1000.0)],
+    })
+    rows = svc._aggregate_daily("2330.TWSE", 1000).rows
+    assert rows[-1].prev_close is None
+    assert rows[-1].model_dump()["ref_base_missing"] is True
+
+
 def test_detail_daily_bars_are_forward_adjusted_across_the_0050_split(tmp_path):
     """0050 split 4-for-1 on 2025-06-18 (188.65, reference 47.16); its 2026 dividend is after the latest session."""
     svc = _adjusting_service(tmp_path, {"0050.TWSE": [

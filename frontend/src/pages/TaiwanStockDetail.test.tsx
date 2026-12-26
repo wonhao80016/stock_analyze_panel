@@ -418,6 +418,15 @@ describe('TaiwanStockDetail — sign helpers', () => {
 })
 
 describe('TaiwanStockDetail — daily K rows', () => {
+  it('keeps a missing official reference unknown across a halt', () => {
+    const bars = dailyRowsToOHLC([
+      { date: '2026-09-04', open: 100, high: 100, low: 100, close: 100, volume: 1000 },
+      { date: '2026-09-08', open: 105, high: 105, low: 105, close: 105, volume: 1000,
+        prev_close: null, ref_base_missing: true },
+    ])
+    expect(changeBase(bars, 1)).toBeNull()
+  })
+
   it('hands the chart the traded close and the reference price of a split session', () => {
     const bars = dailyRowsToOHLC([
       { date: '2025-06-17', open: 47.1625, high: 47.1625, low: 47.1625, close: 47.1625, volume: 4000,

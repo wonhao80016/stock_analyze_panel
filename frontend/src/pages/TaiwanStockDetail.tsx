@@ -156,6 +156,7 @@ export const dailyRowsToOHLC = (rows: TaiwanDailyItem[]): OHLC[] =>
     close: r.close,
     volume: r.volume,
     prev_close: r.prev_close ?? null,
+    ref_base_missing: r.ref_base_missing === true,
     raw_close: r.raw_close ?? null,
     turnover_rate: r.turnover_rate ?? null,
   }))

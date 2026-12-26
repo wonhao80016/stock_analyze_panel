@@ -165,6 +165,15 @@ def test_bond_etf_requires_explicit_passive_management_style(
     assert config.sell_transaction_cost(100_000, symbol, date(2026, 10, 3)) == 100
 
 
+@pytest.mark.parametrize(("budget", "shares"), [(2_124_080, 7_000), (2_124_081, 8_000), (2_124_082, 8_000)])
+def test_board_lots_include_an_exactly_affordable_last_lot(budget, shares):
+    config = MatcherConfig(
+        market_profile=TaiwanMarketProfile(cost=TradingCostModel(commission_rate=0.001425, minimum_commission=20)),
+        slippage_bps=5,
+    )
+    assert config.align_shares(budget, 265, "2330.TWSE") == shares
+
+
 def test_minimum_commission_and_odd_lot_sizing_use_profile_contract() -> None:
     profile = TaiwanMarketProfile(
         mode=BacktestMode.ODD_LOT,

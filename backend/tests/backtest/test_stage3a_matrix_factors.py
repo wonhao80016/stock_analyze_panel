@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 import numpy as np
 import polars as pl
 import pytest
 
+from app.backtest.engine import BacktestEngine
 from app.backtest.matrix import (
     RealtimeMarketDataMatrix,
     build_basic_filter_mask,
@@ -15,6 +17,7 @@ from app.backtest.matrix import (
     matrix_feature,
 )
 from app.backtest.regime_alignment import align_regime_t_minus_one, build_regime_filter_mask
+from app.indicators.pipeline import compute_enriched
 from app.strategy.scoring import materialize_scoring_columns, scoring_dependencies
 
 # Loader version of every disk cache written before vwap_bias and the turnover factors changed.
@@ -81,6 +84,70 @@ def test_vwap_bias_built_from_its_declared_dependencies_is_correct():
     np.testing.assert_allclose(
         matrix_feature(market, "vwap_bias")[:, 0].astype(np.float64), _EX_DIVIDEND_BIAS, atol=1e-6
     )
+
+
+def test_vwap_bias_keeps_the_traded_share_count_before_a_split(tmp_path):
+    panel = _ex_dividend_panel().head(2).with_columns(
+        *[pl.Series(key, [100., 50.]) for key in ("open", "high", "low", "close")],
+        pl.Series("volume", [1000., 2000.]),
+    )
+    first, last = panel["date"]
+    factors = pl.DataFrame({"symbol": ["2330.TWSE"], "trade_date": [last], "ex_factor": [2.], "volume_factor": [2.]})
+    enriched = compute_enriched(panel, factors=factors).with_columns(signal_limit_up=False, signal_limit_down=False)
+    assert enriched["volume"].to_list() == [2000., 2000.]
+    fields = scoring_dependencies({"vwap_bias": 1.0})
+    market = build_market_data_matrix(enriched, field_columns=fields)
+    assert matrix_feature(market, "vwap_bias")[:, 0].tolist() == pytest.approx([0., 0.])
+    root = tmp_path / "kline_daily_enriched"
+    for row in enriched.partition_by("date"):
+        partition = root / f"date={row['date'][0]}"
+        partition.mkdir(parents=True)
+        row.write_parquet(partition / "part.parquet")
+    repo = SimpleNamespace(store=SimpleNamespace(data_dir=tmp_path), get_instruments_asset=lambda _: pl.DataFrame())
+    plan = SimpleNamespace(
+        execution_backend="polars", base_columns=fields | {"symbol", "date", "close"},
+        instrument_columns=set(), signal_columns=set(), indicator_columns=set(),
+    )
+    loaded = BacktestEngine(repo).load_panel_for_backtest(None, first, last, plan)
+    assert materialize_scoring_columns(loaded, {"vwap_bias"})["vwap_bias"].to_list() == pytest.approx([0., 0.])
+
+
+@pytest.mark.parametrize("new_index", [0, 1])
+def test_mixed_volume_schemas_use_each_sessions_traded_shares(tmp_path, new_index):
+    root = tmp_path / "enriched"
+    panel = _ex_dividend_panel().head(2).with_columns(signal_limit_up=False, signal_limit_down=False)
+    for index, row in enumerate(panel.partition_by("date")):
+        if index == new_index:
+            row = row.with_columns(raw_volume=1000., volume=2000.)
+        partition = root / f"date={row['date'][0]}"
+        partition.mkdir(parents=True)
+        row.write_parquet(partition / "part.parquet")
+    for status in ("disabled", "built", "exact"):
+        market = load_market_data_matrix_from_parquet(
+            root, panel["date"][0], panel["date"][1], field_columns={"amount"},
+            cache_root=None if status == "disabled" else tmp_path / "cache",
+        )
+        assert market.cache_status == status
+        assert matrix_feature(market, "vwap_bias")[:, 0].tolist() == pytest.approx([0., 0.])
+
+
+def test_live_vwap_accepts_legacy_volume_and_updates_the_current_traded_volume():
+    history = _ex_dividend_panel().with_columns(
+        pl.Series("raw_volume", [1000., None, 1000.]),
+        pl.Series("volume", [2000., 1000., 1000.]),
+    )
+    expected = pytest.approx(_EX_DIVIDEND_BIAS, abs=1e-7)
+    assert materialize_scoring_columns(history, {"vwap_bias"})["vwap_bias"].to_list() == expected
+    live = RealtimeMarketDataMatrix(history, field_columns={"amount"})
+    assert matrix_feature(live.snapshot(), "vwap_bias")[:, 0].tolist() == expected
+    quote = history.tail(1).drop("raw_volume").with_columns(volume=2000., amount=202000.)
+    live.update(quote)
+    assert matrix_feature(live.snapshot(), "vwap_bias")[:, 0].tolist() == pytest.approx([0., 0., 0.])
+    live.update(quote.with_columns(
+        (pl.col("date").cast(pl.Datetime) + pl.duration(hours=10)).alias("datetime"),
+        volume=3000., amount=303000.,
+    ))
+    assert matrix_feature(live.snapshot(), "vwap_bias")[:, 0].tolist() == pytest.approx([0., 0., 0., 0.])
 
 
 def test_vwap_bias_without_raw_close_is_not_computed_from_the_adjusted_close():

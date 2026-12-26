@@ -151,7 +151,8 @@ export interface KlineRow {
   low: number
   close: number
   volume?: number
-  change_pct?: number
+  ref_base_missing?: boolean | null
+  change_pct?: number | null
   ma5?: number | null
   ma20?: number | null
   ma60?: number | null
@@ -914,6 +915,7 @@ export interface TaiwanDailyItem {
   volume: number
   amount?: number | null
   prev_close?: number | null
+  ref_base_missing?: boolean | null
   raw_close?: number | null
   /** Published turnover in percent (1.5 means 1.5%); null for ETFs and sessions without one. */
   turnover_rate?: number | null

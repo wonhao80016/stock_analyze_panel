@@ -282,9 +282,11 @@ def scoring_value_expr(columns: Collection[str], name: str) -> pl.Expr | None:
             .over("symbol")
         )
     if name == "vwap_bias":
-        # amount is unadjusted, so the VWAP is compared with the raw close, never the adjusted one.
-        # Volume restated by a later share-count event still shifts the VWAP by that event's ratio.
-        vwap = _ratio(pl.col("amount"), volume_shares_expr())
+        # Amount and close are unadjusted. Older partitions lack the traded share count.
+        shares = volume_shares_expr()
+        if "raw_volume" in available:
+            shares = pl.coalesce(pl.col("raw_volume"), shares)
+        vwap = _ratio(pl.col("amount"), shares)
         return _relative(pl.col("raw_close"), vwap)
     if name == "vol_trend_5_60":
         fast = pl.col("volume").rolling_mean(5)

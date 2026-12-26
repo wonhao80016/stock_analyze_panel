@@ -62,7 +62,7 @@ REF_LIMIT_DOWN = "ref_limit_down"
 LOOKBACK_DAYS = 10
 
 KEY = ["symbol", "date", "kind"]
-VALUE_COLUMNS = ("pre_close", "ref_price", "limit_up", "limit_down", "open_ref", "official_label")
+VALUE_COLUMNS = ("pre_close", "ref_price", "limit_up", "limit_down", "open_ref", "official_label", "status")
 
 # TWT49U's notes leave out dividends paid together with a capital-return or split
 # reduction, and TWTAUU prices those resumptions as (close - dividend - refund) / ratio,
@@ -84,6 +84,7 @@ _RATIO_MAX_DENOMINATOR = 20
 
 INFERRED_SOURCE = "inferred:session_base"
 INFERRED_STATUS = "derived"
+INVALIDATED_STATUS = "invalidated"
 # Without an event the official base is the previous close, a last quote or the carried base.
 MIN_BASE_DEPARTURE = 0.005
 
@@ -122,6 +123,11 @@ def corporate_action_schema() -> dict[str, pl.DataType]:
 
 def _conform(df: pl.DataFrame) -> pl.DataFrame:
     return df.select([pl.col(name).cast(dtype) for name, dtype in corporate_action_schema().items()])
+
+
+def _base_departure(reference: str) -> pl.Expr:
+    # Keep a half-percent move on the boundary despite binary roundoff in the ratio.
+    return (pl.col("ref_price") / pl.col(reference) - 1).abs().round(12)
 
 
 def actions_frame(actions: Iterable[CorporateAction]) -> pl.DataFrame:
@@ -204,22 +210,29 @@ class TaiwanCorporateActionStore:
             text = json.dumps(state, indent=2, sort_keys=True)
             self._atomic_write(self.fetch_state_path, lambda tmp: Path(tmp).write_text(text, encoding="utf-8"))
 
+    def _stored_events(self) -> pl.DataFrame:
+        if not self.path.exists():
+            return pl.DataFrame(schema=corporate_action_schema())
+        return _conform(pl.read_parquet(self.path))
+
     def read(
         self,
         start: date | None = None,
         end: date | None = None,
         symbols: list[str] | None = None,
     ) -> pl.DataFrame:
-        if not self.path.exists():
-            return pl.DataFrame(schema=corporate_action_schema())
-        df = _conform(pl.read_parquet(self.path))
+        df = self._stored_events()
         if start is not None:
             df = df.filter(pl.col("date") >= start)
         if end is not None:
             df = df.filter(pl.col("date") <= end)
         if symbols is not None:
             df = df.filter(pl.col("symbol").is_in(symbols))
-        return df
+        # Legacy inferences at the threshold must not affect future publications.
+        return df.filter(
+            (pl.col("kind") != INFERRED)
+            | (pl.col("status").ne_missing(INVALIDATED_STATUS) & (_base_departure("pre_close") > MIN_BASE_DEPARTURE))
+        )
 
     def upsert(self, incoming: pl.DataFrame) -> dict[str, int]:
         """Insert new events and replace restated ones; returns inserted/updated/unchanged counts."""
@@ -228,7 +241,7 @@ class TaiwanCorporateActionStore:
         if incoming.is_empty():
             return counts
         with _WRITE_LOCK:
-            existing = self.read()
+            existing = self._stored_events()
             paired = incoming.join(
                 existing.select([*KEY, *VALUE_COLUMNS]), on=KEY, how="left", suffix="_stored"
             )
@@ -440,7 +453,7 @@ def forward_adjusted(daily: pl.DataFrame, events: pl.DataFrame, through: date) -
     if daily.is_empty() or factors.is_empty():
         return daily
     adjusted = _apply_adj_factor(daily, factors)
-    return adjusted if "ex_rights" in daily.columns else adjusted.drop("ex_rights")
+    return adjusted.select(daily.columns)
 
 
 def factors_between(events: pl.DataFrame, after: date | None, through: date) -> pl.DataFrame:
@@ -555,9 +568,18 @@ def infer_actions(
     corporate_action_schema rows of kind INFERRED: pre_close is the previous traded close, ref_price
     and open_ref the official base, limit_up and limit_down the official limits.
     """
+    return _inference_updates(daily, bases, events, start, end, retrieved_at)[0]
+
+
+def _inference_updates(
+    daily: pl.DataFrame, bases: pl.DataFrame, events: pl.DataFrame, start: date, end: date,
+    retrieved_at: datetime | None = None,
+) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """New inferences and matching legacy inferences disproved by a boundary observation."""
     targets = _inference_targets(daily, start, end)
     if targets.is_empty() or bases.is_empty():
-        return pl.DataFrame(schema=corporate_action_schema())
+        empty = pl.DataFrame(schema=corporate_action_schema())
+        return empty, empty
     carried = (
         bases.filter(pl.col("ref_price").is_not_null())
         .select("symbol", pl.col("trade_date").alias("_base_date"), pl.col("ref_price").alias("_carried"))
@@ -573,10 +595,7 @@ def infer_actions(
         "symbol", pl.col("trade_date").alias("date"), "ref_price", "limit_up", "limit_down", "last_bid", "last_ask"
     )
 
-    def departure(reference: str) -> pl.Expr:
-        return (pl.col("ref_price") / pl.col(reference) - 1).abs()
-
-    found = (
+    candidates = (
         targets.join(official, on=["symbol", "date"])
         .filter(pl.all_horizontal([pl.col(c).is_not_null() for c in ("ref_price", "limit_up", "limit_down")]))
         .sort(["symbol", "date"])
@@ -588,17 +607,26 @@ def infer_actions(
             listed, left_on="date", right_on="_event_date", by="symbol",
             strategy="backward", check_sortedness=False,
         )
-        .filter(
+        .filter(~(pl.col("_event_date") > pl.col("_prev_date")).fill_null(False))
+        .with_columns(
             pl.min_horizontal(
-                departure("_prev_close"),
-                departure("last_bid"),
-                departure("last_ask"),
-                pl.when(pl.col("_base_date") >= pl.col("_prev_date")).then(departure("_carried")),
-            ) > MIN_BASE_DEPARTURE,
-            ~(pl.col("_event_date") > pl.col("_prev_date")).fill_null(False),
+                _base_departure("_prev_close"),
+                _base_departure("last_bid"),
+                _base_departure("last_ask"),
+                pl.when(pl.col("_base_date") >= pl.col("_prev_date")).then(_base_departure("_carried")),
+            ).alias("_departure"),
         )
     )
-    return _conform(found.select(
+    boundary = candidates.filter(pl.col("_departure") == MIN_BASE_DEPARTURE).select(
+        "symbol", "date", "ref_price", pl.col("_prev_close").alias("pre_close")
+    )
+    invalidated = (
+        events.filter(pl.col("kind") == INFERRED)
+        .join(boundary, on=["symbol", "date", "ref_price", "pre_close"], how="semi")
+        .with_columns(pl.lit(INVALIDATED_STATUS).alias("status"))
+    )
+    found = candidates.filter(pl.col("_departure") > MIN_BASE_DEPARTURE)
+    inferred = _conform(found.select(
         "symbol",
         "date",
         pl.lit(INFERRED).alias("kind"),
@@ -616,6 +644,7 @@ def infer_actions(
         pl.col("date").alias("trade_date"),
         pl.lit(INFERRED_STATUS).alias("status"),
     ))
+    return inferred, invalidated
 
 
 def year_segments(start: date, end: date) -> list[tuple[date, date]]:
@@ -732,7 +761,7 @@ class TaiwanCorporateActionRefreshService:
             sessions=sessions,
             columns=(*BASE_COLUMNS, "last_bid", "last_ask"),
         )
-        inferred = infer_actions(daily, bases, self._store.read(end=end), start, end)
+        inferred, invalidated = _inference_updates(daily, bases, self._store.read(end=end), start, end)
         factors = adjustment_factors(inferred, end).rename({"trade_date": "date"})
         listing = inferred.join(factors, on=["symbol", "date"], how="left", suffix="_applied").sort(["date", "symbol"])
         stats: dict[str, Any] = {
@@ -751,14 +780,15 @@ class TaiwanCorporateActionRefreshService:
                 for row in listing.iter_rows(named=True)
             ],
             "stored": write,
+            "invalidated": invalidated.height,
             "inserted": 0,
             "updated": 0,
             "unchanged": 0,
         }
         if stats["inferred"]:
             logger.info("Inferred corporate actions %s..%s: %s", start, end, stats["inferred"])
-        if write and not inferred.is_empty():
-            stats.update(self._store.upsert(inferred))
+        if write and (inferred.height or invalidated.height):
+            stats.update(self._store.upsert(pl.concat([inferred, invalidated])))
         return stats
 
 

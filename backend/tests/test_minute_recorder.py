@@ -77,6 +77,41 @@ def test_volume_is_the_difference_of_the_cumulative_total(recorder, tmp_path):
     assert bars[1]["volume"] == 600.0
 
 
+@pytest.mark.parametrize("late_tick", [(10, 0, 10), (9, 59, 59), (10, 0, 20)])
+def test_stale_snapshot_cannot_rewind_a_bar_or_its_volume(recorder, tmp_path, late_tick):
+    for tick in (
+        _quote(10, 0, 0, 50.0, 1000),
+        _quote(10, 0, 20, 50.0, 3000),
+        _quote(*late_tick, 49.0, 2000),
+        _quote(10, 0, 30, 50.0, 4000),
+    ):
+        recorder.record([tick])
+    recorder.flush()
+    bar, = _read(tmp_path)
+    assert bar["low"] == 50.0
+    assert bar["volume"] == 3000
+    assert bar["amount"] == 150000
+    assert bar["unattributed_volume"] == 1000
+
+
+def test_same_timestamp_can_carry_a_later_trade(recorder, tmp_path):
+    recorder.record([_quote(10, 0, 0, 50.0, 1000), _quote(10, 0, 0, 51.0, 1500)])
+    recorder.flush()
+    bar, = _read(tmp_path)
+    assert (bar["close"], bar["volume"]) == (51, 500)
+
+
+def test_late_first_poll_after_restart_cannot_recount_stored_volume(recorder, tmp_path):
+    recorder.record([_quote(10, 0, 20, 50.0, 3000)])
+    recorder.flush()
+    restarted = MinuteBarRecorder(data_dir=tmp_path)
+    restarted.record([_quote(10, 0, 10, 50.0, 2000)])
+    restarted.record([_quote(10, 1, 0, 50.0, 4000)])
+    restarted.flush()
+    bars = _read(tmp_path)
+    assert sum(b["volume"] + (b["unattributed_volume"] or 0) for b in bars) == 4000
+
+
 def test_first_snapshot_after_restart_contributes_no_volume(recorder, tmp_path):
     """重啟時已累計的成交量屬於沒看到的分鐘, 不能記在當下這一分鐘。"""
     recorder.record([_quote(10, 0, 0, 50.0, 500000)])

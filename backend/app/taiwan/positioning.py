@@ -420,8 +420,8 @@ def institutional_flow_table(
     universe: set[str], daily: TaiwanDailyStore, institutional: TaiwanInstitutionalStore, net_column: str
 ) -> MetricTable:
     """*net_column* net buy / volume over the 20 daily-store sessions ending on the newest flow date, in percent.
-    A missing flow partition makes the metric unavailable; a stock without a daily bar in every session is not
-    ranked, and a session the flow list omits for a traded stock counts as zero net.
+    A missing flow partition makes the metric unavailable. A missing symbol counts as zero net only
+    on days with data for its exchange.
     """
     end = institutional.latest_date()
     if end is None:
@@ -431,9 +431,13 @@ def institutional_flow_table(
     if len(window) < CHIP_WINDOW_SESSIONS or window[-1] != end or any(d not in stored for d in window):
         return _unavailable("incomplete_window")
     symbols = list(universe)
+    stored_flows = institutional.read_range(None, window[0], end).filter(pl.col("date").is_in(window))
+    complete = {
+        exchange for exchange in EXCHANGES
+        if stored_flows.filter(pl.col("symbol").str.ends_with(f".{exchange}"))["date"].n_unique() == len(window)
+    }
     flows = (
-        institutional.read_range(symbols, window[0], end)
-        .filter(pl.col("date").is_in(window))
+        stored_flows.filter(pl.col("symbol").is_in(symbols))
         .group_by("symbol")
         .agg(pl.col(net_column).sum().alias("net"))
     )
@@ -445,7 +449,7 @@ def institutional_flow_table(
     frame = volume.join(flows, on="symbol", how="full", coalesce=True)
     rows = []
     for symbol, total, sessions, net in frame.select("symbol", "volume", "sessions", "net").iter_rows():
-        if sessions is None or sessions < CHIP_WINDOW_SESSIONS:
+        if sessions is None or sessions < CHIP_WINDOW_SESSIONS or symbol.rsplit(".", 1)[-1] not in complete:
             value, reason = None, "incomplete_window"
         elif total is None or total <= 0:
             value, reason = None, "no_value"
@@ -680,15 +684,17 @@ class TaiwanPositioningService:
             first = rows[0]
             return (len(rows), _field(first, "Date", "日期"), _field(first, "Code", "SecuritiesCompanyCode"))
 
-        daily_latest = self.daily_store.latest_date()
+        daily_dates = self.daily_store.available_dates()
+        daily_latest = daily_dates[-1] if daily_dates else None
         inst_latest = self.institutional_store.latest_date()
+        window = [d for d in daily_dates if d <= inst_latest][-CHIP_WINDOW_SESSIONS:] if inst_latest else []
         return (
             hash(frozenset(universe)),
             hash(frozenset(industries.items())),
             tuple(valuation_marker(lists[e]) for e in EXCHANGES),
             _enriched_signature(),
             (daily_latest, self.daily_store.partition_mtime(daily_latest) if daily_latest else None),
-            (inst_latest, tuple(self.institutional_store.provisional_dates([inst_latest])) if inst_latest else ()),
+            (inst_latest, self.institutional_store.signature(window)),
             _file_signature(self.corporate_actions.path),
             self.quarterly_store.signature(),
             self.revenue_store.signature(),
