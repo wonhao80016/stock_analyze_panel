@@ -28,6 +28,47 @@ describe('PickGradeBadge', () => {
     expect(screen.queryByText('漲停鎖死')).not.toBeInTheDocument()
   })
 
+  const unknownMarket = {
+    as_of: '2026-12-29', index_symbol: 't00.TWSE', close: null, ma: null, window: 20,
+    below_ma: null, status: 'unavailable' as const, reason: 'index_missing' as const,
+  }
+  const buyRow = { symbol: '2330.TWSE', score: 0.82, grade: 'buy' as const, grade_reason: null }
+
+  it('warns beside a buy that the market filter never checked', () => {
+    render(<PickGradeBadge row={buyRow} marketState={unknownMarket} topN={5} />)
+
+    expect(screen.getByText('買進')).toBeInTheDocument()
+    const tag = screen.getByText('大盤未確認')
+    expect(tag).toHaveClass('text-warning')
+    expect(tag.title).toContain('加權指數缺少基準日收盤')
+    expect(tag.title).toContain('自動重抓')
+  })
+
+  it('promises a refetch only when the basis close itself is missing', () => {
+    render(<PickGradeBadge row={buyRow} marketState={{ ...unknownMarket, reason: 'index_gap' }} topN={5} />)
+
+    expect(screen.getByText('大盤未確認').title).toContain('有缺漏')
+    expect(screen.getByText('大盤未確認').title).not.toContain('自動重抓')
+  })
+
+  it('warns when the market state could not be computed at all', () => {
+    render(<PickGradeBadge row={buyRow} marketState={null} topN={5} />)
+
+    expect(screen.getByText('大盤未確認')).toBeInTheDocument()
+  })
+
+  it('leaves watched picks, a known market and older responses without the market warning', () => {
+    render(
+      <>
+        <PickGradeBadge row={{ ...buyRow, grade: 'watch', grade_reason: 'outside_top_n' }} marketState={unknownMarket} topN={5} />
+        <PickGradeBadge row={buyRow} marketState={{ ...unknownMarket, close: 2, ma: 1, below_ma: false, status: 'ok', reason: null }} topN={5} />
+        <PickGradeBadge row={buyRow} topN={5} />
+      </>,
+    )
+
+    expect(screen.queryByText('大盤未確認')).not.toBeInTheDocument()
+  })
+
   it('names the scoring fields an unscored pick lacks', () => {
     render(
       <PickGradeBadge
@@ -193,6 +234,25 @@ describe('MarketFilterNote compact', () => {
       />,
     )
     expect(screen.queryByText(/多頭限定策略/)).not.toBeInTheDocument()
+  })
+
+  it('tones an unknown market state as a warning', () => {
+    render(
+      <MarketFilterNote
+        compact
+        grading={{ top_n: 5, market_filter: 'unavailable' }}
+        marketRegime={{ ...regime, close: null, ma: null, above_ma: null, status: 'unavailable', reason: 'index_missing' }}
+      />,
+    )
+
+    expect(screen.getByText('大盤狀態無法判定，濾鏡未套用')).toHaveClass('text-warning')
+    expect(screen.getByText('無法判定')).toHaveClass('text-warning')
+  })
+
+  it('tones an unknown market state in the full note as well', () => {
+    render(<MarketFilterNote grading={{ top_n: 5, market_filter: 'unavailable' }} />)
+
+    expect(screen.getByText('大盤狀態無法判定，濾鏡未套用')).toHaveClass('text-warning')
   })
 
   it('keeps passing states neutral', () => {

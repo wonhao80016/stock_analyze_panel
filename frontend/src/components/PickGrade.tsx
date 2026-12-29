@@ -16,6 +16,9 @@ const UNAVAILABLE_REASON_TEXT: Record<string, string> = {
   index_gap: '加權指數近 20 個交易日有缺漏',
 }
 
+const MARKET_UNCONFIRMED_TITLE = '這筆買進沒有經過大盤濾鏡檢查'
+const INDEX_RETRY_NOTE = '系統會自動重抓，補上後重新整理頁面即可'
+
 const PRICE_INDEX_NOTE = '（價格指數，不含股利）'
 
 function regimeText(regime: MarketRegime) {
@@ -99,6 +102,13 @@ export function PickGradeBadge({
 }) {
   if (row.grade !== 'buy' && row.grade !== 'watch') return null
   const buy = row.grade === 'buy'
+  // Undefined means the response predates market_state; null means it could not be computed.
+  const marketUnconfirmed = buy && marketState !== undefined && marketState?.status !== 'ok'
+  const unconfirmedTitle = [
+    MARKET_UNCONFIRMED_TITLE,
+    marketState?.reason && UNAVAILABLE_REASON_TEXT[marketState.reason],
+    marketState?.reason === 'index_missing' && INDEX_RETRY_NOTE,
+  ].filter(Boolean).join('\n')
   return (
     <>
       <span
@@ -110,6 +120,14 @@ export function PickGradeBadge({
       >
         {buy ? '買進' : (row.grade_reason && WATCH_BADGE_TEXT[row.grade_reason]) || '觀察'}
       </span>
+      {marketUnconfirmed && (
+        <span
+          title={unconfirmedTitle}
+          className="shrink-0 rounded bg-warning/15 px-1 py-px text-3xs font-medium leading-tight text-warning"
+        >
+          大盤未確認
+        </span>
+      )}
       {row.limit_up_locked && (
         <span
           title={LIMIT_UP_LOCKED_TITLE}
@@ -165,7 +183,7 @@ export function MarketFilterNote({
     <p className={cn('text-3xs leading-4 text-muted', className)}>
       <span
         title={title}
-        className={grading.market_filter === 'applied' ? 'text-warning' : undefined}
+        className={grading.market_filter === 'passed' ? undefined : 'text-warning'}
       >
         {MARKET_FILTER_TEXT[grading.market_filter]}
       </span>
@@ -206,7 +224,7 @@ function CompactMarketNote({
   ].filter(Boolean).join('\n')
   return (
     <p className={cn('flex flex-wrap items-center gap-x-2 text-2xs text-muted', className)}>
-      <span title={filterTitle}>
+      <span title={filterTitle} className={filter === 'unavailable' ? 'text-warning' : undefined}>
         {filter === 'unavailable' ? (
           MARKET_FILTER_TEXT.unavailable
         ) : (
@@ -222,7 +240,7 @@ function CompactMarketNote({
       {marketRegime && (
         <span title={regimeTitle(marketRegime)}>
           MA60{' '}
-          <span className={regimeState === '跌破' ? 'text-warning' : 'text-secondary'}>{regimeState}</span>
+          <span className={regimeState === '站上' ? 'text-secondary' : 'text-warning'}>{regimeState}</span>
           {regimeState === '跌破' && bullOnlyPicked && '，多頭限定策略的買進降為觀察'}
         </span>
       )}
