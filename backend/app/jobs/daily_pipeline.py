@@ -107,6 +107,7 @@ def refresh_strategy_cache(label: str) -> None:
 
 
 BENCHMARK_REFRESH_DAYS = 60
+BENCHMARK_RETRY_MINUTES = 10
 # About 60 sessions plus holidays, so the regime MA60 exists from the first stock session on.
 REGIME_INDEX_WARMUP_DAYS = 100
 
@@ -140,6 +141,36 @@ def refresh_benchmark_index(label: str) -> date | None:
     _backfill_regime_index(label)
     _refresh_regime_history(label)
     return latest
+
+
+def retry_missing_benchmark_index() -> None:
+    """Refetch TAIEX while any stock session in the MA60 window has no TAIEX bar. Never raises."""
+    try:
+        from app.services.regime_builder import REGIME_MA_WINDOW
+        from app.taiwan.benchmarks import TAIEX
+        from app.taiwan.daily_store import TaiwanDailyStore
+        from app.taiwan.index_daily import get_index_daily_service
+
+        sessions = TaiwanDailyStore().available_dates()[-REGIME_MA_WINDOW:]
+        if not sessions:
+            return
+        # The index store also holds TPEx rows, so the partition existing proves nothing.
+        service = get_index_daily_service()
+        bars = service.store.scan_range([TAIEX.symbol], sessions[0], sessions[-1])
+        missing = sorted(set(sessions) - set(bars["date"].to_list()))
+        if not missing:
+            return
+        # A past month counts as complete once its last session is stored, and that may have been
+        # judged before the stock bars arrived, so a plain read would skip these months.
+        for session in missing:
+            service.force_refetch(TAIEX.symbol, session)
+    except Exception:
+        logger.warning("benchmark index retry check failed", exc_info=True)
+        return
+    logger.warning(
+        "no TAIEX bar for %d stock sessions, latest %s; refetching", len(missing), missing[-1]
+    )
+    refresh_benchmark_index("index retry")
 
 
 def _first_stock_session() -> date | None:
@@ -333,6 +364,18 @@ def start_scheduler() -> AsyncIOScheduler:
         replace_existing=True,
     )
 
+    # The TAIEX fetch often fails at 16:30, and without that bar no pick is downgraded by the
+    # market filter. Only local files are read once no bar is missing.
+    scheduler.add_job(
+        retry_missing_benchmark_index,
+        trigger=IntervalTrigger(minutes=BENCHMARK_RETRY_MINUTES),
+        id="taiwan_index_retry",
+        misfire_grace_time=3600,
+        coalesce=True,
+        max_instances=1,
+        replace_existing=True,
+    )
+
     def _refresh_holiday_schedule() -> None:
         from app.taiwan.realtime import holidays
 
@@ -354,7 +397,8 @@ def start_scheduler() -> AsyncIOScheduler:
     scheduler.start()
     logger.info(
         "scheduler started; taiwan@16:30 (daily+inst) & 21:40 (margin) mon-fri, "
-        "holiday schedule@3h"
+        "index retry@%dmin, holiday schedule@3h",
+        BENCHMARK_RETRY_MINUTES,
     )
     return scheduler
 

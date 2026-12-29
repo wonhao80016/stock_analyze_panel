@@ -97,6 +97,7 @@ class TaiwanIndexDailyService:
         self._barren_months: set[tuple[str, int, int]] = set()
         self._failed_months: dict[tuple[str, int, int], float] = {}
         self._complete_months: set[tuple[str, int, int]] = set()
+        self._forced_months: set[tuple[str, int, int]] = set()
         # The detail page polls every few seconds, so a cold backfill would
         # otherwise be started concurrently and read a partition mid-write.
         self._symbol_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
@@ -163,6 +164,9 @@ class TaiwanIndexDailyService:
 
     def _needs_fetch(self, symbol: str, month_start: date, last_cached: date | None) -> bool:
         key = (symbol, month_start.year, month_start.month)
+        if key in self._forced_months:
+            self._forced_months.discard(key)
+            return True
         today = _today()
         if (month_start.year, month_start.month) == (today.year, today.month):
             last = self._current_month_fetched_at.get(symbol, 0.0)
@@ -227,6 +231,10 @@ class TaiwanIndexDailyService:
                     self._complete_months.add(key)
             if is_current:
                 self._current_month_fetched_at[symbol] = time.monotonic()
+
+    def force_refetch(self, symbol: str, day: date) -> None:
+        """Make the next read covering the month of *day* request it once, whatever is cached."""
+        self._forced_months.add((symbol, day.year, day.month))
 
     def read_range(
         self, symbol: str, start: date, end: date, *, refresh_current_month: bool = False

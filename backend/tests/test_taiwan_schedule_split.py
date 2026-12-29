@@ -7,15 +7,19 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import polars as pl
 import pytest
 
 from app.jobs import daily_pipeline
+from app.taiwan.benchmarks import TAIEX, TPEX_INDEX
 from app.taiwan.corporate_actions import TaiwanCorporateActionRefreshService
+from app.taiwan.daily_store import TaiwanDailyStore
 from app.taiwan.daily_update import TaiwanDailyUpdateService, resolve_target_latest_trading_date
+from app.taiwan.index_daily import TaiwanIndexDailyService
 from app.taiwan.market_institutional_refresh import TaiwanMarketInstitutionalRefreshService
 from app.taiwan.realtime.calendar import TAIPEI_TZ
 from app.taiwan.share_capital_store import TaiwanShareCapitalStore
@@ -216,6 +220,154 @@ def test_scheduled_update_refreshes_the_index_when_daily_bars_failed(jobs, monke
     _run_first_shift(jobs, monkeypatch, _UpdateService(order, daily_status="failed"), order)
 
     assert order == ["benchmark", "update"]
+
+
+def test_the_index_retry_runs_every_ten_minutes(jobs):
+    assert jobs["taiwan_index_retry"].trigger.interval == timedelta(minutes=10)
+
+
+def _store_bars(root, symbol: str, days: list[date]) -> TaiwanDailyStore:
+    store = TaiwanDailyStore(root)
+    store.write_batch(
+        pl.DataFrame({"symbol": [symbol] * len(days), "date": days, "close": [100.0] * len(days)}).with_columns(
+            *(pl.lit(None, dtype=pl.Float64).alias(c) for c in ("open", "high", "low", "volume", "amount")),
+            pl.lit(None, dtype=pl.Int64).alias("quote_ts"),
+        )
+    )
+    return store
+
+
+def _run_index_retry(jobs, monkeypatch, tmp_path, stock_days, index_days, index_symbol=TAIEX.symbol) -> list[str]:
+    stock = _store_bars(tmp_path / "daily", "2330.TWSE", stock_days)
+    index = _store_bars(tmp_path / "index_daily", index_symbol, index_days)
+    monkeypatch.setattr("app.taiwan.daily_store.TaiwanDailyStore", lambda: stock)
+    monkeypatch.setattr(
+        "app.taiwan.index_daily.get_index_daily_service",
+        lambda: TaiwanIndexDailyService(store=index, client=MagicMock(), calendar=stock),
+    )
+    labels: list[str] = []
+    monkeypatch.setattr(daily_pipeline, "refresh_benchmark_index", labels.append)
+    jobs["taiwan_index_retry"].func()
+    return labels
+
+
+D1, D2 = date(2026, 12, 28), date(2026, 12, 29)
+
+
+def test_the_index_retry_refetches_when_the_latest_stock_session_has_no_index_bar(jobs, monkeypatch, tmp_path):
+    assert _run_index_retry(jobs, monkeypatch, tmp_path, [D1, D2], [D1]) == ["index retry"]
+
+
+def test_the_index_retry_sends_nothing_once_the_index_is_current(jobs, monkeypatch, tmp_path):
+    assert _run_index_retry(jobs, monkeypatch, tmp_path, [D1, D2], [D1, D2]) == []
+
+
+def test_the_index_retry_is_not_satisfied_by_another_index_of_the_same_day(jobs, monkeypatch, tmp_path):
+    labels = _run_index_retry(jobs, monkeypatch, tmp_path, [D1], [D1], index_symbol=TPEX_INDEX.symbol)
+    assert labels == ["index retry"]
+
+
+def test_the_index_retry_sends_nothing_without_stock_bars(jobs, monkeypatch, tmp_path):
+    assert _run_index_retry(jobs, monkeypatch, tmp_path, [], []) == []
+
+
+class _TwseMonths:
+    """Serves the listed days of each requested month; an exception instead of a list is raised."""
+
+    def __init__(self, months: dict[str, list[date] | Exception]) -> None:
+        self.months = months
+
+    def get(self, _url, params):
+        days = self.months.get(params["date"][:6], [])
+        if isinstance(days, Exception):
+            raise days
+        rows = [[d.strftime("%Y/%m/%d"), "100", "101", "99", "100"] for d in days]
+        return SimpleNamespace(json=lambda: {"data": rows})
+
+
+DEC30, DEC31, JAN4 = date(2026, 12, 30), date(2026, 12, 31), date(2027, 1, 4)
+
+
+@pytest.mark.real_benchmark_refresh
+@pytest.mark.parametrize(
+    ("stock_before", "stock_after", "first_december"),
+    [
+        pytest.param([DEC30], [DEC31], [DEC30], id="index-refreshed-before-the-stock-bar"),
+        pytest.param([DEC30], [DEC31, JAN4], [DEC30], id="a-later-session-already-has-its-index-bar"),
+        pytest.param([DEC30, DEC31], [], [DEC30], id="december-answered-without-its-last-session"),
+        pytest.param([DEC30, DEC31], [], [], id="december-answered-empty"),
+        pytest.param([DEC30, DEC31], [], RuntimeError("timed out"), id="december-failed"),
+    ],
+)
+def test_the_index_retry_recovers_the_last_session_of_a_past_month(
+    jobs, monkeypatch, tmp_path, stock_before, stock_after, first_december
+):
+    stock = _store_bars(tmp_path / "daily", "2330.TWSE", stock_before)
+    index = _store_bars(tmp_path / "index_daily", TAIEX.symbol, [DEC30])
+    client = _TwseMonths({"202612": first_december, "202701": [JAN4]})
+    service = TaiwanIndexDailyService(store=index, client=client, calendar=stock)
+    monkeypatch.setattr("app.taiwan.daily_store.TaiwanDailyStore", lambda: stock)
+    monkeypatch.setattr("app.taiwan.index_daily.get_index_daily_service", lambda: service)
+    monkeypatch.setattr("app.taiwan.index_daily._today", lambda: JAN4)
+    monkeypatch.setattr("app.taiwan.realtime.calendar.taipei_today", lambda: JAN4)
+    monkeypatch.setattr(daily_pipeline, "_backfill_regime_index", lambda _l: None)
+    monkeypatch.setattr(daily_pipeline, "_refresh_regime_history", lambda _l: None)
+
+    daily_pipeline.refresh_benchmark_index("test")
+    if stock_after:
+        _store_bars(tmp_path / "daily", "2330.TWSE", stock_after)
+    assert index.scan_range([TAIEX.symbol], DEC31, DEC31).is_empty()
+
+    client.months["202612"] = [DEC30, DEC31]
+    jobs["taiwan_index_retry"].func()
+
+    assert index.scan_range([TAIEX.symbol], DEC31, DEC31)["date"].to_list() == [DEC31]
+
+
+@pytest.mark.real_benchmark_refresh
+def test_the_index_retry_fills_gaps_inside_several_past_months_and_ignores_older_ones(
+    jobs, monkeypatch, tmp_path
+):
+    today = date(2026, 12, 31)
+    weekdays = [d for i in range(120) if (d := today - timedelta(days=i)).weekday() < 5][::-1]
+    window = weekdays[-60:]
+    october_gap, november_gap, outside = date(2026, 10, 14), date(2026, 11, 11), weekdays[-61]
+    assert october_gap in window and november_gap in window
+    stock = _store_bars(tmp_path / "daily", "2330.TWSE", weekdays)
+    index = _store_bars(
+        tmp_path / "index_daily", TAIEX.symbol,
+        [d for d in weekdays if d not in (october_gap, november_gap, outside)],
+    )
+    client = MagicMock()
+    client.get.side_effect = _TwseMonths(
+        {m: [d for d in window if d.strftime("%Y%m") == m] for m in ("202610", "202611", "202612")}
+    ).get
+    service = TaiwanIndexDailyService(store=index, client=client, calendar=stock)
+    monkeypatch.setattr("app.taiwan.daily_store.TaiwanDailyStore", lambda *_: stock)
+    monkeypatch.setattr("app.taiwan.index_daily.get_index_daily_service", lambda: service)
+    monkeypatch.setattr("app.taiwan.index_daily._today", lambda: today)
+    monkeypatch.setattr("app.taiwan.realtime.calendar.taipei_today", lambda: today)
+    monkeypatch.setattr(daily_pipeline, "_refresh_regime_history", lambda _l: None)
+
+    jobs["taiwan_index_retry"].func()
+
+    stored = index.scan_range([TAIEX.symbol], weekdays[0], today)["date"].to_list()
+    assert [d for d in weekdays if d not in stored] == [outside]
+    requested = [call.kwargs["params"]["date"][:6] for call in client.get.call_args_list]
+    assert [requested.count(m) for m in ("202610", "202611", "202612")] == [1, 1, 1]
+    client.get.reset_mock()
+    jobs["taiwan_index_retry"].func()
+    client.get.assert_not_called()
+
+
+def test_an_unreadable_store_does_not_break_the_index_retry(jobs, monkeypatch, caplog):
+    def broken():
+        raise OSError("unreadable")
+
+    monkeypatch.setattr("app.taiwan.daily_store.TaiwanDailyStore", broken)
+    jobs["taiwan_index_retry"].func()
+
+    assert any("index retry check failed" in r.getMessage() for r in caplog.records)
 
 
 @pytest.mark.real_benchmark_refresh

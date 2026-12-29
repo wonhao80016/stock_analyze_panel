@@ -308,7 +308,7 @@ export function Strategies() {
                       aria-label={`查看 ${r.name || symbolCode(r.symbol)} 走勢`}
                       className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-elevated"
                     >
-                      <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="truncate text-xs text-foreground">{r.name || symbolCode(r.symbol)}</span>
                         <span title={r.symbol} className="shrink-0 font-mono text-3xs text-muted">{symbolCode(r.symbol)}</span>
                         <MarketMark symbol={r.symbol} />
